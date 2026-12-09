@@ -1,83 +1,130 @@
-# Aplikasi Inventaris Tim IT
 
-Aplikasi inventaris perangkat berbasis web dengan server PowerShell. Data dibaca dan disimpan pada workbook Excel di komputer server; komputer client dapat menggunakan browser atau aplikasi desktop Windows.
+# 💻 Aplikasi Inventaris Tim IT
 
-## Fitur
+Aplikasi inventaris perangkat berbasis web dengan server PowerShell. 📦 Aplikasi ini digunakan untuk mencatat, mengelola, memantau, dan merekap data inventaris perangkat IT secara terpusat.
 
-- Mencatat lokasi gedung, ruangan, PC, monitor, printer, scanner, kondisi, dan catatan.
-- Menampilkan rekap jumlah perangkat per gedung dan ruangan.
-- Mencari serta memfilter data inventaris.
-- Mengekspor data dan mengunduh paket client dari aplikasi.
-- Mendeteksi alamat IPv4 server secara otomatis saat server dijalankan.
+Data dibaca dan disimpan melalui workbook Excel yang berada di komputer server. 💾 Komputer client dapat mengakses aplikasi melalui browser maupun aplikasi desktop Windows. 🖥️
 
-## Persyaratan
+## ✨ Fitur Aplikasi
 
-- Komputer server Windows dengan Windows PowerShell.
-- Workbook Excel yang kompatibel dengan aplikasi.
-- Komputer client terhubung ke jaringan LAN/Wi-Fi yang sama atau dapat menjangkau server.
-- TCP port `8765` diizinkan pada Windows Firewall untuk jaringan privat.
+- 🏢 Mencatat lokasi gedung dan ruangan.
+- 🖥️ Mendata perangkat PC dan monitor.
+- 🖨️ Mendata printer dan scanner.
+- 🔧 Mencatat kondisi perangkat serta keterangan tambahan.
+- 📊 Menampilkan rekap jumlah perangkat berdasarkan gedung dan ruangan.
+- 🔍 Mencari dan memfilter data inventaris dengan mudah.
+- 📥 Mengekspor data inventaris.
+- 📦 Mengunduh paket aplikasi client langsung dari aplikasi.
+- 🌐 Mendeteksi alamat IPv4 server secara otomatis saat server dijalankan.
 
-Aplikasi ini tidak memerlukan Node.js atau instalasi package tambahan. Server memakai PowerShell dan frontend web memakai HTML, CSS, serta JavaScript.
+## 🛠️ Persyaratan Sistem
 
-## Menyiapkan workbook
+Sebelum menjalankan aplikasi, pastikan beberapa kebutuhan berikut sudah tersedia:
 
-Server memerlukan workbook dengan nama dan lokasi berikut:
+- 💻 **Komputer Server:** Windows dengan Windows PowerShell.
+- 📊 **Database:** Workbook Excel yang kompatibel dengan aplikasi.
+- 🌐 **Jaringan:** Komputer server dan client terhubung ke jaringan LAN/Wi-Fi yang sama atau dapat menjangkau server.
+- 🔥 **Windows Firewall:** TCP port `8765` diizinkan untuk jaringan privat.
+
+ℹ️ Aplikasi ini tidak memerlukan Node.js maupun instalasi package tambahan. Server menggunakan PowerShell, sedangkan tampilan aplikasi menggunakan HTML, CSS, dan JavaScript.
+
+## 📊 Menyiapkan Database Excel
+
+Aplikasi membutuhkan workbook Excel dengan nama dan lokasi berikut:
 
 ```text
 database\datainventarisit2026.xlsx
 ```
 
-Server tidak membuat workbook baru secara otomatis. Buat folder `database` bila belum ada, lalu tempatkan workbook inventaris yang kompatibel di dalamnya. Saat pertama dijalankan, server dapat memperbarui format workbook agar sesuai dengan versi aplikasi.
+📌 Langkah persiapan:
 
-Workbook berada di dalam folder proyek dan akan ikut terunggah ke GitHub bersama file lainnya. Workbook dapat berisi lokasi aset dan informasi inventaris internal. Sebelum mengunggah, pastikan Anda berwenang membagikan isinya. Gunakan repositori private untuk data internal; jangan unggah data sensitif ke repositori public.
+1. 📁 Buat folder bernama `database` apabila belum tersedia.
+2. 📊 Siapkan workbook Excel yang kompatibel dengan aplikasi.
+3. 📥 Letakkan workbook di dalam folder `database`.
+4. ✅ Pastikan nama file sesuai dengan yang dibutuhkan aplikasi.
 
-## Menjalankan server
+⚠️ **Penting:** Server tidak membuat workbook baru secara otomatis. Saat pertama kali dijalankan, server dapat memperbarui format workbook agar sesuai dengan versi aplikasi.
 
-1. Clone atau unduh repositori ke komputer Windows yang akan menjadi server.
-2. Pastikan workbook tersedia di `database\datainventarisit2026.xlsx`.
-3. Jalankan `start-inventaris.bat`.
-4. Browser server akan membuka aplikasi. Alamatnya menggunakan IP server yang terdeteksi otomatis dan port `8765`.
-5. Untuk berhenti, jalankan `end-inventaris.bat`.
+## 🚀 Menjalankan Server
 
-Komputer client dapat membuka alamat server yang tampil pada address bar browser server, misalnya `http://192.168.1.10:8765/`. Izinkan koneksi TCP port `8765` pada Windows Firewall hanya untuk jaringan privat yang dipercaya.
+Ikuti langkah berikut untuk menjalankan aplikasi pada komputer server:
 
-## Menyiapkan komputer client
+1. 📥 Clone atau unduh repositori aplikasi ke komputer Windows yang akan digunakan sebagai server.
+2. 📊 Pastikan database Excel sudah tersedia di folder `database`.
+3. ▶️ Jalankan file `start-inventaris.bat`.
+4. 🌐 Browser akan terbuka secara otomatis untuk menampilkan aplikasi.
+5. 📡 Gunakan alamat IP server yang terdeteksi otomatis untuk mengakses aplikasi dari komputer client.
 
-1. Buka aplikasi melalui browser di komputer client menggunakan alamat server.
-2. Klik **Manual Book**, lalu **Download Client (.zip)**.
-3. Ekstrak ZIP ke folder pada komputer client.
-4. Jalankan salah satu pilihan:
-   - `client-web\INVENTARIS_WEB_CLIENT.bat` untuk menggunakan browser dan deteksi spesifikasi PC lokal.
-   - `client-desktop\INVENTARIS_CLIENT.bat` untuk menggunakan formulir desktop Windows.
+🛑 **Untuk menghentikan server**, jalankan file:
 
-Paket yang diunduh dari aplikasi sudah dikonfigurasi untuk alamat server aktif. Pastikan server tetap berjalan saat client membaca atau menyimpan data.
+```text
+end-inventaris.bat
+```
 
-## Mengunggah kode ke GitHub
+💡 Contoh alamat aplikasi yang dapat diakses oleh komputer client:
 
-1. Buat repositori baru yang kosong di GitHub. Jangan pilih opsi untuk membuat README atau file tambahan dari GitHub karena semua file proyek akan diunggah dari komputer Anda.
-2. Buka PowerShell pada folder proyek, lalu jalankan:
+```text
+http://192.168.1.10:8765/
+```
 
-   ```powershell
-   git init
-   git add .
-   git status --short
-   ```
+*Alamat IP di atas hanya contoh. Gunakan alamat IP server yang sebenarnya.*
 
-3. Periksa hasil `git status --short`. Semua file proyek, termasuk `database\datainventarisit2026.xlsx`, akan ditambahkan. Pastikan isi workbook aman dan memang boleh dibagikan ke repositori tersebut.
-4. Commit dan hubungkan dengan repositori GitHub:
+## 🖥️ Menyiapkan Komputer Client
 
-   ```powershell
-   git commit -m "Initial commit"
-   git branch -M main
-   git remote add origin https://github.com/USERNAME/NAMA-REPOSITORY.git
-   git push -u origin main
-   ```
+Komputer client dapat mengakses aplikasi tanpa perlu menjalankan server sendiri.
 
-   Ganti `USERNAME` dan `NAMA-REPOSITORY` sesuai repositori GitHub milik Anda.
+📌 Ikuti langkah berikut:
 
-Repositori ini berisi backend PowerShell, sehingga GitHub Pages saja tidak dapat menjalankan aplikasi. Jalankan server pada komputer Windows di jaringan yang dipercaya. Aplikasi belum memiliki autentikasi; jangan mengekspos server ke internet publik.
+1. 🌐 Buka browser pada komputer client.
+2. 🔗 Masukkan alamat IP server beserta port `8765`.
+3. 📖 Buka menu **Manual Book** pada aplikasi.
+4. 📦 Klik **Download Client (.zip)** untuk mengunduh paket aplikasi.
+5. 📂 Ekstrak file ZIP ke folder komputer client.
+6. ▶️ Pilih aplikasi client sesuai kebutuhan.
 
-## Struktur penting
+### Pilihan Aplikasi Client
+
+**🌐 1. Client Web**
+
+Jalankan file:
+
+```text
+client-web\INVENTARIS_WEB_CLIENT.bat
+```
+
+Fungsi:
+- 🌍 Mengakses aplikasi melalui browser.
+- 💻 Mendeteksi spesifikasi komputer lokal.
+- 📡 Terhubung ke server inventaris.
+
+**🖥️ 2. Client Desktop**
+
+Jalankan file:
+
+```text
+client-desktop\INVENTARIS_CLIENT.bat
+```
+
+Fungsi:
+- 🪟 Menggunakan formulir aplikasi desktop Windows.
+- 📝 Mempermudah pengelolaan data inventaris.
+- 📡 Membaca dan menyimpan data melalui server.
+
+⚠️ **Catatan penting:**
+- Server harus tetap aktif selama client menggunakan aplikasi.
+- Pastikan komputer client dapat menjangkau alamat IP server.
+- Pastikan koneksi jaringan berjalan dengan baik.
+
+## 🔐 Keamanan Aplikasi
+
+Demi menjaga keamanan data inventaris:
+
+- 🔒 Gunakan aplikasi hanya pada jaringan internal yang terpercaya.
+- 🔥 Izinkan TCP port `8765` hanya untuk jaringan privat yang dipercaya.
+- 📊 Pastikan workbook Excel tidak dibagikan kepada pihak yang tidak berwenang.
+- ⚠️ Aplikasi belum dilengkapi autentikasi pengguna. Jangan mengekspos server secara langsung ke internet publik.
+
+## 📁 Struktur Folder Aplikasi
 
 ```text
 .
@@ -87,13 +134,21 @@ Repositori ini berisi backend PowerShell, sehingga GitHub Pages saja tidak dapat
 |   |-- deteksi-pc.ps1
 |   `-- MANUAL_BOOK_CLIENT.txt
 |-- database\
-|   `-- datainventarisit2026.xlsx   # workbook inventaris yang ikut diunggah
+|   `-- datainventarisit2026.xlsx
 |-- index.html
 |-- server.ps1
 |-- start-inventaris.bat
 `-- end-inventaris.bat
 ```
 
-## Salam hangat
+## ❤️ Salam Hangat
 
-Program ini dibuat dengan sepenuh hati oleh **Lukman Hakim, S.Tr.Kom.**, dengan cinta. Salam hangat.
+Dibuat dengan sepenuh hati oleh
+
+**Lukman Hakim, S.Tr.Kom.** 👨‍💻
+
+✨ Dengan cinta, dedikasi, dan semangat untuk menghadirkan solusi teknologi yang bermanfaat.
+
+🚀 **Salam hangat, salam teknologi!**
+
+💙 *Semoga aplikasi ini dapat membantu pekerjaan Tim IT menjadi lebih mudah, cepat, tertata, dan efisien.*

@@ -1,76 +1,113 @@
-# 💻 APLIKASI INVENTARIS TIM IT
 
-Selamat datang di **Aplikasi Inventaris Tim IT!** 👋
+# 💻 APLIKASI PENCATATAN INVENTARIS TIM IT
 
-Aplikasi ini dibuat untuk membantu Tim IT dalam mencatat dan mengelola data perangkat komputer dan perlengkapan IT lainnya dengan lebih mudah, cepat, dan rapi. 📊
+👋 **Halo, teman-teman! Selamat datang!**
 
-Melalui aplikasi ini, pengguna dapat melihat data perangkat, mengetahui lokasi perangkat, memeriksa kondisi barang, serta mencari informasi inventaris tanpa harus membuka dan memeriksa file Excel secara manual.
+Kenalan dulu yuk dengan **Aplikasi Pencatatan Inventaris Tim IT**! 😎
 
-💡 **Cukup buka aplikasi melalui browser, semua data inventaris dapat dikelola dalam satu tempat!**
+Aplikasi ini dibuat untuk membantu pekerjaan Tim IT supaya urusan pendataan barang jadi lebih praktis, rapi, dan nggak ribet.
+
+Mulai dari komputer, monitor, printer, scanner, sampai kondisi dan lokasi barang, semuanya bisa dicatat dalam satu aplikasi.
+
+Jadi, nggak perlu lagi repot mencari data satu per satu di catatan atau file yang berbeda. Semuanya bisa dikelola dari satu tempat. 😉
+
+✨ **Satu aplikasi, semua inventaris jadi lebih terorganisir!**
 
 ---
 
-## ✨ Apa Saja yang Bisa Dilakukan?
+## 📥 DOWNLOAD APLIKASI
 
-Berikut beberapa fitur yang tersedia di dalam aplikasi:
+Mau langsung mencoba aplikasinya? Gas, bro! 🚀
+
+### ⬇️ DOWNLOAD APLIKASI INVENTARIS
+
+[📦 KLIK DI SINI UNTUK DOWNLOAD APLIKASI](https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip?utm_source=chatgpt.com)
+
+**Cara download-nya gampang banget:**
+
+1. 📥 Klik tombol download di atas.
+2. Tunggu sampai file selesai diunduh.
+3. Buka folder **Downloads** di komputer.
+4. Cari file ZIP yang sudah diunduh.
+5. Klik kanan file ZIP, lalu pilih **Extract All** atau **Ekstrak Semua**.
+6. Buka folder hasil ekstrak.
+7. Selesai! Sekarang tinggal ikuti petunjuk penggunaan di bawah ini. 🎉
+
+💡 **Tips:** Simpan folder aplikasi di tempat yang mudah ditemukan supaya nanti nggak kesulitan saat ingin menjalankannya.
+
+📦 Nama file yang diinginkan: `apppencatatinventaris.zip`.
+
+*Catatan: GitHub menggunakan nama arsip bawaan berdasarkan repository dan branch. Jika ingin nama file unduhan persis `apppencatatinventaris.zip`, file ZIP perlu diunggah melalui GitHub Releases.*
+
+---
+
+## ✨ APA SAJA YANG BISA DILAKUKAN?
+
+Banyak hal yang bisa kamu kelola lewat aplikasi ini. Yuk, intip fiturnya!
 
 - 🏢 **Data Gedung dan Ruangan**  
-  Mencatat nama gedung dan ruangan tempat perangkat berada.
+  Mencatat lokasi gedung dan ruangan tempat perangkat berada.
 
-- 🖥️ **Data Komputer dan Monitor**  
-  Mencatat perangkat komputer dan monitor yang digunakan.
+- 🖥️ **Data Komputer**  
+  Mengelola informasi komputer yang digunakan.
 
-- 🖨️ **Data Printer dan Scanner**  
-  Mendata printer dan scanner beserta lokasi penempatannya.
+- 🖥️ **Data Monitor**  
+  Mencatat monitor yang tersedia di setiap ruangan.
+
+- 🖨️ **Data Printer**  
+  Mengelola data printer agar lebih mudah dipantau.
+
+- 📠 **Data Scanner**  
+  Mencatat perangkat scanner yang tersedia.
 
 - 🔧 **Kondisi Perangkat**  
-  Mengetahui apakah perangkat dalam kondisi baik, rusak, atau membutuhkan perbaikan.
+  Memantau kondisi barang, apakah masih bagus, rusak, atau perlu diperbaiki.
 
-- 📝 **Catatan Perangkat**  
-  Menambahkan informasi penting mengenai masing-masing perangkat.
+- 📝 **Catatan Tambahan**  
+  Menambahkan informasi penting pada setiap barang.
 
 - 📊 **Rekap Inventaris**  
-  Melihat jumlah perangkat berdasarkan gedung dan ruangan secara otomatis.
+  Melihat jumlah perangkat berdasarkan gedung dan ruangan.
 
 - 🔍 **Pencarian Data**  
-  Memudahkan pengguna menemukan perangkat yang ingin dicari.
+  Mencari barang dengan lebih cepat tanpa harus mengecek satu per satu.
 
 - 📥 **Ekspor Data**  
-  Mengunduh data inventaris untuk keperluan laporan atau dokumentasi.
+  Mengunduh data inventaris untuk kebutuhan laporan.
 
-- 📦 **Download Aplikasi Client**  
-  Mengunduh aplikasi tambahan untuk digunakan pada komputer lain.
+- 🌐 **Akses Bersama**  
+  Aplikasi bisa digunakan dari beberapa komputer yang terhubung ke jaringan.
 
-- 🌐 **Deteksi IP Server Otomatis**  
-  Aplikasi membantu menemukan alamat komputer server agar bisa diakses oleh komputer lain.
+- 📦 **Download Client**  
+  Tersedia aplikasi tambahan untuk komputer pengguna.
 
 ---
 
-## 🛠️ Apa yang Harus Disiapkan?
+## 🛠️ APA SAJA YANG PERLU DISIAPKAN?
 
-Sebelum menggunakan aplikasi, siapkan beberapa hal berikut:
+Tenang, nggak banyak kok! Sebelum mulai, siapkan beberapa hal berikut:
 
-1. 💻 **Komputer Server**  
-   Satu komputer Windows yang akan menjadi tempat penyimpanan data sekaligus menjalankan aplikasi.
+1. 💻 **Komputer Utama**  
+   Satu komputer Windows yang akan menjadi tempat menjalankan aplikasi dan menyimpan data.
 
-2. 📊 **File Database Excel**  
-   File Excel yang berisi data inventaris perangkat.
+2. 📊 **File Excel**  
+   File Excel untuk menyimpan seluruh data inventaris.
 
-3. 🌐 **Koneksi Jaringan**  
-   Komputer server dan komputer pengguna harus terhubung melalui jaringan yang dapat saling berkomunikasi, misalnya Wi-Fi atau LAN kantor.
+3. 🌐 **Jaringan LAN atau Wi-Fi**  
+   Komputer utama dan komputer pengguna harus saling terhubung melalui jaringan yang dapat berkomunikasi.
 
 4. 🔥 **Windows Firewall**  
-   Pastikan koneksi melalui port `8765` diizinkan pada jaringan privat agar komputer lain dapat mengakses aplikasi.
+   Pastikan port `8765` diizinkan untuk jaringan kantor yang dipercaya.
 
-ℹ️ Tidak perlu menginstal Node.js atau program tambahan lainnya. Aplikasi sudah menggunakan PowerShell, HTML, CSS, dan JavaScript yang tersedia dalam paket aplikasi.
+💡 Kabar baiknya, aplikasi ini tidak membutuhkan Node.js atau instalasi program tambahan lainnya. Jadi, lebih simpel!
 
 ---
 
-## 📊 1. Menyiapkan File Database
+## 📊 1. SIAPKAN DATABASE EXCEL
 
-Database adalah tempat penyimpanan seluruh data inventaris yang digunakan aplikasi.
+Database itu sederhananya tempat menyimpan semua data inventaris.
 
-Aplikasi membutuhkan file Excel dengan nama:
+Aplikasi ini menggunakan file Excel dengan nama:
 
 `datainventarisit2026.xlsx`
 
@@ -80,158 +117,172 @@ Aplikasi membutuhkan file Excel dengan nama:
 database\datainventarisit2026.xlsx
 ```
 
-Langkah-langkahnya:
+**Cara menyiapkannya:**
 
-1. 📂 Buka folder aplikasi.
-2. 📁 Cari atau buat folder bernama `database`.
-3. 📊 Siapkan file Excel inventaris yang sesuai dengan format aplikasi.
-4. 📥 Masukkan file Excel ke dalam folder `database`.
-5. ✅ Pastikan nama file sudah benar.
+1. Buka folder aplikasi.
+2. Cari folder bernama `database`.
+3. Siapkan file Excel sesuai format aplikasi.
+4. Masukkan file Excel ke folder tersebut.
+5. Pastikan nama file sudah benar.
 
-⚠️ **Perhatian:**
-- File Excel harus tersedia sebelum server dijalankan.
-- Aplikasi tidak membuat database Excel secara otomatis.
-- Jangan sembarangan mengubah struktur workbook karena dapat memengaruhi aplikasi.
-- Sebaiknya buat salinan file Excel sebagai cadangan sebelum digunakan.
+⚠️ **Penting, ya!**
+
+- File Excel harus tersedia sebelum aplikasi dijalankan.
+- Aplikasi tidak membuat file Excel secara otomatis.
+- Jangan sembarangan mengubah susunan tabel Excel.
+- Sebaiknya buat salinan file sebagai cadangan data.
 
 ---
 
-## 🚀 2. Cara Menjalankan Aplikasi (Komputer Server)
+## 🚀 2. CARA MENJALANKAN APLIKASI
 
-Komputer server adalah komputer utama yang menyimpan data dan menjalankan aplikasi.
+Bagian ini dilakukan di komputer utama atau komputer server.
 
-Ikuti langkah berikut:
+Ikuti langkah-langkah berikut:
 
-**Langkah 1.** 💻 Nyalakan komputer yang akan digunakan sebagai server.
+**Langkah 1.** 💻 Nyalakan komputer utama.
 
-**Langkah 2.** 📂 Buka folder aplikasi inventaris.
+**Langkah 2.** 📂 Buka folder Aplikasi Pencatatan Inventaris Tim IT.
 
-**Langkah 3.** 📊 Pastikan file database Excel sudah tersedia.
+**Langkah 3.** 📊 Pastikan file Excel sudah tersedia di folder `database`.
 
-**Langkah 4.** ▶️ Klik dua kali file berikut:
+**Langkah 4.** ▶️ Cari file berikut:
 
 ```text
 start-inventaris.bat
 ```
 
-**Langkah 5.** 🌐 Tunggu beberapa saat sampai aplikasi terbuka secara otomatis di browser.
+Klik dua kali file tersebut.
 
-**Langkah 6.** 📡 Perhatikan alamat aplikasi yang muncul pada browser. Alamat tersebut nantinya digunakan oleh komputer lain.
+**Langkah 5.** ⏳ Tunggu beberapa saat sampai aplikasi berjalan.
 
-Contoh alamat aplikasi:
+**Langkah 6.** 🌐 Buka browser seperti Google Chrome atau Microsoft Edge jika belum terbuka secara otomatis.
+
+**Langkah 7.** Masukkan alamat berikut jika ingin membuka aplikasi dari komputer utama:
 
 ```text
-http://192.168.1.10:8765/
+http://localhost:8765/
 ```
 
-💡 Angka IP di atas hanya contoh. Setiap komputer server bisa memiliki alamat IP yang berbeda.
+🎉 Jika halaman aplikasi sudah terbuka, berarti aplikasi berhasil dijalankan!
 
-### 🛑 Cara Menghentikan Server
+### 🛑 CARA MENGHENTIKAN APLIKASI
 
-Jika aplikasi sudah tidak digunakan, buka folder aplikasi kemudian klik dua kali:
+Kalau sudah selesai digunakan, kamu bisa menghentikan aplikasi dengan cara:
+
+1. Buka folder aplikasi.
+2. Cari file:
 
 ```text
 end-inventaris.bat
 ```
 
-⚠️ Selama komputer lain masih menggunakan aplikasi, sebaiknya jangan menghentikan server.
+3. Klik dua kali file tersebut.
+
+Selesai! Server akan dihentikan.
+
+⚠️ Jangan menghentikan server jika masih ada komputer lain yang sedang menggunakan aplikasi.
 
 ---
 
-## 🖥️ 3. Cara Mengakses Aplikasi dari Komputer Lain
+## 🌐 3. CARA MEMBUKA APLIKASI DARI KOMPUTER LAIN
 
-Aplikasi dapat digunakan oleh beberapa komputer selama komputer tersebut dapat terhubung ke server.
+Nah, ini salah satu fitur yang menarik! 😎
 
-Contohnya:
-- 💻 Komputer 1 sebagai server.
-- 🖥️ Komputer 2 sebagai pengguna.
-- 🖥️ Komputer 3 sebagai pengguna.
-- 🖥️ Komputer 4 sebagai pengguna.
+Aplikasi tidak hanya bisa dibuka dari komputer utama. Komputer lain juga bisa mengaksesnya selama terhubung ke jaringan yang sama atau jaringan yang dapat menjangkau komputer utama.
 
-Semua komputer pengguna akan mengakses data yang sama melalui komputer server.
+**Contohnya:**
+
+- 💻 Komputer utama menyimpan data.
+- 🖥️ Komputer bagian IT membuka aplikasi.
+- 🖥️ Komputer bagian administrasi juga bisa mengaksesnya.
+- 🖥️ Komputer lainnya bisa ikut menggunakan aplikasi.
 
 **Cara mengaksesnya:**
 
-1. 🌐 Pastikan komputer server sudah menjalankan aplikasi.
-2. 💻 Nyalakan komputer yang ingin digunakan.
-3. 🌐 Buka Google Chrome, Microsoft Edge, atau browser lainnya.
-4. 🔗 Ketik alamat IP server pada kolom alamat browser.
+1. Pastikan komputer utama sudah menjalankan aplikasi.
+2. Hubungkan komputer pengguna ke jaringan kantor.
+3. Buka Google Chrome atau Microsoft Edge.
+4. Masukkan alamat IP komputer utama.
 
-Contoh:
+Contoh alamat:
 
 ```text
 http://192.168.1.10:8765/
 ```
 
-5. ✅ Tekan Enter.
-6. 🎉 Aplikasi inventaris siap digunakan!
+5. Tekan Enter.
+6. Tunggu sampai aplikasi terbuka.
 
-💡 Dengan cara ini, pengguna tidak perlu menyimpan database Excel di setiap komputer. Semua data tetap tersimpan di komputer server.
+🎉 Nah, sekarang aplikasi sudah bisa digunakan dari komputer tersebut!
+
+💡 Alamat IP di atas hanya contoh. Gunakan alamat IP yang muncul pada komputer utama.
+
+**Catatan:** Semua komputer akan menggunakan data inventaris yang sama dari komputer utama.
 
 ---
 
-## 📦 4. Cara Mengunduh Aplikasi Client
+## 📦 4. DOWNLOAD APLIKASI CLIENT
 
-Selain menggunakan browser, aplikasi juga menyediakan paket Client yang dapat diunduh langsung.
+Selain menggunakan browser, tersedia juga aplikasi tambahan untuk komputer pengguna.
 
-**Langkah-langkahnya:**
+Untuk mengunduhnya:
 
-1. 🌐 Buka aplikasi inventaris melalui browser.
-2. 📖 Pilih menu **Manual Book**.
-3. 📥 Klik tombol **Download Client (.zip)**.
-4. 📂 Buka file ZIP yang sudah diunduh.
-5. 📦 Ekstrak file ZIP ke folder komputer.
-6. ▶️ Pilih aplikasi Client yang ingin digunakan.
+1. Buka aplikasi melalui browser.
+2. Masuk ke menu **Manual Book**.
+3. Cari tombol **Download Client (.zip)**.
+4. Klik tombol tersebut.
+5. Tunggu sampai file selesai diunduh.
+6. Ekstrak file ZIP.
+7. Pilih aplikasi yang ingin digunakan.
 
-### 🌐 A. Client Web
+Ada dua pilihan client:
 
-Untuk menjalankan aplikasi melalui browser sekaligus mendeteksi informasi komputer lokal, buka file:
+### 🌐 A. CLIENT WEB
+
+Untuk menggunakan aplikasi melalui browser, jalankan file:
 
 ```text
 client-web\INVENTARIS_WEB_CLIENT.bat
 ```
 
-Kelebihan:
-- 🌍 Dibuka melalui browser.
-- 💻 Dapat mendeteksi spesifikasi komputer.
-- 📡 Terhubung dengan server inventaris.
+Cocok buat kamu yang lebih nyaman menggunakan browser.
 
-### 🖥️ B. Client Desktop
+### 🖥️ B. CLIENT DESKTOP
 
-Untuk menggunakan aplikasi dalam bentuk jendela program Windows, buka file:
+Untuk menggunakan aplikasi dalam bentuk jendela program Windows, jalankan file:
 
 ```text
 client-desktop\INVENTARIS_CLIENT.bat
 ```
 
-Kelebihan:
-- 🪟 Tampilan aplikasi desktop Windows.
-- 📝 Menggunakan formulir untuk mengelola data.
-- 📡 Data tetap dibaca dan disimpan melalui server.
+Cocok buat kamu yang lebih suka aplikasi dengan tampilan seperti program komputer biasa.
 
-💡 **Apa perbedaannya?**
+💡 **Apa bedanya?**
 
-Client Web menggunakan browser, sedangkan Client Desktop menggunakan tampilan aplikasi tersendiri. Keduanya tetap menggunakan data yang tersimpan di komputer server.
+Client Web dibuka melalui browser, sedangkan Client Desktop dibuka seperti aplikasi Windows. Keduanya tetap terhubung ke data yang tersimpan di komputer utama.
 
 ---
 
-## 🔐 5. Hal yang Perlu Diperhatikan
+## 🔐 5. TIPS AGAR APLIKASI TETAP AMAN
 
-Agar aplikasi berjalan dengan lancar dan data tetap aman, perhatikan beberapa hal berikut:
+Supaya aplikasi berjalan lancar dan data tetap terjaga, ada beberapa hal yang perlu diperhatikan:
 
-- 💻 Komputer server harus tetap menyala selama aplikasi digunakan.
-- 🌐 Pastikan jaringan antara server dan komputer pengguna tidak terputus.
-- 📊 Jangan menghapus atau memindahkan file database Excel saat aplikasi sedang digunakan.
-- 💾 Lakukan pencadangan database secara berkala.
-- 🔒 Gunakan aplikasi hanya pada jaringan kantor yang terpercaya.
-- ⚠️ Aplikasi belum memiliki fitur login atau pembatasan hak akses pengguna.
-- 🚫 Jangan membuka akses aplikasi secara langsung ke internet publik.
+- 💻 Pastikan komputer utama tetap menyala saat aplikasi digunakan.
+- 🌐 Jaga koneksi jaringan agar tidak terputus.
+- 📊 Jangan menghapus file Excel database.
+- 💾 Biasakan membuat salinan data secara berkala.
+- 🔒 Gunakan aplikasi hanya pada jaringan kantor yang dipercaya.
+- ⚠️ Aplikasi belum dilengkapi fitur login atau kata sandi.
+- 🚫 Jangan membuka akses aplikasi ke internet publik.
+
+Ingat, data inventaris itu penting. Jadi, jangan lupa backup secara berkala, ya! 😉
 
 ---
 
-## 📁 6. Susunan Folder Aplikasi
+## 📁 6. SUSUNAN FOLDER APLIKASI
 
-Berikut susunan file utama yang terdapat di dalam aplikasi:
+Biar nggak bingung, berikut susunan folder dan file di dalam aplikasi:
 
 ```text
 .
@@ -250,45 +301,50 @@ Berikut susunan file utama yang terdapat di dalam aplikasi:
 `-- end-inventaris.bat
 ```
 
-Keterangan:
+**Penjelasan singkatnya:**
 
-- 📁 `client` : Berisi aplikasi tambahan untuk komputer pengguna.
-- 📁 `client-desktop` : Aplikasi inventaris versi desktop Windows.
-- 📁 `client-web` : Aplikasi inventaris versi browser.
-- 📁 `database` : Tempat penyimpanan file Excel inventaris.
+- 📁 `client` : Tempat aplikasi untuk komputer pengguna.
+- 📁 `client-desktop` : Aplikasi versi desktop Windows.
+- 📁 `client-web` : Aplikasi versi browser.
+- 📁 `database` : Tempat menyimpan data Excel.
 - 📄 `index.html` : Tampilan utama aplikasi.
-- 📄 `server.ps1` : Program yang menjalankan server dan mengelola data.
+- 📄 `server.ps1` : Program untuk menjalankan aplikasi.
 - ▶️ `start-inventaris.bat` : Untuk menjalankan aplikasi.
 - 🛑 `end-inventaris.bat` : Untuk menghentikan aplikasi.
 
 ---
 
-## ❓ 7. Jika Aplikasi Tidak Bisa Dibuka
+## ❓ 7. KALAU ADA MASALAH, GIMANA?
 
-Jangan panik! 😊 Coba periksa beberapa hal berikut:
+Santai, jangan panik dulu! 😁
 
-| Permasalahan | Solusi |
+Berikut beberapa masalah yang mungkin terjadi dan cara mengatasinya:
+
+| Masalah | Solusi |
 |---|---|
-| Aplikasi tidak terbuka | Periksa apakah `start-inventaris.bat` sudah dijalankan. |
-| Data tidak muncul | Periksa keberadaan file database Excel. |
-| Komputer lain tidak bisa mengakses aplikasi | Periksa jaringan dan Windows Firewall. |
-| Aplikasi tidak bisa menyimpan data | Periksa koneksi ke server dan kondisi database. |
-| Client tidak terhubung | Pastikan alamat IP server yang digunakan sudah benar. |
+| Aplikasi tidak terbuka | Pastikan file `start-inventaris.bat` sudah dijalankan. |
+| Data tidak muncul | Periksa file Excel di folder `database`. |
+| Komputer lain tidak bisa masuk | Periksa jaringan dan Windows Firewall. |
+| Data tidak bisa disimpan | Pastikan server di komputer utama masih berjalan. |
+| Client tidak terhubung | Periksa alamat IP komputer utama. |
+| Aplikasi tiba-tiba terputus | Periksa koneksi jaringan dan komputer utama. |
 
-💡 Jika masih mengalami kendala, hubungi Tim IT untuk mendapatkan bantuan.
+💡 Kalau masih mengalami kendala, jangan ragu untuk meminta bantuan Tim IT.
 
 ---
 
-## ❤️ SALAM HANGAT
+## ❤️ PENUTUP
 
-Aplikasi ini dibuat dengan sepenuh hati oleh
+Terima kasih sudah mampir dan menggunakan **Aplikasi Pencatatan Inventaris Tim IT**!
+
+Aplikasi ini dibuat dengan sepenuh hati oleh:
 
 ### 👨‍💻 Lukman Hakim, S.Tr.Kom.
 
-✨ Dengan cinta, dedikasi, dan semangat untuk menghadirkan solusi teknologi yang bermanfaat.
+Dibuat dengan cinta, semangat belajar, dan keinginan untuk menghadirkan teknologi yang bermanfaat. ✨
 
-🚀 **Salam hangat, salam teknologi!**
+Semoga aplikasi ini bisa membantu pekerjaan menjadi lebih mudah, data lebih tertata, dan pengelolaan inventaris semakin praktis.
 
-💙 Semoga aplikasi ini dapat membantu pekerjaan Tim IT menjadi lebih mudah, cepat, tertata, dan efisien.
+🚀 **Keep Learning, Keep Growing, and Keep Innovating!**
 
-**Terima kasih telah menggunakan Aplikasi Inventaris Tim IT!** 🙏
+💙 Salam hangat, salam teknologi!

@@ -33,12 +33,6 @@ Mau langsung mencoba aplikasinya? Gas, bro! 🚀
 6. Buka folder hasil ekstrak.
 7. Selesai! Sekarang tinggal ikuti petunjuk penggunaan di bawah ini. 🎉
 
-💡 **Tips:** Simpan folder aplikasi di tempat yang mudah ditemukan supaya nanti nggak kesulitan saat ingin menjalankannya.
-
-📦 Nama file yang diinginkan: `apppencatatinventaris.zip`.
-
-*Catatan: GitHub menggunakan nama arsip bawaan berdasarkan repository dan branch. Jika ingin nama file unduhan persis `apppencatatinventaris.zip`, file ZIP perlu diunggah melalui GitHub Releases.*
-
 ---
 
 ## ✨ APA SAJA YANG BISA DILAKUKAN?

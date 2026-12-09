@@ -286,6 +286,36 @@
     .icon-button { display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #6a786f; font-size: 14px; }
     .icon-button:hover { border-color: #cbd9ed; background: #edf4ff; color: var(--blue); }
     .icon-button.delete:hover { color: var(--red); }
+    body.locked { height: 100vh; overflow: hidden; }
+    body.locked .shell { filter: blur(7px) saturate(1.1); pointer-events: none; user-select: none; }
+    .access-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(238, 244, 251, .38); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); }
+    .access-gate::before, .access-gate::after { position: absolute; z-index: -1; border-radius: 50%; content: ""; filter: blur(10px); pointer-events: none; }
+    .access-gate::before { top: 14%; left: 50%; width: 340px; height: 340px; margin-left: -330px; background: radial-gradient(circle at 35% 35%, rgba(74, 130, 187, .55), rgba(74, 130, 187, 0) 70%); }
+    .access-gate::after { bottom: 12%; left: 50%; width: 300px; height: 300px; margin-left: 20px; background: radial-gradient(circle at 60% 60%, rgba(207, 136, 64, .45), rgba(207, 136, 64, 0) 70%); }
+    .access-float { width: min(420px, 100%); animation: access-enter .5s cubic-bezier(.2, .8, .2, 1) both, access-float 6s ease-in-out .5s infinite; }
+    .access-card { width: 100%; padding: 30px 28px 24px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 22px; background: linear-gradient(145deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42)); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 24px 60px rgba(31, 56, 92, .22), 0 2px 0 rgba(255, 255, 255, .6) inset, 0 0 0 1px rgba(255, 255, 255, .25) inset; text-align: center; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .access-gate { background: rgba(238, 244, 251, .94); }
+      .access-card { background: rgba(255, 255, 255, .96); }
+    }
+    .access-logo { display: grid; width: 52px; height: 52px; margin: 0 auto 14px; place-items: center; border-radius: 15px; background: linear-gradient(145deg, #4a82bb, #2f5f8f); color: #fff; font-size: 24px; box-shadow: 0 8px 20px rgba(47, 95, 143, .32), 0 1px 0 rgba(255, 255, 255, .35) inset; }
+    .access-card h1 { margin: 0; font-size: 21px; }
+    .access-card .access-desc { margin: 6px 0 18px; color: #5f6f88; font-size: 13px; }
+    .access-field { position: relative; text-align: left; }
+    .access-field label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    .access-field input { width: 100%; padding-right: 96px; border-color: rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .6); box-shadow: 0 1px 4px rgba(31, 56, 92, .08) inset; }
+    .access-field input:focus { background: rgba(255, 255, 255, .85); }
+    .access-toggle { position: absolute; right: 6px; bottom: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--blue-dark); font-size: 12px; font-weight: 700; }
+    .access-toggle:hover { background: rgba(61, 118, 176, .12); }
+    .access-error { margin: 10px 0 0; color: var(--red); font-size: 12px; text-align: left; }
+    .access-submit { width: 100%; margin-top: 14px; }
+    .access-help { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .75); color: #5f6f88; font-size: 12px; }
+    .access-help strong { color: var(--ink); }
+    @keyframes access-enter { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes access-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @media (prefers-reduced-motion: reduce) { .access-float { animation: none; } .access-card.shake { animation: none; } }
+    .access-card.shake { animation: access-shake .35s; }
+    @keyframes access-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
     .icon-button.qr:hover { color: var(--orange-dark); border-color: #ecd6bb; background: var(--orange-soft); }
     .icon-button svg { width: 15px; height: 15px; fill: currentColor; }
     .qr-modal { width: min(460px, 100%); text-align: center; }
@@ -353,8 +383,27 @@
     }
   </style>
 </head>
-<body>
-  <main class="shell">
+<body class="locked">
+  <div class="access-gate" id="accessGate" role="dialog" aria-modal="true" aria-labelledby="accessTitle">
+    <div class="access-float">
+    <div class="access-card" id="accessCard">
+      <div class="access-logo" aria-hidden="true">▦</div>
+      <h1 id="accessTitle">Inventaris Tim IT</h1>
+      <p class="access-desc">Masukkan kode akses untuk membuka aplikasi.</p>
+      <form id="accessForm" autocomplete="off" novalidate>
+        <div class="access-field">
+          <label for="accessCode">Kode akses</label>
+          <input id="accessCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan kode akses" aria-describedby="accessError">
+          <button class="access-toggle" id="accessToggle" type="button" aria-pressed="false">Tampilkan</button>
+        </div>
+        <p class="access-error" id="accessError" role="alert" hidden></p>
+        <button class="btn btn-primary access-submit" id="accessSubmit" type="submit">Masuk</button>
+      </form>
+      <p class="access-help">Untuk mendapatkan kode akses, silakan hubungi <strong>Team IT</strong>.</p>
+    </div>
+    </div>
+  </div>
+  <main class="shell" id="appShell" inert aria-hidden="true">
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">▦</div>
@@ -2023,19 +2072,196 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }).format(new Date());
       resetForm();
       render();
-      loadItems(true);
-      // Pembaruan otomatis tanpa reload: cek server tiap 5 detik saat tab aktif,
-      // dan langsung cek ulang ketika tab dibuka kembali atau koneksi pulih.
-      const AUTO_REFRESH_MS = 5000;
-      window.setInterval(function () {
-        if (!document.hidden) loadItems(false, true);
-      }, AUTO_REFRESH_MS);
-      document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) loadItems(false, true);
+      let appStarted = false;
+      function startApp() {
+        if (appStarted) return;
+        appStarted = true;
+        loadItems(true);
+        // Pembaruan otomatis tanpa reload: cek server tiap 5 detik saat tab aktif,
+        // dan langsung cek ulang ketika tab dibuka kembali atau koneksi pulih.
+        const AUTO_REFRESH_MS = 5000;
+        window.setInterval(function () {
+          if (!document.hidden) loadItems(false, true);
+        }, AUTO_REFRESH_MS);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) loadItems(false, true);
+        });
+        window.addEventListener("focus", function () { loadItems(false, true); });
+        window.addEventListener("online", function () { loadItems(false, true); });
+        detectPcSpecs(false, true, true, false);
+      }
+
+      // ===== Kode akses =====
+      // Kode tidak disimpan sebagai teks biasa, hanya hash SHA-256-nya.
+      const ACCESS_CODE_HASH = "b06dae6ba336fd3c83229c14bf2be3cc28f8538b371f705d91b6598afd7136b4";
+      // Sesi tidak disimpan. Kunci hanya terbuka selama halaman ini hidup: menutup tab/browser, membuka
+      // ulang tab, atau duplikat tab selalu meminta kode lagi. Hanya muat ulang (F5) yang dimaafkan,
+      // lewat penanda singkat yang ditulis saat halaman akan ditinggalkan.
+      const ACCESS_RELOAD_KEY = "inventarisAccessReload";
+      const ACCESS_RELOAD_GRACE_MS = 5000;
+      let accessUnlocked = false;
+      const ACCESS_MAX_ATTEMPTS = 5;
+      const ACCESS_LOCK_SECONDS = 30;
+      const accessGate = document.getElementById("accessGate");
+      const accessCard = document.getElementById("accessCard");
+      const accessForm = document.getElementById("accessForm");
+      const accessInput = document.getElementById("accessCode");
+      const accessError = document.getElementById("accessError");
+      const accessSubmit = document.getElementById("accessSubmit");
+      const accessToggle = document.getElementById("accessToggle");
+      let accessFailures = 0;
+      let accessLockTimer = null;
+
+      // SHA-256 murni JavaScript, karena crypto.subtle tidak tersedia pada http:// di jaringan intranet.
+      function sha256Hex(message) {
+        const K = [
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ];
+        const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+        const bytes = Array.from(new TextEncoder().encode(message));
+        const bitLength = bytes.length * 8;
+        bytes.push(0x80);
+        while (bytes.length % 64 !== 56) bytes.push(0);
+        const high = Math.floor(bitLength / 0x100000000);
+        const low = bitLength >>> 0;
+        [high, low].forEach(function (word) {
+          bytes.push((word >>> 24) & 255, (word >>> 16) & 255, (word >>> 8) & 255, word & 255);
+        });
+        const rotr = function (x, n) { return (x >>> n) | (x << (32 - n)); };
+        for (let offset = 0; offset < bytes.length; offset += 64) {
+          const w = new Array(64);
+          for (let t = 0; t < 16; t++) {
+            w[t] = ((bytes[offset + t * 4] << 24) | (bytes[offset + t * 4 + 1] << 16) | (bytes[offset + t * 4 + 2] << 8) | bytes[offset + t * 4 + 3]) | 0;
+          }
+          for (let t = 16; t < 64; t++) {
+            const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+            const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+            w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+          }
+          let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+          for (let t = 0; t < 64; t++) {
+            const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const ch = (e & f) ^ (~e & g);
+            const temp1 = (h + S1 + ch + K[t] + w[t]) | 0;
+            const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const temp2 = (S0 + maj) | 0;
+            h = g; g = f; f = e; e = (d + temp1) | 0; d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+          }
+          H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+          H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+        }
+        return H.map(function (value) { return (value >>> 0).toString(16).padStart(8, "0"); }).join("");
+      }
+
+      function unlockApp() {
+        accessUnlocked = true;
+        const shell = document.getElementById("appShell");
+        shell.inert = false;
+        shell.removeAttribute("inert");
+        shell.removeAttribute("aria-hidden");
+        document.body.classList.remove("locked");
+        accessGate.hidden = true;
+        accessInput.value = "";
+        startApp();
+      }
+
+      function showAccessError(message) {
+        accessError.textContent = message;
+        accessError.hidden = false;
+      }
+
+      function startAccessLock() {
+        let remaining = ACCESS_LOCK_SECONDS;
+        accessInput.disabled = true;
+        accessSubmit.disabled = true;
+        function tick() {
+          if (remaining <= 0) {
+            window.clearInterval(accessLockTimer);
+            accessFailures = 0;
+            accessInput.disabled = false;
+            accessSubmit.disabled = false;
+            accessSubmit.textContent = "Masuk";
+            accessError.hidden = true;
+            accessInput.focus();
+            return;
+          }
+          accessSubmit.textContent = "Coba lagi dalam " + remaining + " detik";
+          showAccessError("Terlalu banyak percobaan salah.");
+          remaining -= 1;
+        }
+        tick();
+        accessLockTimer = window.setInterval(tick, 1000);
+      }
+
+      accessToggle.addEventListener("click", function () {
+        const show = accessInput.type === "password";
+        accessInput.type = show ? "text" : "password";
+        accessToggle.textContent = show ? "Sembunyikan" : "Tampilkan";
+        accessToggle.setAttribute("aria-pressed", String(show));
+        accessInput.focus();
       });
-      window.addEventListener("focus", function () { loadItems(false, true); });
-      window.addEventListener("online", function () { loadItems(false, true); });
-      detectPcSpecs(false, true, true, false);
+
+      accessForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (accessInput.disabled) return;
+        const code = accessInput.value.trim();
+        if (!code) {
+          showAccessError("Kode akses wajib diisi.");
+          accessInput.focus();
+          return;
+        }
+        if (sha256Hex(code) === ACCESS_CODE_HASH) {
+          unlockApp();
+          return;
+        }
+        accessFailures += 1;
+        accessInput.value = "";
+        accessCard.classList.remove("shake");
+        void accessCard.offsetWidth;
+        accessCard.classList.add("shake");
+        if (accessFailures >= ACCESS_MAX_ATTEMPTS) {
+          startAccessLock();
+        } else {
+          showAccessError("Kode akses salah. Silakan coba lagi.");
+          accessInput.focus();
+        }
+      });
+
+      function isReloadNavigation() {
+        try {
+          const entry = performance.getEntriesByType("navigation")[0];
+          if (entry) return entry.type === "reload";
+          return performance.navigation && performance.navigation.type === 1;
+        } catch (error) { return false; }
+      }
+
+      // Saat halaman ditinggalkan (tutup tab, reload, pindah halaman) tulis penanda singkat.
+      window.addEventListener("pagehide", function () {
+        try {
+          if (accessUnlocked) sessionStorage.setItem(ACCESS_RELOAD_KEY, String(Date.now()));
+          else sessionStorage.removeItem(ACCESS_RELOAD_KEY);
+        } catch (error) { /* penyimpanan tidak tersedia */ }
+      });
+      // Halaman yang dipulihkan dari cache tombol Back/Forward dikunci ulang dengan memuat ulang.
+      window.addEventListener("pageshow", function (event) {
+        if (event.persisted && accessUnlocked) window.location.reload();
+      });
+
+      let reloadStamp = 0;
+      try {
+        reloadStamp = Number(sessionStorage.getItem(ACCESS_RELOAD_KEY)) || 0;
+        sessionStorage.removeItem(ACCESS_RELOAD_KEY);
+      } catch (error) { reloadStamp = 0; }
+      if (isReloadNavigation() && reloadStamp && Date.now() - reloadStamp < ACCESS_RELOAD_GRACE_MS) unlockApp();
+      else accessInput.focus();
     }());
   </script>
 </body>

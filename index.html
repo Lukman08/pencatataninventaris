@@ -553,7 +553,7 @@
             <fieldset class="form-section">
               <legend><span class="section-number">3</span>Monitor</legend>
               <div class="form-grid">
-                <div class="field"><label for="monitorModel">Model</label><input id="monitorModel" name="monitorModel" maxlength="120" placeholder="Terisi otomatis jika terdeteksi, atau isi manual"></div>
+                <div class="field"><label for="monitorModel">Model</label><input id="monitorModel" name="monitorModel" maxlength="120" placeholder="Model monitor"></div>
                 <div class="field"><label for="monitorYear">Tahun inventaris</label><input id="monitorYear" name="monitorYear" type="number" min="2005" max="9999" step="1" placeholder="2026"></div>
               </div>
             </fieldset>
@@ -654,8 +654,8 @@
             </ol>
             <h3>Deteksi Spesifikasi</h3>
             <ol>
-              <li>Client web mendeteksi nama PC, merk/model, processor, RAM, storage, dan model monitor ketika detektor lokalnya aktif.</li>
-              <li>Client desktop mengisi nama PC, spesifikasi, dan model monitor saat formulir dibuka.</li>
+              <li>Client web mendeteksi nama PC, merk/model, processor, RAM, dan storage ketika detektor lokalnya aktif. Model monitor diisi manual.</li>
+              <li>Client desktop mengisi nama PC dan spesifikasi saat formulir dibuka.</li>
               <li>Jika deteksi tidak tersedia, isi setiap informasi PC secara manual. Data disimpan ke workbook pada server saat dikirim.</li>
             </ol>
             <h3>Penggunaan Client</h3>
@@ -1400,33 +1400,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         document.querySelector(".list-card").scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
-      // Mengambil model monitor dari respons detektor. Nama field dicek beberapa kemungkinan
-      // (monitorModel, monitor, monitors, displayModel, display) dan boleh berupa teks atau daftar.
-      function pickMonitorModel(specs) {
-        const raw = [specs.monitorModel, specs.monitor, specs.monitors, specs.displayModel, specs.display, specs.displays]
-          .find(function (value) {
-            return Array.isArray(value) ? value.length > 0 : (value && String(value).trim() !== "");
-          });
-        if (!raw) return "";
-        const list = Array.isArray(raw) ? raw : [raw];
-        const names = list.map(function (entry) {
-          if (typeof entry === "string") return entry.trim();
-          if (entry && typeof entry === "object") {
-            return [entry.manufacturer || entry.brand, entry.model || entry.name].filter(Boolean).join(" ").trim();
-          }
-          return "";
-        }).filter(Boolean);
-        return names.filter(function (name, index) { return names.indexOf(name) === index; }).join(", ").slice(0, 120);
-      }
-
       function applyPcSpecs(specs, overwrite) {
         const fields = [
           ["pcName", specs.machineName],
           ["pcModel", specs.model],
           ["pcProcessor", specs.processor],
           ["pcRam", specs.ram],
-          ["pcStorage", specs.hardDisk],
-          ["monitorModel", specs.monitorModel]
+          ["pcStorage", specs.hardDisk]
         ];
         fields.forEach(function (field) {
           const input = document.getElementById(field[0]);
@@ -1436,8 +1416,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const detected = [
           specs.machineName ? "nama PC" : "",
           specs.model ? "merk/model PC" : "",
-          specs.processor || specs.ram || specs.hardDisk ? "spesifikasi PC" : "",
-          specs.monitorModel ? "model monitor" : ""
+          specs.processor || specs.ram || specs.hardDisk ? "spesifikasi PC" : ""
         ].filter(Boolean);
         return detected;
       }
@@ -1487,21 +1466,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             model: typeof specs.model === "string" ? specs.model : "",
             ram: typeof specs.ram === "string" ? specs.ram : "",
             hardDisk: typeof specs.hardDisk === "string" ? specs.hardDisk : "",
-            processor: typeof specs.processor === "string" ? specs.processor : "",
-            monitorModel: pickMonitorModel(specs)
+            processor: typeof specs.processor === "string" ? specs.processor : ""
           };
           const detected = [
             currentSpecs.machineName ? "nama PC" : "",
             currentSpecs.model ? "model PC" : "",
-            currentSpecs.ram || currentSpecs.hardDisk || currentSpecs.processor ? "spesifikasi PC" : "",
-            currentSpecs.monitorModel ? "model monitor" : ""
+            currentSpecs.ram || currentSpecs.hardDisk || currentSpecs.processor ? "spesifikasi PC" : ""
           ].filter(Boolean);
           if (detected.length === 0) throw new Error("Spesifikasi perangkat tidak berhasil dibaca.");
           detectedPcSpecs = currentSpecs;
           hardwareStatus.dataset.state = "ready";
-          hardwareStatus.textContent = currentSpecs.monitorModel
-            ? "Nama PC, spesifikasi, dan model monitor terdeteksi."
-            : "Nama PC dan spesifikasi terdeteksi. Model monitor tidak terbaca, isi manual.";
+          hardwareStatus.textContent = "Nama PC dan spesifikasi terdeteksi.";
           const editId = document.getElementById("editId").value;
           if (applyToForm && !formModal.hidden && (!onlyNewItem || !editId)) {
             applyPcSpecs(currentSpecs, overwrite);

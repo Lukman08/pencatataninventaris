@@ -553,7 +553,7 @@
             <fieldset class="form-section">
               <legend><span class="section-number">3</span>Monitor</legend>
               <div class="form-grid">
-                <div class="field"><label for="monitorModel">Model</label><input id="monitorModel" name="monitorModel" maxlength="120" placeholder="Model monitor"></div>
+                <div class="field"><label for="monitorModel">Model</label><input id="monitorModel" name="monitorModel" maxlength="120" placeholder="Terisi otomatis jika terdeteksi, atau isi manual"></div>
                 <div class="field"><label for="monitorYear">Tahun inventaris</label><input id="monitorYear" name="monitorYear" type="number" min="2005" max="9999" step="1" placeholder="2026"></div>
               </div>
             </fieldset>
@@ -767,16 +767,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return payload;
       }
 
-      async function loadItems(showError) {
+      let itemsLoadedOnce = false;
+      let itemsRequestInFlight = false;
+
+      // Memuat data dari server. Tampilan hanya digambar ulang bila isi data benar-benar berubah,
+      // sehingga pembaruan otomatis tidak mengganggu scroll, pencarian, atau fokus pengguna.
+      async function loadItems(showError, silent) {
+        if (itemsRequestInFlight) return;
+        itemsRequestInFlight = true;
+        const status = document.getElementById("storageStatus");
         try {
           const result = await apiRequest("/api/items");
-          items = Array.isArray(result.items) ? result.items : [];
-          document.getElementById("storageStatus").textContent = "Data tersimpan di server intranet";
-          render();
+          const nextItems = Array.isArray(result.items) ? result.items : [];
+          const changed = JSON.stringify(nextItems) !== JSON.stringify(items);
+          const firstLoad = !itemsLoadedOnce;
+          itemsLoadedOnce = true;
+          if (changed || firstLoad) {
+            items = nextItems;
+            render();
+            if (changed && !firstLoad && silent) showNotice("Data diperbarui otomatis dari server.");
+          }
+          const time = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          status.textContent = "Data tersimpan di server intranet · diperbarui " + time;
         } catch (error) {
           console.error("Gagal memuat data inventaris:", error);
-          document.getElementById("storageStatus").textContent = "Koneksi server bermasalah";
+          status.textContent = "Koneksi server bermasalah, mencoba lagi...";
           if (showError) showNotice("Gagal memuat data inventaris. " + error.message);
+        } finally {
+          itemsRequestInFlight = false;
         }
       }
 
@@ -1382,13 +1400,33 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         document.querySelector(".list-card").scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
+      // Mengambil model monitor dari respons detektor. Nama field dicek beberapa kemungkinan
+      // (monitorModel, monitor, monitors, displayModel, display) dan boleh berupa teks atau daftar.
+      function pickMonitorModel(specs) {
+        const raw = [specs.monitorModel, specs.monitor, specs.monitors, specs.displayModel, specs.display, specs.displays]
+          .find(function (value) {
+            return Array.isArray(value) ? value.length > 0 : (value && String(value).trim() !== "");
+          });
+        if (!raw) return "";
+        const list = Array.isArray(raw) ? raw : [raw];
+        const names = list.map(function (entry) {
+          if (typeof entry === "string") return entry.trim();
+          if (entry && typeof entry === "object") {
+            return [entry.manufacturer || entry.brand, entry.model || entry.name].filter(Boolean).join(" ").trim();
+          }
+          return "";
+        }).filter(Boolean);
+        return names.filter(function (name, index) { return names.indexOf(name) === index; }).join(", ").slice(0, 120);
+      }
+
       function applyPcSpecs(specs, overwrite) {
         const fields = [
           ["pcName", specs.machineName],
           ["pcModel", specs.model],
           ["pcProcessor", specs.processor],
           ["pcRam", specs.ram],
-          ["pcStorage", specs.hardDisk]
+          ["pcStorage", specs.hardDisk],
+          ["monitorModel", specs.monitorModel]
         ];
         fields.forEach(function (field) {
           const input = document.getElementById(field[0]);
@@ -1398,7 +1436,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const detected = [
           specs.machineName ? "nama PC" : "",
           specs.model ? "merk/model PC" : "",
-          specs.processor || specs.ram || specs.hardDisk ? "spesifikasi PC" : ""
+          specs.processor || specs.ram || specs.hardDisk ? "spesifikasi PC" : "",
+          specs.monitorModel ? "model monitor" : ""
         ].filter(Boolean);
         return detected;
       }
@@ -1448,17 +1487,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             model: typeof specs.model === "string" ? specs.model : "",
             ram: typeof specs.ram === "string" ? specs.ram : "",
             hardDisk: typeof specs.hardDisk === "string" ? specs.hardDisk : "",
-            processor: typeof specs.processor === "string" ? specs.processor : ""
+            processor: typeof specs.processor === "string" ? specs.processor : "",
+            monitorModel: pickMonitorModel(specs)
           };
           const detected = [
             currentSpecs.machineName ? "nama PC" : "",
             currentSpecs.model ? "model PC" : "",
-            currentSpecs.ram || currentSpecs.hardDisk || currentSpecs.processor ? "spesifikasi PC" : ""
+            currentSpecs.ram || currentSpecs.hardDisk || currentSpecs.processor ? "spesifikasi PC" : "",
+            currentSpecs.monitorModel ? "model monitor" : ""
           ].filter(Boolean);
           if (detected.length === 0) throw new Error("Spesifikasi perangkat tidak berhasil dibaca.");
           detectedPcSpecs = currentSpecs;
           hardwareStatus.dataset.state = "ready";
-          hardwareStatus.textContent = "Nama PC dan spesifikasi terdeteksi.";
+          hardwareStatus.textContent = currentSpecs.monitorModel
+            ? "Nama PC, spesifikasi, dan model monitor terdeteksi."
+            : "Nama PC dan spesifikasi terdeteksi. Model monitor tidak terbaca, isi manual.";
           const editId = document.getElementById("editId").value;
           if (applyToForm && !formModal.hidden && (!onlyNewItem || !editId)) {
             applyPcSpecs(currentSpecs, overwrite);
@@ -2006,7 +2049,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       resetForm();
       render();
       loadItems(true);
-      window.setInterval(function () { loadItems(false); }, 15000);
+      // Pembaruan otomatis tanpa reload: cek server tiap 5 detik saat tab aktif,
+      // dan langsung cek ulang ketika tab dibuka kembali atau koneksi pulih.
+      const AUTO_REFRESH_MS = 5000;
+      window.setInterval(function () {
+        if (!document.hidden) loadItems(false, true);
+      }, AUTO_REFRESH_MS);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) loadItems(false, true);
+      });
+      window.addEventListener("focus", function () { loadItems(false, true); });
+      window.addEventListener("online", function () { loadItems(false, true); });
       detectPcSpecs(false, true, true, false);
     }());
   </script>

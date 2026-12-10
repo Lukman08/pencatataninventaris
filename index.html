@@ -898,22 +898,31 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
           <div class="manual-content" id="clientManualContent" role="document">
             <h3>Akses &amp; Deteksi Perangkat</h3>
             <ol>
-              <li>Buka alamat server lewat browser intranet, lalu masukkan kode akses dari Team IT.</li>
+              <li>Buka alamat server lewat browser intranet, lalu masukkan kode akses dari <strong>Team IT</strong>.</li>
               <li>Klik tombol <strong>⌕ Deteksi spesifikasi PC ini</strong> di halaman depan untuk membaca info perangkat langsung dari browser (tanpa perlu mengunduh file tambahan).</li>
               <li>Untuk membaca lengkap <strong>Nama PC, Merk/Model PC, Processor, RAM, Hardisk/SSD, dan Monitor (inch)</strong> di PC client (bila WinRM/WMI jaringan belum aktif), salin perintah berikut lalu jalankan melalui <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong> (tanpa download <code>.bat</code>), kemudian klik <strong>&#8981; Deteksi spesifikasi PC ini</strong>:
                 <div class="manual-cmd-box">
                   <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "irm http://SERVER:8765/api/scan|iex"</code>
-                  <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button">Salin Perintah</button>
+                  <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC disalin. Buka Command Prompt (CMD) atau PowerShell, tempel lalu tekan Enter.">Salin Perintah</button>
                 </div>
               </li>
             </ol>
-            <h3>Navigasi &amp; Penggunaan</h3>
+            <h3>Input Data, Navigasi &amp; Ekspor</h3>
             <ol>
-              <li>Gunakan <strong>Dock macOS</strong> di bagian bawah (<strong>01 Home</strong>, <strong>02 Rekap ruangan</strong>, <strong>03 Ringkasan kondisi</strong>, <strong>04 Data inventaris</strong>) untuk berpindah bagian dengan cepat.</li>
-              <li>Klik nama gedung pada ringkasan kondisi untuk memfilter data (klik ulang untuk reset filter).</li>
-              <li>Gunakan <strong>Export Rekap</strong> untuk mengunduh rekap jumlah PC, monitor, printer, dan scanner per ruangan ke <strong>CSV (.csv)</strong>, <strong>PDF</strong>, atau <strong>Word (.docx)</strong>.</li>
+              <li>Klik <strong>＋ Tambah data</strong> untuk mencatat perangkat. Kolom bertanda <strong>*</strong> (<strong>Lokasi gedung</strong>, <strong>Ruangan</strong>, <strong>Identitas &amp; Spesifikasi PC</strong>, dan <strong>Monitor</strong>) wajib diisi dengan batas tahun <code>2005</code> hingga tahun berjalan; bagian <strong>Printer</strong>, <strong>Scanner</strong>, dan <strong>Catatan</strong> bersifat opsional.</li>
+              <li>Tabel menampilkan <strong>5 data per halaman</strong> dengan navigasi tab <strong>&laquo; 1 2 3 &raquo;</strong> dan nomor urut tetap rapi (<code>1, 2, 3, ...</code>) meski sedang difilter. Seluruh data tersimpan langsung di berkas <code>database/datainventarisit2026.csv</code>.</li>
+              <li>Gunakan <strong>Dock macOS</strong> di bagian bawah (<strong>01 Home</strong>, <strong>02 Rekap ruangan</strong>, <strong>03 Ringkasan kondisi</strong>, <strong>04 Data inventaris</strong>) untuk berpindah bagian, atau klik nama gedung pada ringkasan kondisi untuk memfilter data (klik ulang untuk reset).</li>
+              <li>Gunakan <strong>Export Rekap</strong> maupun <strong>Export</strong> untuk mengunduh laporan ke <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF”), atau <strong>Word (.docx)</strong>.</li>
               <li>Tekan <strong>Ctrl+K</strong> (atau <strong>/</strong>) untuk langsung mencari data inventaris, lalu klik ikon QR pada baris data untuk membuat/mencetak label stiker.</li>
-              <li>Klik <strong>Export</strong> untuk mengunduh laporan ke <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF”), atau <strong>Word (.docx)</strong>.</li>
+            </ol>
+            <h3>Download Aplikasi</h3>
+            <ol>
+              <li>Unduh paket aplikasi terbaru dari repository <a href="https://github.com/Lukman08/pencatataninventaris.git" target="_blank" rel="noopener noreferrer">GitHub Lukman08/pencatataninventaris</a> (<a href="https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip" target="_blank" rel="noopener noreferrer">Download ZIP</a>), atau jalankan perintah berikut di <strong>PowerShell / CMD</strong> agar otomatis tersimpan sebagai <code>pencatatinventaris.zip</code>:
+                <div class="manual-cmd-box">
+                  <code id="repoDownloadCmd">powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatatinventaris.zip"</code>
+                  <button class="btn btn-secondary copy-cmd-button" id="copyDownloadCmdButton" type="button" data-copy-target="repoDownloadCmd" data-copy-notice="Perintah download pencatatinventaris.zip disalin.">Salin Perintah</button>
+                </div>
+              </li>
             </ol>
           </div>
         </section>
@@ -3191,34 +3200,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return copied;
   }
 
-  const copyScanCmdButton = document.getElementById("copyScanCmdButton");
   let copyResetTimer = 0;
-  async function handleCopyScanCommand() {
-    const cmdText = getClientScanCommandText();
-    const scanCmdEl = document.getElementById("clientScanCmd");
-    if (scanCmdEl) scanCmdEl.textContent = cmdText;
-    const ok = await copyTextToClipboard(cmdText);
+  manualBookModal.addEventListener("click", async function (event) {
+    const button = event.target.closest("button.copy-cmd-button[data-copy-target]");
+    if (!button) return;
+    const targetId = button.dataset.copyTarget;
+    const targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    const text = targetId === "clientScanCmd" ? getClientScanCommandText() : targetEl.textContent.trim();
+    if (targetId === "clientScanCmd") targetEl.textContent = text;
+    const ok = await copyTextToClipboard(text);
     if (ok) {
-      if (copyScanCmdButton) {
-        copyScanCmdButton.textContent = "Tersalin ✓";
-        window.clearTimeout(copyResetTimer);
-        copyResetTimer = window.setTimeout(function () {
-          copyScanCmdButton.textContent = "Salin Perintah";
-        }, 2000);
-      }
-      showNotice("Perintah deteksi PC disalin. Buka Command Prompt (CMD) atau PowerShell, tempel lalu tekan Enter.");
+      button.textContent = "Tersalin ✓";
+      window.clearTimeout(copyResetTimer);
+      copyResetTimer = window.setTimeout(function () {
+        button.textContent = "Salin Perintah";
+      }, 2000);
+      showNotice(button.dataset.copyNotice || "Perintah berhasil disalin.");
     } else {
       showNotice("Silakan blok lalu salin perintah secara manual.");
     }
-  }
-  if (copyScanCmdButton) {
-    copyScanCmdButton.addEventListener("click", handleCopyScanCommand);
-  }
+  });
 
   document.getElementById("manualBookButton").addEventListener("click", function () {
     const scanCmdEl = document.getElementById("clientScanCmd");
     if (scanCmdEl) scanCmdEl.textContent = getClientScanCommandText();
-    if (copyScanCmdButton) copyScanCmdButton.textContent = "Salin Perintah";
+    manualBookModal.querySelectorAll("button.copy-cmd-button").forEach(function (btn) {
+      btn.textContent = "Salin Perintah";
+    });
     manualBookModal.hidden = false;
     document.getElementById("closeManualBookButton").focus();
   });

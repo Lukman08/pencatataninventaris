@@ -7,6 +7,30 @@ Nggak perlu install macem-macem, nggak perlu download file client tambahan lagi 
 
 ---
 
+## 📦 Download Aplikasi di Sini
+
+Ambil langsung versi terbaru dari repository resmi [`Lukman08/pencatataninventaris`](https://github.com/Lukman08/pencatataninventaris.git):
+
+- 🌐 **Download Langsung (Browser):**  
+  👉 **[Download Aplikasi — `pencatatinventaris.zip`](https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip)**  
+  *(Jika browser menyimpan sebagai `pencatataninventaris-master.zip`, cukup ekstrak atau ubah namanya menjadi `pencatatinventaris.zip`.)*
+
+- ⚡ **Download Otomatis Langsung Jadi `pencatatinventaris.zip` (PowerShell / CMD):**
+  ```powershell
+  powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatatinventaris.zip"
+  ```
+  atau via `curl`:
+  ```bash
+  curl -L -o pencatatinventaris.zip https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip
+  ```
+
+- 🧑‍💻 **Via Git Clone:**
+  ```bash
+  git clone https://github.com/Lukman08/pencatataninventaris.git
+  ```
+
+---
+
 ## ✨ Vibe & Fitur Utama
 
 - 🪟 **macOS Glass UI + Bottom Dock**  

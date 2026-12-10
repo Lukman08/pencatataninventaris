@@ -3,11 +3,7 @@ $ErrorActionPreference = "Stop"
 $stopped = New-Object System.Collections.Generic.List[string]
 $processes = Get-CimInstance -ClassName Win32_Process | Where-Object {
     $_.Name -eq "powershell.exe" -and
-    (
-        $_.CommandLine -like "*\server.ps1*" -or
-        $_.CommandLine -like "*\deteksi-pc.ps1*" -or
-        $_.CommandLine -like "*/api/client-detector*"
-    )
+    $_.CommandLine -like "*\server.ps1*"
 }
 
 foreach ($process in $processes) {

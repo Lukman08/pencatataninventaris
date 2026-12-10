@@ -5,7 +5,8 @@ $processes = Get-CimInstance -ClassName Win32_Process | Where-Object {
     $_.Name -eq "powershell.exe" -and
     (
         $_.CommandLine -like "*\server.ps1*" -or
-        $_.CommandLine -like "*\deteksi-pc.ps1*"
+        $_.CommandLine -like "*\deteksi-pc.ps1*" -or
+        $_.CommandLine -like "*/api/client-detector*"
     )
 }
 

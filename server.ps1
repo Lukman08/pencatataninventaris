@@ -1246,6 +1246,60 @@ function Get-FormattedExportWorkbookBytes {
     }
 }
 
+$script:indexCache = $null
+$script:itemsCache = $null
+$script:specsCache = $null
+
+function Compress-GzipBytes {
+    param([byte[]]$Data)
+
+    if ($null -eq $Data -or $Data.Length -eq 0) { return [byte[]]@() }
+    $memory = New-Object System.IO.MemoryStream
+    try {
+        $gzip = New-Object System.IO.Compression.GzipStream($memory, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+        try {
+            $gzip.Write($Data, 0, $Data.Length)
+        } finally {
+            $gzip.Dispose()
+        }
+        return $memory.ToArray()
+    } finally {
+        $memory.Dispose()
+    }
+}
+
+function Test-AcceptsGzip {
+    param($Request)
+    if ($null -eq $Request -or $null -eq $Request.Headers) { return $false }
+    $accept = [string]$Request.Headers["accept-encoding"]
+    return $accept -match '\bgzip\b'
+}
+
+function Test-IfNoneMatch {
+    param($Request, [string]$ETag)
+    if ([string]::IsNullOrWhiteSpace($ETag) -or $null -eq $Request -or $null -eq $Request.Headers) { return $false }
+    $headerValue = [string]$Request.Headers["if-none-match"]
+    if ([string]::IsNullOrWhiteSpace($headerValue)) { return $false }
+    foreach ($candidate in ($headerValue -split ",")) {
+        if ($candidate.Trim() -eq $ETag -or $candidate.Trim() -eq "*") { return $true }
+    }
+    return $false
+}
+
+function Send-NotModifiedResponse {
+    param(
+        [System.Net.Sockets.NetworkStream]$Stream,
+        [string]$ETag
+    )
+    $header = "HTTP/1.1 304 Not Modified`r`n" +
+        "ETag: $ETag`r`n" +
+        "Cache-Control: no-cache`r`n" +
+        "Vary: Accept-Encoding`r`n" +
+        "Connection: close`r`n`r`n"
+    $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($header)
+    $Stream.Write($headerBytes, 0, $headerBytes.Length)
+}
+
 function Send-HttpResponse {
     param(
         [System.Net.Sockets.NetworkStream]$Stream,
@@ -1253,24 +1307,94 @@ function Send-HttpResponse {
         [string]$StatusText,
         [string]$ContentType,
         [byte[]]$Body,
-        [string]$ContentDisposition = ""
+        [string]$ContentDisposition = "",
+        [string]$ContentEncoding = "",
+        [string]$ETag = "",
+        [string]$CacheControl = "no-store",
+        [switch]$VaryAcceptEncoding
     )
 
-    $downloadHeader = if ([string]::IsNullOrWhiteSpace($ContentDisposition)) {
-        ""
-    } else {
-        "Content-Disposition: $ContentDisposition`r`n"
+    $extraHeaders = ""
+    if (-not [string]::IsNullOrWhiteSpace($ContentDisposition)) {
+        $extraHeaders += "Content-Disposition: $ContentDisposition`r`n"
+    }
+    if (-not [string]::IsNullOrWhiteSpace($ContentEncoding)) {
+        $extraHeaders += "Content-Encoding: $ContentEncoding`r`n"
+    }
+    if (-not [string]::IsNullOrWhiteSpace($ETag)) {
+        $extraHeaders += "ETag: $ETag`r`n"
+    }
+    if ($VaryAcceptEncoding) {
+        $extraHeaders += "Vary: Accept-Encoding`r`n"
     }
     $header = "HTTP/1.1 $StatusCode $StatusText`r`n" +
         "Content-Type: $ContentType`r`n" +
         "Content-Length: $($Body.Length)`r`n" +
-        $downloadHeader +
-        "Cache-Control: no-store`r`n" +
+        $extraHeaders +
+        "Cache-Control: $CacheControl`r`n" +
         "X-Content-Type-Options: nosniff`r`n" +
         "Connection: close`r`n`r`n"
     $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($header)
     $Stream.Write($headerBytes, 0, $headerBytes.Length)
     if ($Body.Length -gt 0) { $Stream.Write($Body, 0, $Body.Length) }
+}
+
+function Send-CachedPayloadResponse {
+    param(
+        [System.Net.Sockets.NetworkStream]$Stream,
+        $Request,
+        [string]$ContentType,
+        $CacheEntry
+    )
+    if (Test-IfNoneMatch -Request $Request -ETag $CacheEntry.ETag) {
+        Send-NotModifiedResponse -Stream $Stream -ETag $CacheEntry.ETag
+        return
+    }
+    $useGzip = (Test-AcceptsGzip -Request $Request) -and $null -ne $CacheEntry.GzipBytes -and ($CacheEntry.GzipBytes.Length -lt $CacheEntry.RawBytes.Length)
+    if ($useGzip) {
+        Send-HttpResponse -Stream $Stream -StatusCode 200 -StatusText "OK" -ContentType $ContentType `
+            -Body $CacheEntry.GzipBytes -ContentEncoding "gzip" -ETag $CacheEntry.ETag -CacheControl "no-cache" -VaryAcceptEncoding
+    } else {
+        Send-HttpResponse -Stream $Stream -StatusCode 200 -StatusText "OK" -ContentType $ContentType `
+            -Body $CacheEntry.RawBytes -ETag $CacheEntry.ETag -CacheControl "no-cache" -VaryAcceptEncoding
+    }
+}
+
+function Get-IndexCacheEntry {
+    $filePath = Join-Path $root "index.html"
+    $stamp = [System.IO.File]::GetLastWriteTimeUtc($filePath).Ticks
+    if ($null -ne $script:indexCache -and $script:indexCache.Stamp -eq $stamp) {
+        return $script:indexCache
+    }
+    $raw = [System.IO.File]::ReadAllBytes($filePath)
+    $gzip = Compress-GzipBytes -Data $raw
+    $etag = '"' + "idx-$stamp-$($raw.Length)" + '"'
+    $script:indexCache = [pscustomobject]@{
+        Stamp = $stamp
+        RawBytes = $raw
+        GzipBytes = $gzip
+        ETag = $etag
+    }
+    return $script:indexCache
+}
+
+function Get-ItemsCacheEntry {
+    $stamp = [System.IO.File]::GetLastWriteTimeUtc($workbookPath).Ticks
+    if ($null -ne $script:itemsCache -and $script:itemsCache.Stamp -eq $stamp) {
+        return $script:itemsCache
+    }
+    $items = @(Get-WorkbookRecords)
+    $json = ConvertTo-Json -InputObject @{ items = $items } -Depth 7 -Compress
+    $raw = [System.Text.Encoding]::UTF8.GetBytes($json)
+    $gzip = Compress-GzipBytes -Data $raw
+    $etag = '"' + "items-$stamp-$($raw.Length)" + '"'
+    $script:itemsCache = [pscustomobject]@{
+        Stamp = $stamp
+        RawBytes = $raw
+        GzipBytes = $gzip
+        ETag = $etag
+    }
+    return $script:itemsCache
 }
 
 function Send-JsonResponse {
@@ -1285,21 +1409,57 @@ function Send-JsonResponse {
     Send-HttpResponse -Stream $Stream -StatusCode $StatusCode -StatusText $StatusText -ContentType "application/json; charset=utf-8" -Body $body
 }
 
+function Get-AssetContentType {
+    param([string]$FilePath)
+
+    $extension = [System.IO.Path]::GetExtension($FilePath).ToLowerInvariant()
+    switch ($extension) {
+        ".css" { return "text/css; charset=utf-8" }
+        ".js" { return "application/javascript; charset=utf-8" }
+        ".json" { return "application/json; charset=utf-8" }
+        ".svg" { return "image/svg+xml" }
+        ".png" { return "image/png" }
+        ".jpg" { return "image/jpeg" }
+        ".jpeg" { return "image/jpeg" }
+        ".ico" { return "image/x-icon" }
+        ".woff2" { return "font/woff2" }
+        ".woff" { return "font/woff" }
+        default { return "application/octet-stream" }
+    }
+}
+
+function Resolve-AssetFilePath {
+    param([string]$RequestPath)
+
+    if (-not $RequestPath.StartsWith("/assets/", [System.StringComparison]::Ordinal)) { return $null }
+    $rawRelative = [uri]::UnescapeDataString($RequestPath.Substring("/assets/".Length))
+    if ([string]::IsNullOrWhiteSpace($rawRelative)) { return $null }
+    $relative = $rawRelative.Replace("/", [System.IO.Path]::DirectorySeparatorChar)
+    if ($relative.StartsWith([System.IO.Path]::DirectorySeparatorChar) -or [System.IO.Path]::IsPathRooted($relative)) { return $null }
+
+    $assetsRoot = [System.IO.Path]::GetFullPath((Join-Path $root "assets")).TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+    $candidate = [System.IO.Path]::GetFullPath((Join-Path $assetsRoot $relative))
+    if (-not $candidate.StartsWith($assetsRoot, [System.StringComparison]::OrdinalIgnoreCase)) { return $null }
+    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $null }
+    return $candidate
+}
+
 function Read-HttpRequest {
     param([System.Net.Sockets.NetworkStream]$Stream)
 
     $headerBuffer = New-Object System.IO.MemoryStream
     $oneByte = New-Object byte[] 1
+    $b0 = 0; $b1 = 0; $b2 = 0; $b3 = 0
     try {
         while ($headerBuffer.Length -lt 16384) {
             if ($Stream.Read($oneByte, 0, 1) -eq 0) { break }
-            $headerBuffer.Write($oneByte, 0, 1)
-            $bytes = $headerBuffer.ToArray()
-            $length = $bytes.Length
-            if ($length -ge 4 -and $bytes[$length - 4] -eq 13 -and $bytes[$length - 3] -eq 10 -and $bytes[$length - 2] -eq 13 -and $bytes[$length - 1] -eq 10) { break }
+            $b = [int]$oneByte[0]
+            $headerBuffer.WriteByte($oneByte[0])
+            $b0 = $b1; $b1 = $b2; $b2 = $b3; $b3 = $b
+            if ($b0 -eq 13 -and $b1 -eq 10 -and $b2 -eq 13 -and $b3 -eq 10) { break }
         }
         if ($headerBuffer.Length -ge 16384) { throw "Header permintaan terlalu besar." }
-        $headerText = [System.Text.Encoding]::ASCII.GetString($headerBuffer.ToArray())
+        $headerText = [System.Text.Encoding]::ASCII.GetString($headerBuffer.GetBuffer(), 0, [int]$headerBuffer.Length)
     } finally {
         $headerBuffer.Dispose()
     }
@@ -1332,6 +1492,7 @@ function Read-HttpRequest {
     return [pscustomobject]@{
         Method = $requestParts[0].ToUpperInvariant()
         Uri = [uri]("http://$serverIp" + $requestParts[1])
+        Headers = $requestHeaders
         Body = $body
     }
 }
@@ -1423,6 +1584,7 @@ Start-Process -FilePath $url
 try {
     while ($true) {
         $client = $listener.AcceptTcpClient()
+        $client.NoDelay = $true
         $stream = $null
         try {
             $stream = $client.GetStream()
@@ -1433,9 +1595,18 @@ try {
             if ($remoteAddress.IsIPv4MappedToIPv6) { $remoteAddress = $remoteAddress.MapToIPv4() }
 
             if ($method -eq "GET" -and ($path -eq "/" -or $path -eq "/index.html")) {
-                $filePath = Join-Path $root "index.html"
-                $body = [System.IO.File]::ReadAllBytes($filePath)
-                Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType "text/html; charset=utf-8" -Body $body
+                $cacheEntry = Get-IndexCacheEntry
+                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "text/html; charset=utf-8" -CacheEntry $cacheEntry
+            } elseif ($method -eq "GET" -and $path.StartsWith("/assets/", [System.StringComparison]::Ordinal)) {
+                $assetPath = Resolve-AssetFilePath -RequestPath $path
+                if ($null -eq $assetPath) {
+                    $body = [System.Text.Encoding]::UTF8.GetBytes("Not found.")
+                    Send-HttpResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body
+                } else {
+                    $body = [System.IO.File]::ReadAllBytes($assetPath)
+                    $contentType = Get-AssetContentType -FilePath $assetPath
+                    Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType $contentType -Body $body
+                }
             } elseif ($path -eq "/api/manual-book" -and $method -eq "GET") {
                 $manualPath = Join-Path $root "client\MANUAL_BOOK_CLIENT.txt"
                 if (-not (Test-Path -LiteralPath $manualPath -PathType Leaf)) {
@@ -1461,6 +1632,10 @@ try {
                 if ($remoteAddress.ToString() -ne $serverIp -and -not [System.Net.IPAddress]::IsLoopback($remoteAddress)) {
                     Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "Browser tidak dapat membaca spesifikasi PC klien dari jarak jauh. Isi model dan spesifikasi PC secara manual." }
                 } else {
+                    $nowTicks = [DateTime]::UtcNow.Ticks
+                    if ($null -ne $script:specsCache -and ($nowTicks - $script:specsCache.Ticks) -lt ([TimeSpan]::FromSeconds(60).Ticks)) {
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $script:specsCache.Value
+                    } else {
                     $computer = Get-CimInstance -ClassName Win32_ComputerSystem
                     $memory = Get-CimInstance -ClassName Win32_PhysicalMemory | Measure-Object -Property Capacity -Sum
                     $memoryBytes = [double]$memory.Sum
@@ -1480,12 +1655,113 @@ try {
                                 }
                             }
                     ) -join "; "
-                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{
+                    function ConvertFrom-MonitorEdidBytes {
+                        param([byte[]]$Edid)
+                        if ($null -eq $Edid -or $Edid.Length -lt 128) { return $null }
+                        $c1 = [char]((($Edid[8] -shr 2) -band 0x1F) + 64)
+                        $c2 = [char](((($Edid[8] -band 0x03) -shl 3) -bor (($Edid[9] -shr 5) -band 0x07)) + 64)
+                        $c3 = [char](($Edid[9] -band 0x1F) + 64)
+                        $mfg = if ("$c1$c2$c3" -match '^[A-Z]{3}$') { "$c1$c2$c3" } else { "" }
+                        $name = ""
+                        $hMm = 0
+                        $vMm = 0
+                        foreach ($offset in @(54, 72, 90, 108)) {
+                            if ($Edid[$offset] -eq 0 -and $Edid[$offset + 1] -eq 0 -and $Edid[$offset + 2] -eq 0 -and $Edid[$offset + 3] -eq 0xFC) {
+                                $chars = for ($i = 5; $i -le 17; $i++) {
+                                    $b = $Edid[$offset + $i]
+                                    if ($b -eq 0x0A -or $b -eq 0x00) { break }
+                                    if ($b -ge 32 -and $b -le 126) { [char]$b }
+                                }
+                                $name = ($chars -join "").Trim()
+                            } elseif (($Edid[$offset] -ne 0 -or $Edid[$offset + 1] -ne 0) -and $hMm -eq 0 -and $vMm -eq 0) {
+                                $h = [int]$Edid[$offset + 12] + (([int]$Edid[$offset + 14] -band 0xF0) -shl 4)
+                                $v = [int]$Edid[$offset + 13] + (([int]$Edid[$offset + 14] -band 0x0F) -shl 8)
+                                if ($h -gt 0 -and $v -gt 0 -and $h -lt 3000 -and $v -lt 3000) { $hMm = $h; $vMm = $v }
+                            }
+                        }
+                        $inches = 0
+                        if ($hMm -gt 0 -and $vMm -gt 0) {
+                            $inches = [math]::Round(([math]::Sqrt(($hMm * $hMm) + ($vMm * $vMm)) / 25.4), 0)
+                        } elseif ($Edid[21] -gt 0 -and $Edid[22] -gt 0) {
+                            $inches = [math]::Round(([math]::Sqrt(([double]$Edid[21] * $Edid[21]) + ([double]$Edid[22] * $Edid[22])) / 2.54), 0)
+                        }
+                        [pscustomobject]@{ Manufacturer = $mfg; Name = $name; Inches = $inches }
+                    }
+                    function Format-MonitorLabel {
+                        param([string]$Manufacturer, [string]$Name, [double]$Inches)
+                        $mfg = ([string]$Manufacturer).Trim()
+                        $model = ([string]$Name).Trim()
+                        $modelName = if ($mfg -and $model) {
+                            if ($model.StartsWith($mfg, [System.StringComparison]::OrdinalIgnoreCase)) { $model } else { "$mfg $model" }
+                        } elseif ($model) { $model } else { $mfg }
+                        $sizeText = if ($Inches -gt 0) { "$([math]::Round($Inches, 0)) inch" } else { "" }
+                        if ($modelName -and $sizeText) { return "$modelName ($sizeText)" }
+                        if ($modelName) { return $modelName }
+                        if ($sizeText) { return "Monitor ($sizeText)" }
+                        return ""
+                    }
+                    $monitorLabelList = New-Object System.Collections.Generic.List[string]
+                    try {
+                        $basicParamsByInstance = @{}
+                        foreach ($param in @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue)) {
+                            if ($param -and $param.InstanceName) { $basicParamsByInstance[$param.InstanceName] = $param }
+                        }
+                        foreach ($monitor in @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue)) {
+                            $manufacturer = (($monitor.ManufacturerName | Where-Object { $_ -ne 0 }) | ForEach-Object { [char]$_ }) -join ""
+                            $name = (($monitor.UserFriendlyName | Where-Object { $_ -ne 0 }) | ForEach-Object { [char]$_ }) -join ""
+                            $inches = 0
+                            $param = if ($monitor.InstanceName) { $basicParamsByInstance[$monitor.InstanceName] } else { $null }
+                            if ($null -ne $param -and [double]$param.MaxHorizontalImageSize -gt 0 -and [double]$param.MaxVerticalImageSize -gt 0) {
+                                $inches = [math]::Sqrt(
+                                    ([double]$param.MaxHorizontalImageSize * [double]$param.MaxHorizontalImageSize) +
+                                    ([double]$param.MaxVerticalImageSize * [double]$param.MaxVerticalImageSize)
+                                ) / 2.54
+                            }
+                            $label = Format-MonitorLabel -Manufacturer $manufacturer -Name $name -Inches $inches
+                            if ($label) { $monitorLabelList.Add($label) }
+                        }
+                    } catch {}
+                    if ($monitorLabelList.Count -eq 0) {
+                        try {
+                            foreach ($pnp in @(Get-CimInstance -ClassName Win32_PnPEntity -Filter "PNPClass='Monitor' AND Status='OK'" -ErrorAction SilentlyContinue)) {
+                                if (-not $pnp.PNPDeviceID) { continue }
+                                $regPath = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($pnp.PNPDeviceID)\Device Parameters"
+                                $edidProp = Get-ItemProperty -LiteralPath $regPath -Name "EDID" -ErrorAction SilentlyContinue
+                                $parsed = if ($edidProp -and $edidProp.EDID) { ConvertFrom-MonitorEdidBytes -Edid ([byte[]]$edidProp.EDID) } else { $null }
+                                if ($null -ne $parsed) {
+                                    $fallbackName = if ($parsed.Name) { $parsed.Name } elseif ($pnp.Name -and $pnp.Name -notmatch "Generic") { $pnp.Name } else { "" }
+                                    $label = Format-MonitorLabel -Manufacturer $parsed.Manufacturer -Name $fallbackName -Inches $parsed.Inches
+                                    if ($label) { $monitorLabelList.Add($label) }
+                                } elseif ($pnp.Name -and $pnp.Name -notmatch "Generic") {
+                                    $monitorLabelList.Add($pnp.Name.Trim())
+                                }
+                            }
+                        } catch {}
+                    }
+                    $monitorModel = ($monitorLabelList | Select-Object -Unique) -join "; "
+                    if ([string]::IsNullOrWhiteSpace($monitorModel)) {
+                        try {
+                            $monitorModel = @(
+                                Get-CimInstance -ClassName Win32_DesktopMonitor -ErrorAction SilentlyContinue |
+                                    Where-Object { -not [string]::IsNullOrWhiteSpace($_.Name) -and $_.Name -notmatch "Generic" } |
+                                    ForEach-Object { $_.Name.Trim() } |
+                                    Select-Object -Unique
+                            ) -join "; "
+                        } catch {}
+                    }
+                    if ($monitorModel.Length -gt 120) {
+                        $monitorModel = $monitorModel.Substring(0, 120).Trim()
+                    }
+                    $specsValue = @{
                         machineName = $computer.Name
                         model = $model.Trim()
                         ram = $ram
                         hardDisk = $disk
                         processor = $processor
+                        monitorModel = $monitorModel
+                    }
+                    $script:specsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
+                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue
                     }
                 }
             } elseif ($path -eq "/api/export" -and $method -eq "GET") {
@@ -1495,8 +1771,8 @@ try {
                     -ContentType "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" `
                     -Body $body -ContentDisposition "attachment; filename=`"$fileName`""
             } elseif ($path -eq "/api/items" -and $method -eq "GET") {
-                $items = @(Get-WorkbookRecords)
-                Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ items = $items }
+                $itemsCacheEntry = Get-ItemsCacheEntry
+                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $itemsCacheEntry
             } elseif ($path -eq "/api/items" -and $method -eq "POST") {
                 try {
                     $payloadText = [System.Text.Encoding]::UTF8.GetString($request.Body)
@@ -1518,6 +1794,7 @@ try {
                 }
                 if (-not $found) { $items = @($items) + @($record) }
                 Write-WorkbookRecords -Records $items
+                $script:itemsCache = $null
                 $items = @(Get-WorkbookRecords)
                 Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ items = $items }
             } elseif ($path.StartsWith("/api/items/") -and $method -eq "DELETE") {
@@ -1529,6 +1806,7 @@ try {
                     continue
                 }
                 Write-WorkbookRecords -Records $remaining
+                $script:itemsCache = $null
                 $remaining = @(Get-WorkbookRecords)
                 Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ items = $remaining }
             } elseif ($method -ne "GET" -and $method -ne "POST" -and $method -ne "DELETE") {

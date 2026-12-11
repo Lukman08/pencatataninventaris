@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $databasePath = Join-Path (Join-Path $root "database") "datainventarisit2026.csv"
@@ -89,31 +89,109 @@ function Resolve-CanonicalBuildingName {
     }
 }
 
-function Get-DatabaseRecords {
-    if (-not (Test-Path -LiteralPath $databasePath -PathType Leaf)) {
-        throw "File database CSV tidak ditemukan: $databasePath"
+function Get-FirstCsvFieldValue {
+    param([object]$Row, [string[]]$ColumnNames)
+
+    foreach ($name in $ColumnNames) {
+        $val = Get-CsvFieldValue -Row $Row -ColumnName $name
+        if (-not [string]::IsNullOrWhiteSpace($val)) { return $val }
+    }
+    return ""
+}
+
+function Normalize-CompareText {
+    param([string]$Text)
+
+    if ([string]::IsNullOrWhiteSpace($Text)) { return "" }
+    return ([regex]::Replace($Text.Trim(), "[\r\n;,\s]+", " ")).Trim().ToUpperInvariant()
+}
+
+function Get-ExtractedPcName {
+    param([string]$Specification)
+
+    if ([string]::IsNullOrWhiteSpace($Specification)) { return "" }
+    $m = [regex]::Match($Specification, "(?im)(?:^|[\r\n;])\s*(?:Nama PC|PC Name|Nama Komputer)\s*:\s*([^\r\n;]+)")
+    if ($m.Success) { return (Normalize-CompareText -Text $m.Groups[1].Value) }
+    return ""
+}
+
+function Get-RecordDeviceKey {
+    param($Record)
+
+    $pcName = Get-ExtractedPcName -Specification ([string]$Record.pcSpecification)
+    if ([string]::IsNullOrWhiteSpace($pcName)) { return "" }
+    $b = Normalize-CompareText -Text ([string]$Record.building)
+    $r = Normalize-CompareText -Text ([string]$Record.room)
+    return "$b|$r|$pcName"
+}
+
+function Get-RecordContentKey {
+    param($Record)
+
+    $prnText = (@($Record.printers) | ForEach-Object {
+        "$(Normalize-CompareText ([string]$_.model))~$($_.year)~$(Normalize-CompareText ([string]$_.condition))"
+    }) -join "^"
+    $scnText = (@($Record.scanners) | ForEach-Object {
+        "$(Normalize-CompareText ([string]$_.model))~$($_.year)~$(Normalize-CompareText ([string]$_.condition))"
+    }) -join "^"
+    return @(
+        (Normalize-CompareText ([string]$Record.building)),
+        (Normalize-CompareText ([string]$Record.room)),
+        (Normalize-CompareText ([string]$Record.pcModel)),
+        [string]([int]$Record.pcYear),
+        (Normalize-CompareText ([string]$Record.pcSpecification)),
+        (Normalize-CompareText ([string]$Record.monitorModel)),
+        [string]([int]$Record.monitorYear),
+        $prnText,
+        $scnText,
+        (Normalize-CompareText ([string]$Record.condition)),
+        (Normalize-CompareText ([string]$Record.notes))
+    ) -join "|"
+}
+
+function Read-CsvRecordsFromPath {
+    param(
+        [string]$FilePath,
+        [switch]$IncludeImportMeta
+    )
+
+    if (-not (Test-Path -LiteralPath $FilePath -PathType Leaf)) {
+        throw "File CSV tidak ditemukan: $FilePath"
     }
 
-    $firstLine = Get-Content -LiteralPath $databasePath -Encoding UTF8 -TotalCount 1
+    $firstLine = ""
+    foreach ($line in (Get-Content -LiteralPath $FilePath -Encoding UTF8 -TotalCount 10)) {
+        if (-not [string]::IsNullOrWhiteSpace($line)) {
+            $firstLine = $line.TrimStart([char]0xFEFF).Trim()
+            break
+        }
+    }
     if ([string]::IsNullOrWhiteSpace($firstLine)) { return @() }
     $delimiter = if ($firstLine.Contains(";") -and -not $firstLine.Contains(",")) { ";" } else { "," }
 
-    $rows = @(Import-Csv -LiteralPath $databasePath -Encoding UTF8 -Delimiter $delimiter)
+    if ($IncludeImportMeta) {
+        $headerLower = $firstLine.ToLowerInvariant()
+        if (-not $headerLower.Contains("lokasi gedung") -or -not $headerLower.Contains("ruangan")) {
+            throw "Format CSV tidak sesuai. Pastikan file CSV memiliki kolom 'Lokasi Gedung' dan 'Ruangan'."
+        }
+    }
+
+    $rows = @(Import-Csv -LiteralPath $FilePath -Encoding UTF8 -Delimiter $delimiter)
     if ($rows.Count -eq 0) { return @() }
 
-    $records = New-Object System.Collections.Generic.List[object]
+    $results = New-Object System.Collections.Generic.List[object]
     $rowNumber = 1
     foreach ($row in $rows) {
-        $rawBuilding = (Get-CsvFieldValue -Row $row -ColumnName "Lokasi Gedung").Trim()
-        $room = (Get-CsvFieldValue -Row $row -ColumnName "Ruangan").Trim()
+        $rawBuilding = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Lokasi Gedung")).Trim()
+        $room = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Ruangan")).Trim()
         $building = Resolve-CanonicalBuildingName -Building $rawBuilding -Room $room
         if ([string]::IsNullOrWhiteSpace($building) -and [string]::IsNullOrWhiteSpace($room)) { continue }
 
-        $printerCountText = Get-CsvFieldValue -Row $row -ColumnName "Jumlah Printer"
+        $printerCountText = Get-FirstCsvFieldValue -Row $row -ColumnNames @("Jumlah Printer")
         $printerCount = 0
         if (-not [string]::IsNullOrWhiteSpace($printerCountText) -and
             (-not [int]::TryParse($printerCountText, [ref]$printerCount) -or $printerCount -lt 0 -or $printerCount -gt 5)) {
-            throw "Jumlah printer di database CSV harus antara 0 sampai 5."
+            throw "Jumlah printer di CSV harus antara 0 sampai 5."
         }
         $printers = New-Object System.Collections.Generic.List[object]
         for ($printerIndex = 0; $printerIndex -lt $printerCount; $printerIndex++) {
@@ -128,11 +206,11 @@ function Get-DatabaseRecords {
             })
         }
 
-        $scannerCountText = Get-CsvFieldValue -Row $row -ColumnName "Jumlah Scanner"
+        $scannerCountText = Get-FirstCsvFieldValue -Row $row -ColumnNames @("Jumlah Scanner")
         $scannerCount = 0
         if (-not [string]::IsNullOrWhiteSpace($scannerCountText) -and
             (-not [int]::TryParse($scannerCountText, [ref]$scannerCount) -or $scannerCount -lt 0 -or $scannerCount -gt 5)) {
-            throw "Jumlah scanner di database CSV harus antara 0 sampai 5."
+            throw "Jumlah scanner di CSV harus antara 0 sampai 5."
         }
         $scanners = New-Object System.Collections.Generic.List[object]
         for ($scannerIndex = 0; $scannerIndex -lt $scannerCount; $scannerIndex++) {
@@ -147,31 +225,138 @@ function Get-DatabaseRecords {
             })
         }
 
-        $id = (Get-CsvFieldValue -Row $row -ColumnName "ID").Trim()
-        if ([string]::IsNullOrWhiteSpace($id)) { $id = [guid]::NewGuid().ToString() }
-        $condition = (Get-CsvFieldValue -Row $row -ColumnName "Kondisi Perangkat").Trim()
-        if ([string]::IsNullOrWhiteSpace($condition)) { $condition = "Belum diisi" }
+        $rawId = (Get-CsvFieldValue -Row $row -ColumnName "ID").Trim()
+        $hasExplicitId = -not [string]::IsNullOrWhiteSpace($rawId)
+        $id = if ($hasExplicitId) { $rawId } else { [guid]::NewGuid().ToString() }
 
-        $records.Add([pscustomobject]@{
+        $rawCondition = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Kondisi Perangkat", "Kondisi PC", "Kondisi")).Trim()
+        $condition = switch ($rawCondition.ToLowerInvariant()) {
+            "baik" { "Baik" }
+            "perlu perbaikan" { "Perlu Perbaikan" }
+            "rusak" { "Rusak" }
+            default { if ([string]::IsNullOrWhiteSpace($rawCondition)) { "Belum diisi" } else { $rawCondition } }
+        }
+
+        $pcSpecification = Get-CsvFieldValue -Row $row -ColumnName "Spesifikasi PC"
+        if ([string]::IsNullOrWhiteSpace($pcSpecification)) {
+            $specParts = New-Object System.Collections.Generic.List[string]
+            $colPcName = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Nama PC")).Trim()
+            $colCpu = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Processor", "Prosesor")).Trim()
+            $colRam = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("RAM")).Trim()
+            $colStorage = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Hardisk/SSD", "Hardisk / SSD", "Storage")).Trim()
+            if ($colPcName) { $specParts.Add("Nama PC: $colPcName") }
+            if ($colCpu) { $specParts.Add("Processor: $colCpu") }
+            if ($colRam) { $specParts.Add("RAM: $colRam") }
+            if ($colStorage) { $specParts.Add("Storage: $colStorage") }
+            $pcSpecification = $specParts -join "`n"
+        }
+
+        $record = [pscustomobject]@{
             id = $id
             no = $rowNumber
             building = $building
             room = $room
-            pcModel = Get-CsvFieldValue -Row $row -ColumnName "Model PC"
-            pcYear = ConvertTo-OptionalYear -Value (Get-CsvFieldValue -Row $row -ColumnName "Tahun Inventaris PC") -Label "Tahun inventaris PC"
-            pcSpecification = Get-CsvFieldValue -Row $row -ColumnName "Spesifikasi PC"
-            monitorModel = Get-CsvFieldValue -Row $row -ColumnName "Model Monitor"
-            monitorYear = ConvertTo-OptionalYear -Value (Get-CsvFieldValue -Row $row -ColumnName "Tahun Inventaris Monitor") -Label "Tahun inventaris monitor"
+            pcModel = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Model PC", "Merk/Model PC", "Merk / Model PC")).Trim()
+            pcYear = ConvertTo-OptionalYear -Value (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Tahun Inventaris PC", "Tahun PC")) -Label "Tahun inventaris PC"
+            pcSpecification = $pcSpecification
+            monitorModel = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Model Monitor", "Monitor")).Trim()
+            monitorYear = ConvertTo-OptionalYear -Value (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Tahun Inventaris Monitor", "Tahun Monitor")) -Label "Tahun inventaris monitor"
             printers = $printers.ToArray()
             scanners = $scanners.ToArray()
             scannerModel = if ($scanners.Count -gt 0) { $scanners[0].model } else { "" }
             scannerYear = if ($scanners.Count -gt 0) { $scanners[0].year } else { 0 }
             condition = $condition
             notes = Get-CsvFieldValue -Row $row -ColumnName "Catatan"
-        })
+        }
+
+        if ($IncludeImportMeta) {
+            $results.Add([pscustomobject]@{ Record = $record; HasExplicitId = $hasExplicitId })
+        } else {
+            $results.Add($record)
+        }
         $rowNumber++
     }
-    return $records.ToArray()
+    return $results.ToArray()
+}
+
+function Get-DatabaseRecords {
+    if (-not (Test-Path -LiteralPath $databasePath -PathType Leaf)) {
+        throw "File database CSV tidak ditemukan: $databasePath"
+    }
+    return @(Read-CsvRecordsFromPath -FilePath $databasePath)
+}
+
+function Import-DatabaseCsvBytes {
+    param([byte[]]$CsvBytes)
+
+    if ($null -eq $CsvBytes -or $CsvBytes.Length -eq 0) {
+        throw "File CSV kosong atau tidak berisi data."
+    }
+    $text = [System.Text.Encoding]::UTF8.GetString($CsvBytes).TrimStart([char]0xFEFF)
+    if ([string]::IsNullOrWhiteSpace($text)) {
+        throw "File CSV kosong atau tidak berisi data."
+    }
+
+    $tempCsv = Join-Path $env:TEMP (".inventaris-import-" + [guid]::NewGuid().ToString("N") + ".csv")
+    try {
+        $utf8Bom = New-Object System.Text.UTF8Encoding($true)
+        [System.IO.File]::WriteAllText($tempCsv, $text, $utf8Bom)
+        $importedEntries = @(Read-CsvRecordsFromPath -FilePath $tempCsv -IncludeImportMeta)
+    } finally {
+        if (Test-Path -LiteralPath $tempCsv) { Remove-Item -LiteralPath $tempCsv -Force }
+    }
+
+    $existing = @(Get-CachedDatabaseRecords)
+    $existingIds = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+    $existingDeviceKeys = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+    $existingContentKeys = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+
+    $combined = New-Object System.Collections.Generic.List[object]
+    foreach ($rec in $existing) {
+        [void]$combined.Add($rec)
+        if (-not [string]::IsNullOrWhiteSpace([string]$rec.id)) { [void]$existingIds.Add([string]$rec.id) }
+        $devKey = Get-RecordDeviceKey -Record $rec
+        if ($devKey) { [void]$existingDeviceKeys.Add($devKey) }
+        [void]$existingContentKeys.Add((Get-RecordContentKey -Record $rec))
+    }
+
+    $addedCount = 0
+    $skippedCount = 0
+    foreach ($entry in $importedEntries) {
+        $candidate = $entry.Record
+        $devKey = Get-RecordDeviceKey -Record $candidate
+        $contentKey = Get-RecordContentKey -Record $candidate
+        $isDuplicate = ($entry.HasExplicitId -and $existingIds.Contains([string]$candidate.id)) -or
+            ($devKey -and $existingDeviceKeys.Contains($devKey)) -or
+            $existingContentKeys.Contains($contentKey)
+
+        if ($isDuplicate) {
+            $skippedCount++
+            continue
+        }
+
+        if ($existingIds.Contains([string]$candidate.id)) {
+            $candidate.id = [guid]::NewGuid().ToString()
+        }
+        [void]$existingIds.Add([string]$candidate.id)
+        if ($devKey) { [void]$existingDeviceKeys.Add($devKey) }
+        [void]$existingContentKeys.Add($contentKey)
+        [void]$combined.Add($candidate)
+        $addedCount++
+    }
+
+    if ($addedCount -gt 0) {
+        $finalItems = @(Save-DatabaseRecordsAndRefreshCache -Records $combined.ToArray())
+    } else {
+        $finalItems = $existing
+    }
+
+    return @{
+        items = $finalItems
+        added = $addedCount
+        skipped = $skippedCount
+        total = $finalItems.Count
+    }
 }
 
 function Convert-RecordsToCsvBytes {
@@ -294,6 +479,22 @@ function Initialize-InventoryConnection {
     }
 
     $script:serverIp = Get-ServerIPv4Address
+    Initialize-LocalIpSet
+}
+
+function Initialize-LocalIpSet {
+    $set = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+    [void]$set.Add("127.0.0.1")
+    [void]$set.Add("::1")
+    if (-not [string]::IsNullOrWhiteSpace($script:serverIp)) { [void]$set.Add($script:serverIp) }
+    try {
+        foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+            foreach ($uni in $nic.GetIPProperties().UnicastAddresses) {
+                if ($null -ne $uni.Address) { [void]$set.Add($uni.Address.ToString()) }
+            }
+        }
+    } catch {}
+    $script:localIpSet = $set
 }
 
 function Get-ServerIPv4Address {
@@ -431,11 +632,13 @@ function ConvertTo-InventoryRecord {
 $script:indexCache = $null
 $script:itemsCache = $null
 $script:specsCache = $null
+$script:localIpSet = $null
+$script:scanScriptCache = @{}
 $script:remoteSpecsCache = @{}
 $script:pushedClientSpecs = @{}
 
 function Get-InventoryExportCsvBytes {
-    $records = @(Get-DatabaseRecords)
+    $records = @(Get-CachedDatabaseRecords)
     return ,(Convert-RecordsToCsvBytes -Records $records)
 }
 
@@ -502,42 +705,216 @@ function Format-MonitorLabel {
     return ""
 }
 
+function Get-WmiOrCimInstances {
+    param(
+        [string]$ClassName,
+        [string]$Namespace = "root\cimv2",
+        [string]$Filter = "",
+        $CimSession = $null
+    )
+
+    if ($null -ne $CimSession -or (Get-Command Get-CimInstance -ErrorAction SilentlyContinue)) {
+        try {
+            $params = @{ ClassName = $ClassName; Namespace = $Namespace; ErrorAction = "Stop" }
+            if ($null -ne $CimSession) { $params["CimSession"] = $CimSession }
+            if ($Filter) { $params["Filter"] = $Filter }
+            return @(Get-CimInstance @params)
+        } catch {
+            if ($null -ne $CimSession) { return @() }
+        }
+    }
+    if (Get-Command Get-WmiObject -ErrorAction SilentlyContinue) {
+        try {
+            $wmiParams = @{ Class = $ClassName; Namespace = $Namespace; ErrorAction = "Stop" }
+            if ($Filter) { $wmiParams["Filter"] = $Filter }
+            return @(Get-WmiObject @wmiParams)
+        } catch {}
+    }
+    return @()
+}
+
+function Get-MemoryDdrLabel {
+    param([object[]]$Modules)
+
+    $typeMap = @{
+        20 = "DDR"
+        21 = "DDR2"
+        22 = "DDR2"
+        24 = "DDR3"
+        26 = "DDR4"
+        27 = "LPDDR"
+        28 = "LPDDR2"
+        29 = "LPDDR3"
+        30 = "LPDDR4"
+        34 = "DDR5"
+        35 = "LPDDR5"
+    }
+    $ddr = ""
+    foreach ($mod in @($Modules)) {
+        $smbiosProp = $mod.PSObject.Properties["SMBIOSMemoryType"]
+        $memTypeProp = $mod.PSObject.Properties["MemoryType"]
+        $smbiosVal = if ($null -ne $smbiosProp -and $null -ne $smbiosProp.Value) { [int]$smbiosProp.Value } else { 0 }
+        $memTypeVal = if ($null -ne $memTypeProp -and $null -ne $memTypeProp.Value) { [int]$memTypeProp.Value } else { 0 }
+        if ($smbiosVal -gt 0 -and $typeMap.ContainsKey($smbiosVal)) { $ddr = $typeMap[$smbiosVal]; break }
+        if ($memTypeVal -ge 20 -and $typeMap.ContainsKey($memTypeVal)) { $ddr = $typeMap[$memTypeVal]; break }
+    }
+    if (-not $ddr) {
+        foreach ($mod in @($Modules)) {
+            $clkProp = $mod.PSObject.Properties["ConfiguredClockSpeed"]
+            $spdProp = $mod.PSObject.Properties["Speed"]
+            $spd = if ($null -ne $clkProp -and [int]$clkProp.Value -gt 0) { [int]$clkProp.Value } elseif ($null -ne $spdProp -and [int]$spdProp.Value -gt 0) { [int]$spdProp.Value } else { 0 }
+            if ($spd -ge 200 -and $spd -le 400) { $ddr = "DDR"; break }
+            if ($spd -ge 533 -and $spd -le 800) { $ddr = "DDR2"; break }
+            if ($spd -ge 1066 -and $spd -le 1866) { $ddr = "DDR3"; break }
+            if ($spd -ge 2400 -and $spd -le 3600) { $ddr = "DDR4"; break }
+            if ($spd -ge 4800) { $ddr = "DDR5"; break }
+        }
+    }
+    return $ddr
+}
+
+function Get-StorageBrandName {
+    param([string]$Model, [string]$Manufacturer = "")
+
+    $raw = ([string]$Model).Trim()
+    if (-not $raw -and $Manufacturer -and $Manufacturer -notmatch "Standard") { $raw = $Manufacturer.Trim() }
+    $known = @(
+        @{ Pattern = "\bSAMSUNG\b"; Label = "Samsung" },
+        @{ Pattern = "\bKINGSTON\b"; Label = "Kingston" },
+        @{ Pattern = "\b(WDC|WD|WESTERN DIGITAL)\b"; Label = "WD" },
+        @{ Pattern = "\bSEAGATE\b|\bST\d{3,}"; Label = "Seagate" },
+        @{ Pattern = "V-?GEN"; Label = "V-GEN" },
+        @{ Pattern = "\bSANDISK\b"; Label = "SanDisk" },
+        @{ Pattern = "\bCRUCIAL\b"; Label = "Crucial" },
+        @{ Pattern = "\bADATA\b"; Label = "ADATA" },
+        @{ Pattern = "\bTRANSCEND\b"; Label = "Transcend" },
+        @{ Pattern = "\bTOSHIBA\b"; Label = "Toshiba" },
+        @{ Pattern = "\bHITACHI\b|\bHGST\b"; Label = "HGST" },
+        @{ Pattern = "\bINTEL\b"; Label = "Intel" },
+        @{ Pattern = "\bMICRON\b"; Label = "Micron" },
+        @{ Pattern = "\bSK\s*HYNIX\b|\bHYNIX\b"; Label = "SK Hynix" },
+        @{ Pattern = "\bKIOXIA\b"; Label = "Kioxia" },
+        @{ Pattern = "\bLEXAR\b"; Label = "Lexar" },
+        @{ Pattern = "\bTEAM\b|\bTEAMGROUP\b"; Label = "TeamGroup" },
+        @{ Pattern = "\bPNY\b"; Label = "PNY" },
+        @{ Pattern = "\bPATRIOT\b"; Label = "Patriot" },
+        @{ Pattern = "\bAPACER\b"; Label = "Apacer" },
+        @{ Pattern = "\bGIGABYTE\b"; Label = "Gigabyte" },
+        @{ Pattern = "\bCORSAIR\b"; Label = "Corsair" },
+        @{ Pattern = "\bMSI\b"; Label = "MSI" },
+        @{ Pattern = "\bSABRENT\b"; Label = "Sabrent" }
+    )
+    foreach ($entry in $known) {
+        if ($raw -match $entry.Pattern) { return $entry.Label }
+    }
+    if ($raw -match "^([A-Za-z][A-Za-z0-9-]{1,15})") {
+        $tok = $Matches[1]
+        if ($tok -match "^[A-Z]+$") { return $tok.Substring(0,1) + $tok.Substring(1).ToLowerInvariant() }
+        return $tok
+    }
+    return "Storage"
+}
+
+function Format-StorageDriveSpec {
+    param([string]$Model, [string]$Manufacturer, [double]$SizeBytes)
+
+    if ($SizeBytes -le 0) { return "" }
+    $decimalGb = $SizeBytes / 1000000000.0
+    if ($decimalGb -le 0) { return "" }
+
+    $sizeText = ""
+    if ($decimalGb -ge 980.0) {
+        $tbExact = $decimalGb / 1000.0
+        if ([math]::Abs($tbExact - 1.5) -le 0.08) {
+            $sizeText = "1.5 TB"
+        } else {
+            $tbBy1000 = [math]::Round($decimalGb / 1000.0)
+            $tbBy1024 = [math]::Round($decimalGb / 1024.0)
+            $err1000 = if ($tbBy1000 -ge 1) { [math]::Abs($decimalGb - ($tbBy1000 * 1000.0)) / ($tbBy1000 * 1000.0) } else { 1.0 }
+            $err1024 = if ($tbBy1024 -ge 1) { [math]::Abs($decimalGb - ($tbBy1024 * 1024.0)) / ($tbBy1024 * 1024.0) } else { 1.0 }
+            $tbVal = if ($err1024 -lt $err1000) { [int64]$tbBy1024 } else { [int64]$tbBy1000 }
+            if ($tbVal -lt 1) { $tbVal = 1 }
+            $sizeText = "$tbVal TB"
+        }
+    } else {
+        $tiers = @(32, 40, 60, 64, 80, 100, 120, 128, 160, 180, 240, 250, 256, 320, 400, 480, 500, 512, 640, 750, 800, 960)
+        $bestTier = 0
+        $bestRelDiff = 1.0
+        foreach ($tier in $tiers) {
+            $relDiff = [math]::Abs($decimalGb - [double]$tier) / [double]$tier
+            if ($relDiff -lt $bestRelDiff) {
+                $bestRelDiff = $relDiff
+                $bestTier = $tier
+            }
+        }
+        if ($bestTier -gt 0 -and $bestRelDiff -le 0.035) {
+            $sizeText = "$bestTier GB"
+        } else {
+            $binaryGib = $SizeBytes / 1073741824.0
+            $bestBinTier = 0
+            $bestBinDiff = 1.0
+            foreach ($tier in $tiers) {
+                $relDiff = [math]::Abs($binaryGib - [double]$tier) / [double]$tier
+                if ($relDiff -lt $bestBinDiff) {
+                    $bestBinDiff = $relDiff
+                    $bestBinTier = $tier
+                }
+            }
+            if ($bestBinTier -gt 0 -and $bestBinDiff -le 0.03) {
+                $sizeText = "$bestBinTier GB"
+            } else {
+                $roundedGb = [int64][math]::Max(1, [math]::Round($decimalGb, 0))
+                $sizeText = "$roundedGb GB"
+            }
+        }
+    }
+
+    $brand = Get-StorageBrandName -Model $Model -Manufacturer $Manufacturer
+    return "$brand ($sizeText)"
+}
+
 function Get-HardwareSpecsValue {
     param(
         $CimSession = $null,
         [string]$RemoteComputerName = ""
     )
 
-    $cimParams = @{}
-    if ($null -ne $CimSession) { $cimParams["CimSession"] = $CimSession }
-
-    $computer = Get-CimInstance -ClassName Win32_ComputerSystem @cimParams -ErrorAction Stop
-    $memory = Get-CimInstance -ClassName Win32_PhysicalMemory @cimParams -ErrorAction SilentlyContinue | Measure-Object -Property Capacity -Sum
-    $memoryBytes = [double]$memory.Sum
+    $computer = Get-WmiOrCimInstances -ClassName "Win32_ComputerSystem" -CimSession $CimSession | Select-Object -First 1
+    if ($null -eq $computer) { throw "Informasi sistem komputer tidak terbaca." }
+    $memModules = @(Get-WmiOrCimInstances -ClassName "Win32_PhysicalMemory" -CimSession $CimSession)
+    $memoryBytes = 0.0
+    foreach ($mod in $memModules) {
+        if ($mod.Capacity) { $memoryBytes += [double]$mod.Capacity }
+    }
     if ($memoryBytes -le 0) { $memoryBytes = [double]$computer.TotalPhysicalMemory }
-    $ram = if ($memoryBytes -gt 0) { "{0:N0} GB" -f [math]::Round($memoryBytes / 1GB) } else { "" }
+    $ramGbText = if ($memoryBytes -gt 0) { "{0:N0} GB" -f [math]::Round($memoryBytes / 1GB) } else { "" }
+    $ramDdr = if ($ramGbText) { Get-MemoryDdrLabel -Modules $memModules } else { "" }
+    $ram = if ($ramGbText -and $ramDdr) { "$ramGbText $ramDdr" } else { $ramGbText }
+
     $model = (@([string]$computer.Manufacturer, [string]$computer.Model) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join " "
     $processor = @(
-        Get-CimInstance -ClassName Win32_Processor @cimParams -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.Name.Trim() } |
+        Get-WmiOrCimInstances -ClassName "Win32_Processor" -CimSession $CimSession |
+            ForEach-Object { ([string]$_.Name).Trim() } |
+            Where-Object { $_ } |
             Select-Object -Unique
     ) -join "; "
     $disk = @(
-        Get-CimInstance -ClassName Win32_DiskDrive @cimParams -ErrorAction SilentlyContinue |
+        Get-WmiOrCimInstances -ClassName "Win32_DiskDrive" -CimSession $CimSession |
             ForEach-Object {
                 if ([double]$_.Size -gt 0) {
-                    "$($_.Model.Trim()) ($("{0:N0} GB" -f [math]::Round([double]$_.Size / 1GB)))"
+                    Format-StorageDriveSpec -Model ([string]$_.Model) -Manufacturer ([string]$_.Manufacturer) -SizeBytes ([double]$_.Size)
                 }
-            }
+            } |
+            Where-Object { $_ }
     ) -join "; "
 
     $monitorLabelList = New-Object System.Collections.Generic.List[string]
     try {
         $basicParamsByInstance = @{}
-        foreach ($param in @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams @cimParams -ErrorAction SilentlyContinue)) {
+        foreach ($param in @(Get-WmiOrCimInstances -Namespace "root\wmi" -ClassName "WmiMonitorBasicDisplayParams" -CimSession $CimSession)) {
             if ($param -and $param.InstanceName) { $basicParamsByInstance[$param.InstanceName] = $param }
         }
-        foreach ($monitor in @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID @cimParams -ErrorAction SilentlyContinue)) {
+        foreach ($monitor in @(Get-WmiOrCimInstances -Namespace "root\wmi" -ClassName "WmiMonitorID" -CimSession $CimSession)) {
             $manufacturer = (($monitor.ManufacturerName | Where-Object { $_ -ne 0 }) | ForEach-Object { [char]$_ }) -join ""
             $name = (($monitor.UserFriendlyName | Where-Object { $_ -ne 0 }) | ForEach-Object { [char]$_ }) -join ""
             $inches = 0
@@ -559,7 +936,7 @@ function Get-HardwareSpecsValue {
                 [Microsoft.Win32.RegistryKey]::OpenRemoteBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $RemoteComputerName)
             } else { $null }
             try {
-                foreach ($pnp in @(Get-CimInstance -ClassName Win32_PnPEntity -Filter "PNPClass='Monitor' AND Status='OK'" @cimParams -ErrorAction SilentlyContinue)) {
+                foreach ($pnp in @(Get-WmiOrCimInstances -ClassName "Win32_PnPEntity" -Filter "PNPClass='Monitor' AND Status='OK'" -CimSession $CimSession)) {
                     if (-not $pnp.PNPDeviceID) { continue }
                     $edidBytes = $null
                     if ($null -ne $hklmRemote) {
@@ -591,7 +968,7 @@ function Get-HardwareSpecsValue {
     if ([string]::IsNullOrWhiteSpace($monitorModel)) {
         try {
             $monitorModel = @(
-                Get-CimInstance -ClassName Win32_DesktopMonitor @cimParams -ErrorAction SilentlyContinue |
+                Get-WmiOrCimInstances -ClassName "Win32_DesktopMonitor" -CimSession $CimSession |
                     Where-Object { -not [string]::IsNullOrWhiteSpace($_.Name) -and $_.Name -notmatch "Generic" } |
                     ForEach-Object { $_.Name.Trim() } |
                     Select-Object -Unique
@@ -615,6 +992,10 @@ function Get-ClientScanScriptText {
     param([string]$ServerBaseUrl)
     $fnEdid = ${function:ConvertFrom-MonitorEdidBytes}.ToString()
     $fnLabel = ${function:Format-MonitorLabel}.ToString()
+    $fnWmi = ${function:Get-WmiOrCimInstances}.ToString()
+    $fnDdr = ${function:Get-MemoryDdrLabel}.ToString()
+    $fnBrand = ${function:Get-StorageBrandName}.ToString()
+    $fnStorage = ${function:Format-StorageDriveSpec}.ToString()
     $fnSpecs = ${function:Get-HardwareSpecsValue}.ToString()
     return @"
 `$ErrorActionPreference = 'Stop'
@@ -624,19 +1005,45 @@ $fnEdid
 function Format-MonitorLabel {
 $fnLabel
 }
+function Get-WmiOrCimInstances {
+$fnWmi
+}
+function Get-MemoryDdrLabel {
+$fnDdr
+}
+function Get-StorageBrandName {
+$fnBrand
+}
+function Format-StorageDriveSpec {
+$fnStorage
+}
 function Get-HardwareSpecsValue {
 $fnSpecs
 }
+function Format-JsonString([string]`$Val) {
+    if (`$null -eq `$Val) { return '""' }
+    `$s = `$Val.Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n').Replace("`t", '\t')
+    return '"' + `$s + '"'
+}
 `$specs = Get-HardwareSpecsValue
-`$json = ConvertTo-Json -InputObject `$specs -Compress -Depth 4
-`$bytes = [System.Text.Encoding]::UTF8.GetBytes(`$json)
-`$null = Invoke-RestMethod -Uri '$ServerBaseUrl/api/client-specs' -Method Post -ContentType 'application/json; charset=utf-8' -Body `$bytes -TimeoutSec 5
+`$pairs = @()
+foreach (`$k in @('machineName','model','ram','hardDisk','processor','monitorModel')) {
+    `$pairs += (Format-JsonString `$k) + ':' + (Format-JsonString ([string]`$specs[`$k]))
+}
+`$json = '{' + (`$pairs -join ',') + '}'
+`$wc = New-Object System.Net.WebClient
+`$wc.Encoding = [System.Text.Encoding]::UTF8
+`$wc.Headers.Add('Content-Type', 'application/json; charset=utf-8')
+`$null = `$wc.UploadString('$ServerBaseUrl/api/client-specs', 'POST', `$json)
 Write-Host 'Spesifikasi PC berhasil dikirim ke server inventaris.'
 "@
 }
 
 function Get-RemoteClientHardwareSpecs {
-    param([string]$ClientIp)
+    param(
+        [string]$ClientIp,
+        [switch]$FastOnly
+    )
 
     $nowTicks = [DateTime]::UtcNow.Ticks
     if ($script:pushedClientSpecs.ContainsKey($ClientIp)) {
@@ -647,21 +1054,22 @@ function Get-RemoteClientHardwareSpecs {
     }
     if ($script:remoteSpecsCache.ContainsKey($ClientIp)) {
         $cached = $script:remoteSpecsCache[$ClientIp]
-        if (($nowTicks - $cached.Ticks) -lt ([TimeSpan]::FromSeconds(60).Ticks)) {
+        if (($nowTicks - $cached.Ticks) -lt ([TimeSpan]::FromMinutes(5).Ticks)) {
             return $cached.Value
         }
     }
+    if ($FastOnly) { return $null }
 
     $protocols = New-Object System.Collections.Generic.List[string]
-    if (Test-TcpPortOpen -HostName $ClientIp -Port 5985 -TimeoutMs 350) { [void]$protocols.Add("Wsman") }
-    if (Test-TcpPortOpen -HostName $ClientIp -Port 135 -TimeoutMs 350) { [void]$protocols.Add("Dcom") }
+    if (Test-TcpPortOpen -HostName $ClientIp -Port 5985 -TimeoutMs 180) { [void]$protocols.Add("Wsman") }
+    if (Test-TcpPortOpen -HostName $ClientIp -Port 135 -TimeoutMs 180) { [void]$protocols.Add("Dcom") }
 
     $specsValue = $null
     foreach ($proto in $protocols) {
         $session = $null
         try {
             $opt = New-CimSessionOption -Protocol $proto
-            $session = New-CimSession -ComputerName $ClientIp -OperationTimeoutSec 2 -SkipTestConnection -SessionOption $opt -ErrorAction Stop
+            $session = New-CimSession -ComputerName $ClientIp -OperationTimeoutSec 1 -SkipTestConnection -SessionOption $opt -ErrorAction Stop
             $specsValue = Get-HardwareSpecsValue -CimSession $session -RemoteComputerName $ClientIp
             if ($null -ne $specsValue -and -not [string]::IsNullOrWhiteSpace($specsValue.machineName)) { break }
         } catch {
@@ -681,7 +1089,7 @@ function Compress-GzipBytes {
     if ($null -eq $Data -or $Data.Length -eq 0) { return [byte[]]@() }
     $memory = New-Object System.IO.MemoryStream
     try {
-        $gzip = New-Object System.IO.Compression.GzipStream($memory, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+        $gzip = New-Object System.IO.Compression.GzipStream($memory, [System.IO.Compression.CompressionLevel]::Fastest, $true)
         try {
             $gzip.Write($Data, 0, $Data.Length)
         } finally {
@@ -803,23 +1211,54 @@ function Get-IndexCacheEntry {
     return $script:indexCache
 }
 
+function New-ItemsCacheEntry {
+    param(
+        [object[]]$Items,
+        [int64]$Stamp
+    )
+    $normalized = @($Items)
+    for ($idx = 0; $idx -lt $normalized.Count; $idx++) {
+        $normalized[$idx].no = $idx + 1
+    }
+    $json = ConvertTo-Json -InputObject @{ items = $normalized } -Depth 7 -Compress
+    $raw = [System.Text.Encoding]::UTF8.GetBytes($json)
+    $gzip = Compress-GzipBytes -Data $raw
+    $etag = '"' + "items-$Stamp-$($raw.Length)" + '"'
+    return [pscustomobject]@{
+        Stamp = $Stamp
+        Items = $normalized
+        RawBytes = $raw
+        GzipBytes = $gzip
+        ETag = $etag
+    }
+}
+
 function Get-ItemsCacheEntry {
     $stamp = [System.IO.File]::GetLastWriteTimeUtc($databasePath).Ticks
     if ($null -ne $script:itemsCache -and $script:itemsCache.Stamp -eq $stamp) {
         return $script:itemsCache
     }
     $items = @(Get-DatabaseRecords)
-    $json = ConvertTo-Json -InputObject @{ items = $items } -Depth 7 -Compress
-    $raw = [System.Text.Encoding]::UTF8.GetBytes($json)
-    $gzip = Compress-GzipBytes -Data $raw
-    $etag = '"' + "items-$stamp-$($raw.Length)" + '"'
-    $script:itemsCache = [pscustomobject]@{
-        Stamp = $stamp
-        RawBytes = $raw
-        GzipBytes = $gzip
-        ETag = $etag
-    }
+    $script:itemsCache = New-ItemsCacheEntry -Items $items -Stamp $stamp
     return $script:itemsCache
+}
+
+function Get-CachedDatabaseRecords {
+    $entry = Get-ItemsCacheEntry
+    return @($entry.Items)
+}
+
+function Save-DatabaseRecordsAndRefreshCache {
+    param([object[]]$Records)
+
+    $list = @($Records)
+    for ($idx = 0; $idx -lt $list.Count; $idx++) {
+        $list[$idx].no = $idx + 1
+    }
+    Write-DatabaseRecords -Records $list
+    $stamp = [System.IO.File]::GetLastWriteTimeUtc($databasePath).Ticks
+    $script:itemsCache = New-ItemsCacheEntry -Items $list -Stamp $stamp
+    return $script:itemsCache.Items
 }
 
 function Send-JsonResponse {
@@ -827,10 +1266,19 @@ function Send-JsonResponse {
         [System.Net.Sockets.NetworkStream]$Stream,
         [int]$StatusCode,
         [string]$StatusText,
-        $Value
+        $Value,
+        $Request = $null
     )
     $json = ConvertTo-Json -InputObject $Value -Depth 7 -Compress
     $body = [System.Text.Encoding]::UTF8.GetBytes($json)
+    if ($null -ne $Request -and $body.Length -ge 512 -and (Test-AcceptsGzip -Request $Request)) {
+        $gz = Compress-GzipBytes -Data $body
+        if ($gz.Length -lt $body.Length) {
+            Send-HttpResponse -Stream $Stream -StatusCode $StatusCode -StatusText $StatusText `
+                -ContentType "application/json; charset=utf-8" -Body $gz -ContentEncoding "gzip" -VaryAcceptEncoding
+            return
+        }
+    }
     Send-HttpResponse -Stream $Stream -StatusCode $StatusCode -StatusText $StatusText -ContentType "application/json; charset=utf-8" -Body $body
 }
 
@@ -875,58 +1323,79 @@ function Test-IsLocalServerAddress {
     if ([System.Net.IPAddress]::IsLoopback($Address)) { return $true }
     $target = $Address.ToString()
     if ($target -eq $serverIp) { return $true }
-    try {
-        foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
-            foreach ($uni in $nic.GetIPProperties().UnicastAddresses) {
-                if ($uni.Address.ToString() -eq $target) { return $true }
-            }
-        }
-    } catch {}
+    if ($null -ne $script:localIpSet) { return $script:localIpSet.Contains($target) }
     return $false
 }
 
 function Read-HttpRequest {
     param([System.Net.Sockets.NetworkStream]$Stream)
 
-    $headerBuffer = New-Object System.IO.MemoryStream
-    $oneByte = New-Object byte[] 1
-    $b0 = 0; $b1 = 0; $b2 = 0; $b3 = 0
+    $rawBuffer = New-Object System.IO.MemoryStream
+    $chunk = New-Object byte[] 8192
+    $headerEndIndex = -1
+    $alreadyReadBodyCount = 0
+    $bodyStartOffset = 0
     try {
-        while ($headerBuffer.Length -lt 16384) {
-            if ($Stream.Read($oneByte, 0, 1) -eq 0) { break }
-            $b = [int]$oneByte[0]
-            $headerBuffer.WriteByte($oneByte[0])
-            $b0 = $b1; $b1 = $b2; $b2 = $b3; $b3 = $b
-            if ($b0 -eq 13 -and $b1 -eq 10 -and $b2 -eq 13 -and $b3 -eq 10) { break }
+        while ($headerEndIndex -lt 0) {
+            $bytesRead = $Stream.Read($chunk, 0, $chunk.Length)
+            if ($bytesRead -le 0) { break }
+            $prevLen = [int]$rawBuffer.Length
+            $rawBuffer.Write($chunk, 0, $bytesRead)
+            $buf = $rawBuffer.GetBuffer()
+            $totalLen = [int]$rawBuffer.Length
+            $scanStart = [math]::Max(0, $prevLen - 3)
+            for ($i = $scanStart; $i -le ($totalLen - 4); $i++) {
+                if ($buf[$i] -eq 13 -and $buf[$i + 1] -eq 10 -and $buf[$i + 2] -eq 13 -and $buf[$i + 3] -eq 10) {
+                    $headerEndIndex = $i
+                    break
+                }
+            }
+            if ($headerEndIndex -lt 0 -and $totalLen -ge 16384) {
+                throw "Header permintaan terlalu besar."
+            }
         }
-        if ($headerBuffer.Length -ge 16384) { throw "Header permintaan terlalu besar." }
-        $headerText = [System.Text.Encoding]::ASCII.GetString($headerBuffer.GetBuffer(), 0, [int]$headerBuffer.Length)
+        if ($headerEndIndex -lt 0) {
+            if ($rawBuffer.Length -eq 0) { throw "Koneksi ditutup sebelum permintaan dikirim." }
+            $headerText = [System.Text.Encoding]::ASCII.GetString($rawBuffer.GetBuffer(), 0, [int]$rawBuffer.Length)
+            $bodyStartOffset = [int]$rawBuffer.Length
+        } else {
+            if ($headerEndIndex -gt 16384) { throw "Header permintaan terlalu besar." }
+            $headerText = [System.Text.Encoding]::ASCII.GetString($rawBuffer.GetBuffer(), 0, $headerEndIndex)
+            $bodyStartOffset = $headerEndIndex + 4
+            $alreadyReadBodyCount = [int]$rawBuffer.Length - $bodyStartOffset
+        }
+
+        $lines = $headerText -split "`r`n"
+        if ($lines.Count -lt 1 -or [string]::IsNullOrWhiteSpace($lines[0])) { throw "Format permintaan tidak valid." }
+        $requestParts = $lines[0].Split(" ")
+        if ($requestParts.Count -lt 2) { throw "Baris permintaan tidak valid." }
+        $requestHeaders = @{}
+        for ($index = 1; $index -lt $lines.Count; $index++) {
+            $separator = $lines[$index].IndexOf(":")
+            if ($separator -gt 0) {
+                $requestHeaders[$lines[$index].Substring(0, $separator).Trim().ToLowerInvariant()] = $lines[$index].Substring($separator + 1).Trim()
+            }
+        }
+
+        $contentLength = 0
+        if ($requestHeaders.ContainsKey("content-length") -and -not [int]::TryParse($requestHeaders["content-length"], [ref]$contentLength)) {
+            throw "Panjang isi permintaan tidak valid."
+        }
+        if ($contentLength -lt 0 -or $contentLength -gt 5242880) { throw "Isi permintaan terlalu besar (maksimal 5 MB)." }
+        $body = New-Object byte[] $contentLength
+        $offset = 0
+        if ($contentLength -gt 0 -and $alreadyReadBodyCount -gt 0) {
+            $toCopy = [math]::Min($contentLength, $alreadyReadBodyCount)
+            [System.Array]::Copy($rawBuffer.GetBuffer(), $bodyStartOffset, $body, 0, $toCopy)
+            $offset = $toCopy
+        }
     } finally {
-        $headerBuffer.Dispose()
+        $rawBuffer.Dispose()
     }
 
-    $lines = $headerText -split "`r`n"
-    if ($lines.Count -lt 2 -or [string]::IsNullOrWhiteSpace($lines[0])) { throw "Format permintaan tidak valid." }
-    $requestParts = $lines[0].Split(" ")
-    if ($requestParts.Count -lt 2) { throw "Baris permintaan tidak valid." }
-    $requestHeaders = @{}
-    for ($index = 1; $index -lt $lines.Count; $index++) {
-        $separator = $lines[$index].IndexOf(":")
-        if ($separator -gt 0) {
-            $requestHeaders[$lines[$index].Substring(0, $separator).Trim().ToLowerInvariant()] = $lines[$index].Substring($separator + 1).Trim()
-        }
-    }
-
-    $contentLength = 0
-    if ($requestHeaders.ContainsKey("content-length") -and -not [int]::TryParse($requestHeaders["content-length"], [ref]$contentLength)) {
-        throw "Panjang isi permintaan tidak valid."
-    }
-    if ($contentLength -gt 1048576) { throw "Isi permintaan terlalu besar." }
-    $body = New-Object byte[] $contentLength
-    $offset = 0
     while ($offset -lt $contentLength) {
         $read = $Stream.Read($body, $offset, $contentLength - $offset)
-        if ($read -eq 0) { throw "Isi permintaan tidak lengkap." }
+        if ($read -le 0) { throw "Isi permintaan tidak lengkap." }
         $offset += $read
     }
 
@@ -993,9 +1462,11 @@ try {
                 } else {
                     "${serverIp}:$port"
                 }
-                $scanScript = Get-ClientScanScriptText -ServerBaseUrl ("http://" + $hostHeader)
-                $body = [System.Text.Encoding]::UTF8.GetBytes($scanScript)
-                Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType "text/plain; charset=utf-8" -Body $body
+                if (-not $script:scanScriptCache.ContainsKey($hostHeader)) {
+                    $scanScript = Get-ClientScanScriptText -ServerBaseUrl ("http://" + $hostHeader)
+                    $script:scanScriptCache[$hostHeader] = [System.Text.Encoding]::UTF8.GetBytes($scanScript)
+                }
+                Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType "text/plain; charset=utf-8" -Body $script:scanScriptCache[$hostHeader]
             } elseif ($path -eq "/api/client-specs" -and $method -eq "POST") {
                 try {
                     $payloadText = [System.Text.Encoding]::UTF8.GetString($request.Body)
@@ -1017,21 +1488,29 @@ try {
             } elseif ($path -eq "/api/specs" -and $method -eq "GET") {
                 if (Test-IsLocalServerAddress -Address $remoteAddress) {
                     $nowTicks = [DateTime]::UtcNow.Ticks
-                    if ($null -ne $script:specsCache -and ($nowTicks - $script:specsCache.Ticks) -lt ([TimeSpan]::FromSeconds(60).Ticks)) {
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $script:specsCache.Value
+                    if ($null -ne $script:specsCache -and ($nowTicks - $script:specsCache.Ticks) -lt ([TimeSpan]::FromMinutes(10).Ticks)) {
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $script:specsCache.Value -Request $request
                     } else {
                         $specsValue = Get-HardwareSpecsValue
                         $script:specsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request
                     }
                 } else {
                     $remoteIpText = $remoteAddress.ToString()
-                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText
+                    $fastMode = $request.Uri.Query -match '(?:^|[?&])mode=fast(?:&|$)'
+                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode
                     if ($null -ne $remoteSpecs) {
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request
                     } else {
                         Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "PC klien tidak mengizinkan deteksi jarak jauh (WinRM/WMI). Gunakan deteksi browser atau isi manual." }
                     }
+                }
+            } elseif ($path -eq "/api/import" -and $method -eq "POST") {
+                try {
+                    $importResult = Import-DatabaseCsvBytes -CsvBytes $request.Body
+                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $importResult -Request $request
+                } catch {
+                    Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
                 }
             } elseif ($path -eq "/api/export" -and $method -eq "GET") {
                 $body = Get-InventoryExportCsvBytes
@@ -1052,7 +1531,7 @@ try {
                     continue
                 }
 
-                $items = @(Get-DatabaseRecords)
+                $items = @(Get-CachedDatabaseRecords)
                 $found = $false
                 for ($index = 0; $index -lt $items.Count; $index++) {
                     if ($items[$index].id -eq $record.id) {
@@ -1062,22 +1541,18 @@ try {
                     }
                 }
                 if (-not $found) { $items = @($items) + @($record) }
-                Write-DatabaseRecords -Records $items
-                $script:itemsCache = $null
-                $items = @(Get-DatabaseRecords)
-                Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ items = $items }
+                $null = Save-DatabaseRecordsAndRefreshCache -Records $items
+                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $script:itemsCache
             } elseif ($path.StartsWith("/api/items/") -and $method -eq "DELETE") {
                 $id = [uri]::UnescapeDataString($path.Substring("/api/items/".Length))
-                $items = @(Get-DatabaseRecords)
+                $items = @(Get-CachedDatabaseRecords)
                 $remaining = @($items | Where-Object { $_.id -ne $id })
                 if ($remaining.Count -eq $items.Count) {
                     Send-JsonResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -Value @{ error = "Data tidak ditemukan di database CSV." }
                     continue
                 }
-                Write-DatabaseRecords -Records $remaining
-                $script:itemsCache = $null
-                $remaining = @(Get-DatabaseRecords)
-                Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ items = $remaining }
+                $null = Save-DatabaseRecordsAndRefreshCache -Records $remaining
+                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $script:itemsCache
             } elseif ($method -ne "GET" -and $method -ne "POST" -and $method -ne "DELETE") {
                 $body = [System.Text.Encoding]::UTF8.GetBytes("Method not allowed.")
                 Send-HttpResponse -Stream $stream -StatusCode 405 -StatusText "Method Not Allowed" -ContentType "text/plain; charset=utf-8" -Body $body

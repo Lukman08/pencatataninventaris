@@ -37,8 +37,8 @@ Ambil langsung versi terbaru dari repository resmi [`Lukman08/pencatataninventar
   Tampilan kaca frosted yang ringan & smooth, lengkap dengan macOS Dock di bawah (`01 Home`, `02 Rekap ruangan`, `03 Ringkasan kondisi`, `04 Data inventaris`) biar pindah section tinggal klik.
 - 🔐 **Access Gate (Kode Akses)**  
   Aplikasi aman di jaringan intranet karena dilindungi layar kunci kode akses saat tab baru dibuka. *(Hubungi **Team IT** untuk kode aksesnya, ya!)*
-- ⚡ **Deteksi Perangkat Langsung & Lengkap**  
-  Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — otomatis kebaca lewat browser/WinRM jaringan. Butuh deteksi lengkap **Nama PC, Merk/Model, RAM, Hardisk/SSD, & Monitor (inch)** di PC client workgroup tanpa download `.bat`? Tinggal salin 1 baris perintah dari **Manual Book** (`Salin Perintah`) ke **Command Prompt (CMD) / PowerShell**!
+- ⚡ **Deteksi Perangkat Langsung & Lengkap (Windows 7 – Windows 11)**  
+  Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — otomatis kebaca lewat browser/WinRM jaringan. Butuh deteksi lengkap **Nama PC, Merk/Model, Processor, RAM (beserta DDR), Hardisk/SSD, & Monitor (inch)** di PC client Windows 7 hingga Windows 11 tanpa download `.bat`? Tinggal salin 1 baris perintah dari **Manual Book** (`Salin Perintah`) ke **Command Prompt (CMD) / PowerShell**!
 - 📊 **Rekap Otomatis per Gedung & Ruangan**  
   Jumlah PC, Monitor, Printer, dan Scanner otomatis ke-rekap rapi per gedung & ruangan, lengkap dengan tombol **Export Rekap** (**CSV**, **PDF**, & **Word `.docx`**).
 - 🏢 **Filter Gedung & Ringkasan Kondisi**  
@@ -47,8 +47,8 @@ Ambil langsung versi terbaru dari repository resmi [`Lukman08/pencatataninventar
   Tekan **`Ctrl + K`** (atau **`/`**) kapan aja buat langsung loncat ke kolom pencarian.
 - 🏷️ **QR Code & Cetak Label**  
   Generate QR Code untuk tiap unit perangkat, tinggal unduh PNG atau langsung cetak labelnya.
-- 📤 **Multi-Format Export**  
-  Download laporan kapan aja dalam format **CSV (`.csv`)**, **PDF**, atau **Word (`.docx`)**.
+- 📥 **Import & Multi-Format Export**  
+  Impor berkas **`.csv`** dengan aman *(hanya data baru yang ditambahkan tanpa me-replace data yang sudah sama)*, serta download laporan kapan aja dalam format **CSV (`.csv`)**, **PDF**, atau **Word (`.docx`)**.
 - 🚀 **Super Ringan & Fast Sync**  
   Sudah di-optimize pakai **Gzip compression**, **ETag / 304 cache**, dan sinkronisasi otomatis tiap 10 detik tanpa reload halaman.
 
@@ -101,13 +101,13 @@ end-inventaris.bat
    Contoh: `http://192.168.20.128:8765/`
 4. Masukkan kode akses dari **Team IT**, dan aplikasi langsung siap dipakai bareng-bareng secara real-time! ✨
 
-### ⚡ Tips Biar Deteksi PC Client Lengkap (Nama PC, Merk, RAM, SSD, Monitor Inch)
+### ⚡ Tips Biar Deteksi PC Client Lengkap (Support Windows 7 – Windows 11)
 - Jika jaringan sudah mengizinkan remote WinRM/WMI, semua spesifikasi PC client langsung terisi otomatis saat dibuka.
-- Jika belum aktif (PC workgroup biasa), tinggal lakukan 3 langkah kilat ini tanpa download `.bat`:
+- Jika belum aktif (PC workgroup biasa, berlaku untuk **Windows 7, 8, 10, sampai Windows 11**), tinggal lakukan 3 langkah kilat ini tanpa download `.bat`:
   1. Buka tombol **▤ Manual Book** di aplikasi, lalu klik **Salin Perintah**.
   2. Buka **Command Prompt (CMD)** atau **PowerShell** di PC client, lalu tempel (**`Ctrl + V`**) dan tekan **Enter** (perintahnya seperti di bawah ini, otomatis menyesuaikan IP server):
      ```text
-     powershell -w hidden -nop -ep bypass -c "irm http://<IP-KOMPUTER-SERVER>:8765/api/scan|iex"
+     powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
      ```
   3. Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — semua spesifikasi langsung muncul lengkap persis seperti di server! 🚀
 

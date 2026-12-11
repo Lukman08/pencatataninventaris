@@ -17,7 +17,7 @@
   --glass-strong: rgba(255, 255, 255, .86);
   --glass-border: rgba(255, 255, 255, .88);
   --glass-rim: inset 0 1.5px 0 rgba(255, 255, 255, .98), inset 0 0 0 1px rgba(255, 255, 255, .34);
-  --glass-blur: blur(14px) saturate(165%);
+  --glass-blur: blur(10px) saturate(160%);
   --canvas: #eaf1fb;
   --blue: #007aff;
   --blue-dark: #005ecb;
@@ -75,8 +75,8 @@ button { cursor: pointer; }
   border: 1px solid rgba(255, 255, 255, .92); border-radius: 22px;
   background: linear-gradient(155deg, rgba(255, 255, 255, .74), rgba(242, 248, 255, .52));
   box-shadow: 0 12px 30px rgba(18, 40, 76, .08), var(--glass-rim);
-  -webkit-backdrop-filter: blur(14px) saturate(175%);
-  backdrop-filter: blur(14px) saturate(175%);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(165%);
 }
 .mac-lights { display: inline-flex; align-items: center; gap: 8px; padding-right: 6px; }
 .mac-lights span { position: relative; display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12) inset, 0 1px 0 rgba(255, 255, 255, .52); font-size: 9px; font-weight: 900; line-height: 1; color: transparent; transition: transform .15s ease, color .15s ease; }
@@ -114,8 +114,8 @@ button { cursor: pointer; }
   border: 1px solid rgba(255, 255, 255, .90); border-radius: 26px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .80) 0%, rgba(240, 247, 255, .58) 100%);
   box-shadow: 0 22px 50px rgba(18, 40, 76, .18), 0 1.5px 0 rgba(255, 255, 255, .98) inset, 0 0 0 1px rgba(255, 255, 255, .36) inset;
-  -webkit-backdrop-filter: blur(14px) saturate(175%);
-  backdrop-filter: blur(14px) saturate(175%);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(165%);
   transition: opacity .2s ease;
 }
 .dock-items {
@@ -254,7 +254,7 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); letter-spacing: -.04em; line-
 .building-summary-name { overflow: hidden; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .building-summary-pc { font-size: 12px; font-weight: 700; }
 .building-summary-devices { color: var(--muted); font-size: 10px; }
-.room-recap-card { margin-bottom: 22px; overflow: hidden; }
+.room-recap-card { margin-bottom: 22px; overflow: hidden; contain: layout style; }
 .room-recap-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; }
 .room-recap-header h2 { margin: 0; font-size: 15px; }
 .room-recap-header p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
@@ -287,8 +287,8 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); letter-spacing: -.04em; line-
   background: linear-gradient(145deg, rgba(255, 255, 255, .82) 0%, rgba(243, 248, 255, .66) 100%);
   border: 1px solid rgba(255, 255, 255, .90);
   box-shadow: 0 26px 64px rgba(18, 38, 70, .22), var(--glass-rim);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
 }
 .modal-heading { align-items: flex-start; }
 .modal-close { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border: 1px solid rgba(196, 212, 232, .85); border-radius: 10px; background: rgba(255, 255, 255, .78); color: #647169; font-size: 19px; line-height: 1; }
@@ -369,7 +369,7 @@ input::placeholder, textarea::placeholder { color: #8c9cb3; }
 .btn-accent:hover { border-color: #bd5308; background: linear-gradient(180deg, #f58a2c 0%, #cf5f0d 100%); box-shadow: 0 7px 18px rgba(224, 107, 18, .32); transform: translateY(-1px); }
 .btn-danger { border-color: #efcaca; background: #fff5f5; color: #b23942; }
 .btn-danger:hover { border-color: #e4aeb2; background: #ffebec; }
-.delete-confirm-modal { width: min(440px, 100%); border: 1px solid rgba(255, 224, 226, .9); background: linear-gradient(145deg, rgba(255, 255, 255, .86) 0%, rgba(255, 246, 247, .74) 100%); box-shadow: 0 24px 64px rgba(90, 34, 39, .22), var(--glass-rim); -webkit-backdrop-filter: blur(18px) saturate(175%); backdrop-filter: blur(18px) saturate(175%); text-align: center; }
+.delete-confirm-modal { width: min(440px, 100%); border: 1px solid rgba(255, 224, 226, .9); background: linear-gradient(145deg, rgba(255, 255, 255, .86) 0%, rgba(255, 246, 247, .74) 100%); box-shadow: 0 24px 64px rgba(90, 34, 39, .22), var(--glass-rim); -webkit-backdrop-filter: blur(12px) saturate(165%); backdrop-filter: blur(12px) saturate(165%); text-align: center; }
 .delete-confirm-icon { display: grid; width: 52px; height: 52px; margin: 0 auto 13px; place-items: center; border: 1px solid rgba(243, 215, 217, .9); border-radius: 17px; background: rgba(255, 240, 241, .8); color: #c33f4a; font-size: 25px; font-weight: 800; }
 .delete-confirm-modal h2 { margin: 0; font-size: 19px; }
 .delete-confirm-description { margin: 8px 0 14px; color: var(--muted); font-size: 13px; }
@@ -380,14 +380,14 @@ input::placeholder, textarea::placeholder { color: #8c9cb3; }
 .delete-confirm-actions .btn-danger { border-color: #bf3543; background: #c94350; color: #fff; }
 .delete-confirm-actions .btn-danger:hover { border-color: #a92c39; background: #b53240; }
 
-.list-card { min-width: 0; overflow: hidden; }
+.list-card { min-width: 0; overflow: hidden; contain: layout style; }
 .list-header { padding: 20px 21px 15px; }
 .list-header .card-heading { margin-bottom: 16px; }
 .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 9px; }
 .header-actions .btn { min-height: 42px; }
 .header-actions .btn-primary { padding-inline: 16px; }
 .header-actions .btn-accent { padding-inline: 16px; }
-.manual-book-bubble { position: fixed; right: 20px; bottom: 26px; z-index: 25; display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px 8px 9px; border: 1px solid rgba(255, 255, 255, .92); border-radius: 999px; background: linear-gradient(145deg, rgba(255, 255, 255, .84) 0%, rgba(240, 247, 255, .66) 100%); box-shadow: 0 14px 32px rgba(18, 44, 88, .18), 0 1.5px 0 rgba(255, 255, 255, .98) inset; -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); color: #1c314f; font-size: 13px; font-weight: 700; letter-spacing: -.01em; cursor: pointer; user-select: none; transition: transform .22s cubic-bezier(.22, 1.25, .36, 1), box-shadow .18s, border-color .18s, background .18s, color .18s, opacity .2s ease; }
+.manual-book-bubble { position: fixed; right: 20px; bottom: 26px; z-index: 25; display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px 8px 9px; border: 1px solid rgba(255, 255, 255, .92); border-radius: 999px; background: linear-gradient(145deg, rgba(255, 255, 255, .84) 0%, rgba(240, 247, 255, .66) 100%); box-shadow: 0 14px 32px rgba(18, 44, 88, .18), 0 1.5px 0 rgba(255, 255, 255, .98) inset; -webkit-backdrop-filter: blur(12px) saturate(165%); backdrop-filter: blur(12px) saturate(165%); color: #1c314f; font-size: 13px; font-weight: 700; letter-spacing: -.01em; cursor: pointer; user-select: none; transition: transform .22s cubic-bezier(.22, 1.25, .36, 1), box-shadow .18s, border-color .18s, background .18s, color .18s, opacity .2s ease; }
 .manual-book-bubble-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: linear-gradient(135deg, #ff9638 0%, #007aff 100%); box-shadow: 0 4px 12px rgba(0, 122, 255, .28), 0 1px 0 rgba(255, 255, 255, .42) inset; color: #fff; font-size: 13px; font-weight: 800; line-height: 1; transition: transform .22s cubic-bezier(.22, 1.25, .36, 1); }
 .manual-book-bubble:hover .manual-book-bubble-icon { transform: rotate(-6deg) scale(1.08); }
 .manual-book-bubble:hover { transform: translateY(-4px) scale(1.03); border-color: rgba(0, 122, 255, .42); background: linear-gradient(145deg, rgba(255, 255, 255, .95) 0%, rgba(242, 248, 255, .86) 100%); box-shadow: 0 20px 38px rgba(0, 102, 224, .22), 0 1.5px 0 rgba(255, 255, 255, 1) inset; color: var(--blue-dark); }
@@ -397,7 +397,7 @@ input::placeholder, textarea::placeholder { color: #8c9cb3; }
 .manual-cmd-box code { flex: 1 1 0; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: #e8f1ff; white-space: nowrap; overflow-x: auto; scrollbar-width: thin; user-select: all; }
 .copy-cmd-button { min-height: 30px; padding: 5px 12px; border-radius: 9px; border-color: rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .12); color: #f4f8ff; font-size: 11.5px; flex: 0 0 auto; }
 .copy-cmd-button:hover { border-color: rgba(110, 178, 255, .6); background: rgba(0, 122, 255, .38); color: #fff; }
-.export-modal { width: min(590px, 100%); border: 1px solid rgba(255, 255, 255, .92); background: linear-gradient(145deg, rgba(255, 255, 255, .84) 0%, rgba(243, 249, 255, .68) 100%); box-shadow: 0 24px 64px rgba(20, 54, 112, .22), var(--glass-rim); -webkit-backdrop-filter: blur(18px) saturate(175%); backdrop-filter: blur(18px) saturate(175%); }
+.export-modal { width: min(590px, 100%); border: 1px solid rgba(255, 255, 255, .92); background: linear-gradient(145deg, rgba(255, 255, 255, .84) 0%, rgba(243, 249, 255, .68) 100%); box-shadow: 0 24px 64px rgba(20, 54, 112, .22), var(--glass-rim); -webkit-backdrop-filter: blur(12px) saturate(165%); backdrop-filter: blur(12px) saturate(165%); }
 .export-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .export-option { display: flex; min-width: 0; min-height: 132px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border: 1px solid rgba(255, 255, 255, .88); border-radius: 14px; background: rgba(255, 255, 255, .62); box-shadow: 0 4px 12px rgba(20, 44, 82, .04), 0 1px 0 rgba(255, 255, 255, .9) inset; color: var(--ink); text-align: left; transition: border-color .16s, background .16s, transform .2s cubic-bezier(.22, 1.25, .36, 1), box-shadow .16s; }
 .export-option:hover { transform: translateY(-3px) scale(1.01); border-color: rgba(0, 122, 255, .40); background: rgba(255, 255, 255, .90); box-shadow: 0 12px 24px rgba(24, 52, 92, .11); }
@@ -443,14 +443,17 @@ tbody tr:hover { background: rgba(0, 122, 255, .055); }
 .icon-button.delete:hover { color: var(--red); }
 body.locked { height: 100vh; overflow: hidden; }
 body.locked .shell { opacity: .38; pointer-events: none; user-select: none; }
+body.locked .topbar,
+body.locked .section-nav,
+body.locked .manual-book-bubble { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.locked .section-nav,
 body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
-.access-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(234, 242, 252, .32); -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%); }
+.access-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(234, 242, 252, .32); -webkit-backdrop-filter: blur(10px) saturate(145%); backdrop-filter: blur(10px) saturate(145%); }
 .access-gate::before, .access-gate::after { position: absolute; z-index: -1; border-radius: 50%; content: ""; pointer-events: none; }
 .access-gate::before { top: 12%; left: 50%; width: 340px; height: 340px; margin-left: -320px; background: radial-gradient(circle at 35% 35%, rgba(74, 144, 226, .42), rgba(74, 144, 226, 0) 70%); }
 .access-gate::after { bottom: 12%; left: 50%; width: 300px; height: 300px; margin-left: 20px; background: radial-gradient(circle at 60% 60%, rgba(207, 136, 64, .34), rgba(207, 136, 64, 0) 70%); }
 .access-float { width: min(420px, 100%); animation: access-enter .28s cubic-bezier(.2, .8, .2, 1) both; }
-.access-card { width: 100%; padding: 30px 28px 24px; border: 1px solid rgba(255, 255, 255, .82); border-radius: 24px; background: linear-gradient(145deg, rgba(255, 255, 255, .68), rgba(244, 249, 255, .42)); -webkit-backdrop-filter: blur(18px) saturate(175%); backdrop-filter: blur(18px) saturate(175%); box-shadow: 0 24px 56px rgba(24, 48, 86, .18), 0 1.5px 0 rgba(255, 255, 255, .95) inset, 0 0 0 1px rgba(255, 255, 255, .32) inset; text-align: center; }
+.access-card { width: 100%; padding: 30px 28px 24px; border: 1px solid rgba(255, 255, 255, .82); border-radius: 24px; background: linear-gradient(145deg, rgba(255, 255, 255, .74), rgba(244, 249, 255, .52)); -webkit-backdrop-filter: blur(12px) saturate(165%); backdrop-filter: blur(12px) saturate(165%); box-shadow: 0 24px 56px rgba(24, 48, 86, .18), 0 1.5px 0 rgba(255, 255, 255, .95) inset, 0 0 0 1px rgba(255, 255, 255, .32) inset; text-align: center; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .access-gate { background: rgba(238, 244, 251, .94); }
   .access-card { background: rgba(255, 255, 255, .96); }
@@ -488,7 +491,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
 .empty p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
 .pagination-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); background: rgba(247, 251, 255, .52); }
 .pagination-info { color: var(--muted); font-size: 11.5px; font-weight: 600; }
-.pagination-tabs { display: inline-flex; flex-wrap: nowrap; align-items: stretch; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid rgba(196, 214, 236, .92); border-radius: 11px; background: rgba(255, 255, 255, .74); box-shadow: 0 4px 12px rgba(20, 44, 82, .06), 0 1px 0 rgba(255, 255, 255, .96) inset; -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%); }
+.pagination-tabs { display: inline-flex; flex-wrap: nowrap; align-items: stretch; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid rgba(196, 214, 236, .92); border-radius: 11px; background: rgba(255, 255, 255, .84); box-shadow: 0 4px 12px rgba(20, 44, 82, .06), 0 1px 0 rgba(255, 255, 255, .96) inset; }
 .pagination-tabs::-webkit-scrollbar { display: none; }
 .page-tab { display: inline-flex; min-width: 36px; height: 34px; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0 12px; border: 0; border-right: 1px solid rgba(196, 214, 236, .68); border-radius: 0; background: transparent; color: #1f55a6; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
 .page-tab:last-child { border-right: 0; }
@@ -503,7 +506,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
 .credit-signature .love { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--orange-soft); color: var(--orange-dark); font-size: 12px; }
 .credit-year { padding: 2px 7px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-dark); font-size: 10px; font-weight: 800; }
 @media (max-width: 560px) { .dock-credit .credit-signature { gap: 5px; font-size: 9.5px; flex-wrap: wrap; justify-content: center; text-align: center; } }
-.notice { position: fixed; right: 20px; bottom: 86px; z-index: 60; max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid rgba(255, 255, 255, .20); border-radius: 14px; background: rgba(24, 34, 52, .84); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: 0 12px 28px rgba(15, 28, 48, .28); color: white; font-size: 13px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+.notice { position: fixed; right: 20px; bottom: 86px; z-index: 60; max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid rgba(255, 255, 255, .20); border-radius: 14px; background: rgba(24, 34, 52, .88); -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%); box-shadow: 0 12px 28px rgba(15, 28, 48, .28); color: white; font-size: 13px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
 .notice.show { opacity: 1; transform: translateY(0); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
@@ -691,6 +694,8 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
             </div>
             <div class="header-actions">
               <button class="btn btn-primary" id="openFormButton" type="button">＋ Tambah data</button>
+              <input id="importCsvInput" type="file" accept=".csv,text/csv" hidden>
+              <button class="btn btn-secondary" id="importCsvButton" type="button" title="Impor data baru dari berkas .csv (tanpa menimpa data lama)">↑ Import CSV</button>
               <button class="btn btn-accent" id="exportButton" type="button" title="Pilih format ekspor">Export</button>
             </div>
           </div>
@@ -788,11 +793,11 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
                 </div>
                 <div class="field">
                   <label for="pcRam">RAM <span class="required">*</span></label>
-                  <input id="pcRam" name="pcRam" maxlength="40" placeholder="Contoh: 16 GB" required>
+                  <input id="pcRam" name="pcRam" maxlength="40" placeholder="Contoh: 16 GB DDR4" required>
                 </div>
                 <div class="field full">
                   <label for="pcStorage">Hardisk/SSD (Storage) <span class="required">*</span></label>
-                  <input id="pcStorage" name="pcStorage" maxlength="150" placeholder="Contoh: SSD 512 GB" required>
+                  <input id="pcStorage" name="pcStorage" maxlength="150" placeholder="Contoh: V-GEN (512 GB); WD (1 TB) atau Samsung (500 GB)" required>
                 </div>
                 <div class="field full">
                   <label for="condition">Kondisi PC <span class="required">*</span></label>
@@ -900,10 +905,10 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
             <ol>
               <li>Buka alamat server lewat browser intranet, lalu masukkan kode akses dari <strong>Team IT</strong>.</li>
               <li>Klik tombol <strong>⌕ Deteksi spesifikasi PC ini</strong> di halaman depan untuk membaca info perangkat langsung dari browser (tanpa perlu mengunduh file tambahan).</li>
-              <li>Untuk membaca lengkap <strong>Nama PC, Merk/Model PC, Processor, RAM, Hardisk/SSD, dan Monitor (inch)</strong> di PC client (bila WinRM/WMI jaringan belum aktif), salin perintah berikut lalu jalankan melalui <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong> (tanpa download <code>.bat</code>), kemudian klik <strong>&#8981; Deteksi spesifikasi PC ini</strong>:
+              <li>Untuk membaca lengkap <strong>Nama PC, Merk/Model PC, Processor, RAM (beserta DDR), Hardisk/SSD, dan Monitor (inch)</strong> di PC client (support <strong>Windows 7 sampai Windows 11</strong> bila WinRM/WMI jaringan belum aktif), salin perintah berikut lalu jalankan melalui <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong> (tanpa download <code>.bat</code>), kemudian klik <strong>&#8981; Deteksi spesifikasi PC ini</strong>:
                 <div class="manual-cmd-box">
-                  <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "irm http://SERVER:8765/api/scan|iex"</code>
-                  <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC disalin. Buka Command Prompt (CMD) atau PowerShell, tempel lalu tekan Enter.">Salin Perintah</button>
+                  <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan')|iex"</code>
+                  <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC (Windows 7–11) disalin. Buka Command Prompt (CMD) atau PowerShell, tempel lalu tekan Enter.">Salin Perintah</button>
                 </div>
               </li>
             </ol>
@@ -912,7 +917,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
               <li>Klik <strong>＋ Tambah data</strong> untuk mencatat perangkat. Kolom bertanda <strong>*</strong> (<strong>Lokasi gedung</strong>, <strong>Ruangan</strong>, <strong>Identitas &amp; Spesifikasi PC</strong>, dan <strong>Monitor</strong>) wajib diisi dengan batas tahun <code>2005</code> hingga tahun berjalan; bagian <strong>Printer</strong>, <strong>Scanner</strong>, dan <strong>Catatan</strong> bersifat opsional.</li>
               <li>Tabel menampilkan <strong>5 data per halaman</strong> dengan navigasi tab <strong>&laquo; 1 2 3 &raquo;</strong> dan nomor urut tetap rapi (<code>1, 2, 3, ...</code>) meski sedang difilter. Seluruh data tersimpan langsung di berkas <code>database/datainventarisit2026.csv</code>.</li>
               <li>Gunakan <strong>Dock macOS</strong> di bagian bawah (<strong>01 Home</strong>, <strong>02 Rekap ruangan</strong>, <strong>03 Ringkasan kondisi</strong>, <strong>04 Data inventaris</strong>) untuk berpindah bagian, atau klik nama gedung pada ringkasan kondisi untuk memfilter data (klik ulang untuk reset).</li>
-              <li>Gunakan <strong>Export Rekap</strong> maupun <strong>Export</strong> untuk mengunduh laporan ke <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF”), atau <strong>Word (.docx)</strong>.</li>
+              <li>Gunakan <strong>↑ Import CSV</strong> untuk menambahkan data dari berkas <code>.csv</code> (hanya menambahkan data baru tanpa menimpa data yang sudah sama), serta gunakan <strong>Export Rekap</strong> maupun <strong>Export</strong> untuk mengunduh laporan ke <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF”), atau <strong>Word (.docx)</strong>.</li>
               <li>Tekan <strong>Ctrl+K</strong> (atau <strong>/</strong>) untuk langsung mencari data inventaris, lalu klik ikon QR pada baris data untuk membuat/mencetak label stiker.</li>
             </ol>
             <h3>Download Aplikasi</h3>
@@ -1009,6 +1014,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const method = (options && options.method ? String(options.method) : "GET").toUpperCase();
     const defaultCache = method === "GET" ? "no-cache" : "no-store";
     const response = await fetch(path, Object.assign({ cache: defaultCache }, options || {}));
+    const responseEtag = response.headers.get("ETag") || "";
     let payload = {};
     try {
       payload = await response.json();
@@ -1016,12 +1022,38 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (response.ok) throw new Error("Respons server tidak berisi JSON yang valid.");
     }
     if (!response.ok) throw new Error(payload.error || "Server mengembalikan status " + response.status + ".");
+    if (payload && typeof payload === "object" && responseEtag) {
+      Object.defineProperty(payload, "_etag", { value: responseEtag, enumerable: false });
+    }
     return payload;
   }
 
   let itemsLoadedOnce = false;
   let itemsRequestInFlight = false;
   let lastItemsSignature = "";
+  let lastItemsEtag = "";
+  let lastItemsCheckAt = 0;
+  let prefetchedItemsPromise = null;
+  let prefetchedAt = 0;
+  let overviewDirty = true;
+
+  function formatDeviceCellHtml(model, year, specification) {
+    if (!model && !specification) return "-";
+    const details = [model, year ? "Tahun " + year : "", specification].filter(Boolean);
+    return details.map(safeText).join("<br>");
+  }
+
+  function formatPeripheralListHtml(list, labelPrefix) {
+    if (!Array.isArray(list) || list.length === 0) return "Tidak";
+    return list.map(function (entry, index) {
+      const details = [
+        entry.model,
+        entry.year ? "Tahun " + entry.year : "",
+        entry.condition ? "Kondisi " + entry.condition : ""
+      ].filter(Boolean).join(" · ");
+      return "<div><strong>" + labelPrefix + " " + (index + 1) + ":</strong> " + safeText(details || "Belum diisi") + "</div>";
+    }).join("");
+  }
 
   function normalizeBuildingName(buildingValue, roomValue) {
     const trimmed = String(buildingValue || "").trim();
@@ -1043,41 +1075,128 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return trimmed;
   }
 
-  function normalizeItemsList(rawList) {
-    return (Array.isArray(rawList) ? rawList : []).map(function (item) {
-      const canonicalBuilding = normalizeBuildingName(item.building, item.room);
-      return canonicalBuilding === item.building ? item : Object.assign({}, item, { building: canonicalBuilding });
+  function prepareIndexedItem(rawItem) {
+    const canonicalBuilding = normalizeBuildingName(rawItem.building, rawItem.room);
+    const item = canonicalBuilding === rawItem.building
+      ? Object.assign({}, rawItem)
+      : Object.assign({}, rawItem, { building: canonicalBuilding });
+    const bld = String(item.building || "").trim();
+    const room = String(item.room || "").trim();
+    const cond = String(item.condition || "").trim();
+    const printers = Array.isArray(item.printers) ? item.printers : [];
+    const scanners = Array.isArray(item.scanners)
+      ? item.scanners
+      : (item.scannerModel ? [{ model: item.scannerModel, year: item.scannerYear }] : []);
+    const formattedPcSpec = formatPcSpecification(item.pcModel, item.pcSpecification);
+    const printerSearch = printers.map(function (p) { return [p.model, p.year, p.condition].join(" "); }).join(" ");
+    const scannerSearch = scanners.map(function (s) { return [s.model, s.year, s.condition].join(" "); }).join(" ");
+    const searchText = [
+      bld, room, item.pcModel, item.pcYear, item.pcSpecification,
+      item.monitorModel, item.monitorYear, printerSearch, scannerSearch,
+      item.scannerModel, item.scannerYear, cond, item.notes
+    ].join(" ").toLocaleLowerCase("id");
+
+    Object.defineProperty(item, "_idx", {
+      enumerable: false,
+      value: {
+        building: bld,
+        room: room,
+        condition: cond,
+        conditionLower: cond.toLocaleLowerCase("id"),
+        hasPc: Boolean(item.pcModel || item.pcSpecification),
+        hasMonitor: Boolean(item.monitorModel || item.monitorYear),
+        printerCount: countPeripheralUnits(item, "printers", "printerModel"),
+        scannerCount: countPeripheralUnits(item, "scanners", "scannerModel"),
+        locationSafe: safeText([bld, room].filter(Boolean).join(" · ") || "-"),
+        pcHtml: formatDeviceCellHtml("", item.pcYear, formattedPcSpec),
+        monitorHtml: formatDeviceCellHtml(item.monitorModel, item.monitorYear),
+        printerHtml: formatPeripheralListHtml(printers, "Printer"),
+        scannerHtml: formatPeripheralListHtml(scanners, "Scanner"),
+        conditionSafe: safeText(item.condition),
+        notesSafe: safeText(item.notes || "-"),
+        idSafe: safeText(item.id),
+        searchText: searchText
+      }
     });
+    return item;
   }
 
-  function applyServerItems(rawList) {
+  function normalizeItemsList(rawList) {
+    return (Array.isArray(rawList) ? rawList : []).map(prepareIndexedItem);
+  }
+
+  function applyServerItems(rawList, nextEtag) {
     const nextItems = normalizeItemsList(rawList);
     lastItemsSignature = JSON.stringify(nextItems);
+    lastItemsEtag = typeof nextEtag === "string" ? nextEtag : "";
+    lastItemsCheckAt = Date.now();
+    overviewDirty = true;
     items = nextItems;
     return nextItems;
   }
 
-  // Memuat data dari database CSV server. Tampilan hanya digambar ulang bila isi data berubah,
-  // sehingga pembaruan otomatis tidak mengganggu scroll, pencarian, atau fokus pengguna.
+  async function fetchItemsConditional(knownEtag) {
+    const response = await fetch("/api/items", { cache: "no-cache" });
+    const etag = response.headers.get("ETag") || "";
+    if (response.status === 304 || (knownEtag && etag && etag === knownEtag)) {
+      return { notModified: true, etag: etag || knownEtag, items: null };
+    }
+    let payload = {};
+    try {
+      payload = await response.json();
+    } catch (error) {
+      if (response.ok) throw new Error("Respons server tidak berisi JSON yang valid.");
+    }
+    if (!response.ok) throw new Error(payload.error || "Server mengembalikan status " + response.status + ".");
+    return { notModified: false, etag: etag, items: payload.items };
+  }
+
+  function prefetchItemsInBackground() {
+    if (prefetchedItemsPromise || window.location.protocol === "file:") return;
+    prefetchedAt = Date.now();
+    prefetchedItemsPromise = fetchItemsConditional("").catch(function () { return null; });
+  }
+
+  // Memuat data dari database CSV server dengan ETag short-circuit & prefetch agar instan dan sangat ringan.
   async function loadItems(showError, silent) {
     if (itemsRequestInFlight) return;
+    if (silent && itemsLoadedOnce && (Date.now() - lastItemsCheckAt) < 2500) return;
     itemsRequestInFlight = true;
     const status = document.getElementById("storageStatus");
     try {
-      const result = await apiRequest("/api/items");
-      const nextItems = normalizeItemsList(result.items);
-      const signature = JSON.stringify(nextItems);
-      const changed = signature !== lastItemsSignature;
-      const firstLoad = !itemsLoadedOnce;
-      itemsLoadedOnce = true;
-      if (changed || firstLoad) {
-        lastItemsSignature = signature;
-        items = nextItems;
-        render();
-        if (changed && !firstLoad && silent) showNotice("Data diperbarui otomatis dari database CSV.");
+      let fetched = null;
+      let shouldRevalidateBehind = false;
+      if (!itemsLoadedOnce && prefetchedItemsPromise) {
+        const pending = prefetchedItemsPromise;
+        const ageMs = Date.now() - prefetchedAt;
+        prefetchedItemsPromise = null;
+        fetched = await pending;
+        if (fetched && ageMs >= 15000) shouldRevalidateBehind = true;
+      }
+      if (!fetched) {
+        fetched = await fetchItemsConditional(itemsLoadedOnce ? lastItemsEtag : "");
+      }
+      lastItemsCheckAt = Date.now();
+      if (!fetched.notModified) {
+        if (fetched.etag) lastItemsEtag = fetched.etag;
+        const nextItems = normalizeItemsList(fetched.items);
+        const signature = JSON.stringify(nextItems);
+        const changed = signature !== lastItemsSignature;
+        const firstLoad = !itemsLoadedOnce;
+        itemsLoadedOnce = true;
+        if (changed || firstLoad) {
+          lastItemsSignature = signature;
+          overviewDirty = true;
+          items = nextItems;
+          render();
+          if (changed && !firstLoad && silent) showNotice("Data diperbarui otomatis dari database CSV.");
+        }
       }
       const time = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       status.textContent = "Database CSV (datainventarisit2026.csv) · diperbarui " + time;
+      if (shouldRevalidateBehind) {
+        window.setTimeout(function () { loadItems(false, true); }, 50);
+      }
     } catch (error) {
       console.error("Gagal memuat data inventaris:", error);
       status.textContent = "Koneksi server bermasalah, mencoba lagi...";
@@ -1179,6 +1298,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function getRoomRecapRows() {
+    if (!overviewDirty) return cachedRecapRows;
     const groups = new Map();
     items.forEach(function (item) {
       const building = String(item.building || "").trim() || "Belum diisi";
@@ -1259,115 +1379,167 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     .filter(function (option) { return !option.disabled && option.value.trim(); })
     .map(function (option) { return option.value.trim(); });
 
-  function render() {
-    const buildingFilter = buildingFilterEl;
-    const roomFilter = roomFilterEl;
-    const conditionFilter = conditionFilterEl;
-    const selectedBuilding = buildingFilter.value;
-    const additionalBuildings = Array.from(new Set(items.map(function (item) {
-      return String(item.building || "").trim();
-    }).filter(function (building) {
-      return building && !configuredBuildings.includes(building);
-    }))).sort(function (left, right) {
-      return left.localeCompare(right, "id");
-    });
-    const buildings = configuredBuildings.concat(additionalBuildings);
-    const buildingKey = buildings.join("\n");
-    if (buildingFilter.dataset.optionsKey !== buildingKey) {
-      buildingFilter.innerHTML = '<option value="">Semua gedung</option>' + buildings.map(function (building) {
-        return '<option value="' + safeText(building) + '">' + safeText(building) + '</option>';
-      }).join("");
-      buildingFilter.dataset.optionsKey = buildingKey;
-    }
-    if (buildings.includes(selectedBuilding)) buildingFilter.value = selectedBuilding;
+  let cachedBuildings = configuredBuildings.slice();
+  let cachedConditions = [];
+  let cachedRoomsByBuilding = new Map();
+  let cachedRecapRows = [];
+  let lastSelectedBuildingForSummary = null;
 
-    const selectedBuildingFilter = buildingFilter.value;
-    const rooms = Array.from(new Set(items.filter(function (item) {
-      return !selectedBuildingFilter || String(item.building || "").trim() === selectedBuildingFilter;
-    }).map(function (item) {
-      return String(item.room || "").trim();
-    }).filter(Boolean))).sort(function (left, right) {
-      return left.localeCompare(right, "id");
+  function rebuildOverviewAndFilterIndex() {
+    const extraSet = new Set();
+    const condSet = new Set();
+    const roomsAllSet = new Set();
+    const roomsPerBuilding = new Map();
+    const pcCountByBuilding = new Map();
+    const roomGroups = new Map();
+    let totalTracked = 0;
+    let goodCount = 0;
+    let lightDamageCount = 0;
+    let heavyDamageCount = 0;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const m = item._idx || prepareIndexedItem(item)._idx;
+      if (m.building && configuredBuildings.indexOf(m.building) === -1) extraSet.add(m.building);
+      if (m.condition) condSet.add(m.condition);
+      if (m.room) {
+        roomsAllSet.add(m.room);
+        if (!roomsPerBuilding.has(m.building)) roomsPerBuilding.set(m.building, new Set());
+        roomsPerBuilding.get(m.building).add(m.room);
+      }
+
+      const bldLabel = m.building || "Belum diisi";
+      const roomLabel = m.room || "Belum diisi";
+      const roomKey = bldLabel + "\0" + roomLabel;
+      let roomEntry = roomGroups.get(roomKey);
+      if (!roomEntry) {
+        roomEntry = { building: bldLabel, room: roomLabel, pcs: 0, monitors: 0, printers: 0, scanners: 0 };
+        roomGroups.set(roomKey, roomEntry);
+      }
+      if (m.hasPc) {
+        roomEntry.pcs += 1;
+        totalTracked++;
+        pcCountByBuilding.set(m.building, (pcCountByBuilding.get(m.building) || 0) + 1);
+        if (m.conditionLower === "baik") goodCount++;
+        else if (m.conditionLower === "perlu perbaikan") lightDamageCount++;
+        else if (m.conditionLower === "rusak") heavyDamageCount++;
+      }
+      if (m.hasMonitor) roomEntry.monitors += 1;
+      roomEntry.printers += m.printerCount;
+      roomEntry.scanners += m.scannerCount;
+    }
+
+    const additionalBuildings = Array.from(extraSet).sort(function (l, r) { return l.localeCompare(r, "id"); });
+    cachedBuildings = configuredBuildings.concat(additionalBuildings);
+    cachedConditions = Array.from(condSet).sort(function (l, r) { return l.localeCompare(r, "id"); });
+    cachedRoomsByBuilding = new Map();
+    cachedRoomsByBuilding.set("", Array.from(roomsAllSet).sort(function (l, r) { return l.localeCompare(r, "id"); }));
+    roomsPerBuilding.forEach(function (set, bld) {
+      cachedRoomsByBuilding.set(bld, Array.from(set).sort(function (l, r) { return l.localeCompare(r, "id"); }));
     });
-    const selectedRoom = roomFilter.value;
+
+    const selectedBuilding = buildingFilterEl.value;
+    const buildingKey = cachedBuildings.join("\n");
+    if (buildingFilterEl.dataset.optionsKey !== buildingKey) {
+      buildingFilterEl.innerHTML = '<option value="">Semua gedung</option>' + cachedBuildings.map(function (b) {
+        return '<option value="' + safeText(b) + '">' + safeText(b) + '</option>';
+      }).join("");
+      buildingFilterEl.dataset.optionsKey = buildingKey;
+    }
+    if (cachedBuildings.indexOf(selectedBuilding) !== -1) buildingFilterEl.value = selectedBuilding;
+
+    const selectedCondition = conditionFilterEl.value;
+    const conditionKey = cachedConditions.join("\n");
+    if (conditionFilterEl.dataset.optionsKey !== conditionKey) {
+      conditionFilterEl.innerHTML = '<option value="">Semua kondisi</option>' + cachedConditions.map(function (c) {
+        return '<option value="' + safeText(c) + '">' + safeText(c) + '</option>';
+      }).join("");
+      conditionFilterEl.dataset.optionsKey = conditionKey;
+    }
+    if (cachedConditions.indexOf(selectedCondition) !== -1) conditionFilterEl.value = selectedCondition;
+
+    totalUnitsEl.textContent = totalTracked.toLocaleString("id-ID");
+    goodUnitsEl.textContent = goodCount.toLocaleString("id-ID");
+    lightDamageUnitsEl.textContent = lightDamageCount.toLocaleString("id-ID");
+    heavyDamageUnitsEl.textContent = heavyDamageCount.toLocaleString("id-ID");
+
+    const activeBuilding = buildingFilterEl.value;
+    buildingSummaryEl.innerHTML = cachedBuildings.map(function (building) {
+      const pcCount = pcCountByBuilding.get(building) || 0;
+      const isSelected = activeBuilding === building;
+      return '<button class="building-summary-item' + (isSelected ? ' is-selected' : '') + '" type="button" data-building="' + safeText(building) + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '" aria-label="Filter data untuk gedung ' + safeText(building) + '">' +
+        '<span class="building-summary-name">' + safeText(building) + '</span>' +
+        '<span class="building-summary-pc">' + pcCount.toLocaleString("id-ID") + ' PC</span>' +
+        "</button>";
+    }).join("");
+    lastSelectedBuildingForSummary = activeBuilding;
+
+    cachedRecapRows = Array.from(roomGroups.values()).sort(function (left, right) {
+      return left.building.localeCompare(right.building, "id") || left.room.localeCompare(right.room, "id");
+    });
+    roomRecapRowsEl.innerHTML = cachedRecapRows.length
+      ? cachedRecapRows.map(function (row, index) {
+        return "<tr>" +
+          "<td>" + (index + 1).toLocaleString("id-ID") + "</td>" +
+          "<td>" + safeText(row.building) + "</td>" +
+          "<td>" + safeText(row.room) + "</td>" +
+          "<td>" + row.pcs.toLocaleString("id-ID") + "</td>" +
+          "<td>" + row.monitors.toLocaleString("id-ID") + "</td>" +
+          "<td>" + row.printers.toLocaleString("id-ID") + "</td>" +
+          "<td>" + row.scanners.toLocaleString("id-ID") + "</td>" +
+          "</tr>";
+      }).join("")
+      : '<tr><td class="room-recap-empty" colspan="7">Belum ada data untuk direkap. Tambahkan data inventaris pada formulir di bawah.</td></tr>';
+
+    overviewDirty = false;
+  }
+
+  function render() {
+    if (overviewDirty) {
+      rebuildOverviewAndFilterIndex();
+    }
+
+    const selectedBuildingFilter = buildingFilterEl.value;
+    if (selectedBuildingFilter !== lastSelectedBuildingForSummary) {
+      const summaryButtons = buildingSummaryEl.children;
+      for (let i = 0; i < summaryButtons.length; i++) {
+        const btn = summaryButtons[i];
+        const isSel = btn.dataset.building === selectedBuildingFilter;
+        btn.classList.toggle("is-selected", isSel);
+        btn.setAttribute("aria-pressed", isSel ? "true" : "false");
+      }
+      lastSelectedBuildingForSummary = selectedBuildingFilter;
+    }
+
+    const rooms = cachedRoomsByBuilding.get(selectedBuildingFilter) || [];
+    const selectedRoom = roomFilterEl.value;
     const roomKey = rooms.join("\n");
-    if (roomFilter.dataset.optionsKey !== roomKey) {
-      roomFilter.innerHTML = '<option value="">Semua ruangan</option>' + rooms.map(function (room) {
+    if (roomFilterEl.dataset.optionsKey !== roomKey) {
+      roomFilterEl.innerHTML = '<option value="">Semua ruangan</option>' + rooms.map(function (room) {
         return '<option value="' + safeText(room) + '">' + safeText(room) + '</option>';
       }).join("");
-      roomFilter.dataset.optionsKey = roomKey;
+      roomFilterEl.dataset.optionsKey = roomKey;
     }
-    if (rooms.includes(selectedRoom)) roomFilter.value = selectedRoom;
-
-    const conditions = Array.from(new Set(items.map(function (item) {
-      return String(item.condition || "").trim();
-    }).filter(Boolean))).sort(function (left, right) {
-      return left.localeCompare(right, "id");
-    });
-    const selectedCondition = conditionFilter.value;
-    const conditionKey = conditions.join("\n");
-    if (conditionFilter.dataset.optionsKey !== conditionKey) {
-      conditionFilter.innerHTML = '<option value="">Semua kondisi</option>' + conditions.map(function (condition) {
-        return '<option value="' + safeText(condition) + '">' + safeText(condition) + '</option>';
-      }).join("");
-      conditionFilter.dataset.optionsKey = conditionKey;
-    }
-    if (conditions.includes(selectedCondition)) conditionFilter.value = selectedCondition;
+    if (rooms.indexOf(selectedRoom) !== -1) roomFilterEl.value = selectedRoom;
 
     const query = search.value.trim().toLocaleLowerCase("id");
-    const selectedRoomFilter = roomFilter.value;
-    const selectedConditionFilter = conditionFilter.value;
+    const selectedRoomFilter = roomFilterEl.value;
+    const selectedConditionFilter = conditionFilterEl.value;
     const filterKey = [query, selectedBuildingFilter, selectedRoomFilter, selectedConditionFilter].join("\0");
     if (filterKey !== lastFilterKey) {
       currentPage = 1;
       lastFilterKey = filterKey;
     }
-    const visibleItems = items.filter(function (item) {
-      const printerText = Array.isArray(item.printers) ? item.printers.map(function (printer) {
-        return [printer.model, printer.year, printer.condition].join(" ");
-      }).join(" ") : "";
-      const text = [
-        item.building, item.room, item.pcModel, item.pcYear, item.pcSpecification,
-        item.monitorModel, item.monitorYear, printerText,
-        (Array.isArray(item.scanners) ? item.scanners : []).map(function (scanner) {
-          return [scanner.model, scanner.year, scanner.condition].join(" ");
-        }).join(" "), item.scannerModel, item.scannerYear, item.condition, item.notes
-      ].join(" ").toLocaleLowerCase("id");
-      const matchesSearch = !query || text.includes(query);
-      const matchesBuilding = !selectedBuildingFilter || String(item.building || "").trim() === selectedBuildingFilter;
-      const matchesRoom = !selectedRoomFilter || String(item.room || "").trim() === selectedRoomFilter;
-      const matchesCondition = !selectedConditionFilter || String(item.condition || "").trim() === selectedConditionFilter;
-      return matchesSearch && matchesBuilding && matchesRoom && matchesCondition;
-    });
 
-    function deviceText(model, year, specification) {
-      if (!model && !specification) return "-";
-      const details = [model, year ? "Tahun " + year : "", specification].filter(Boolean);
-      return details.map(safeText).join("<br>");
-    }
-
-    function printerText(printers) {
-      if (!Array.isArray(printers) || printers.length === 0) return "Tidak";
-      return printers.map(function (printer, index) {
-        const details = [
-          printer.model,
-          printer.year ? "Tahun " + printer.year : "",
-          printer.condition ? "Kondisi " + printer.condition : ""
-        ].filter(Boolean).join(" · ");
-        return "<div><strong>Printer " + (index + 1) + ":</strong> " + safeText(details || "Belum diisi") + "</div>";
-      }).join("");
-    }
-
-    function scannerText(scanners) {
-      if (!Array.isArray(scanners) || scanners.length === 0) return "Tidak";
-      return scanners.map(function (scanner, index) {
-        const details = [
-          scanner.model,
-          scanner.year ? "Tahun " + scanner.year : "",
-          scanner.condition ? "Kondisi " + scanner.condition : ""
-        ].filter(Boolean).join(" · ");
-        return "<div><strong>Scanner " + (index + 1) + ":</strong> " + safeText(details || "Belum diisi") + "</div>";
-      }).join("");
+    const visibleItems = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const m = item._idx;
+      if (selectedBuildingFilter && m.building !== selectedBuildingFilter) continue;
+      if (selectedRoomFilter && m.room !== selectedRoomFilter) continue;
+      if (selectedConditionFilter && m.condition !== selectedConditionFilter) continue;
+      if (query && m.searchText.indexOf(query) === -1) continue;
+      visibleItems.push(item);
     }
 
     const totalPages = Math.max(1, Math.ceil(visibleItems.length / PAGE_SIZE));
@@ -1377,20 +1549,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     rows.innerHTML = pageItems.map(function (item, index) {
       const rowNumber = startIndex + index + 1;
-      const location = [item.building, item.room].filter(Boolean).join(" · ");
+      const m = item._idx;
       return "<tr>" +
         "<td>" + rowNumber.toLocaleString("id-ID") + "</td>" +
-        '<td><div class="item-name">' + safeText(location || "-") + "</div></td>" +
-        "<td>" + deviceText("", item.pcYear, formatPcSpecification(item.pcModel, item.pcSpecification)) + "</td>" +
-        "<td>" + deviceText(item.monitorModel, item.monitorYear) + "</td>" +
-        "<td>" + printerText(item.printers) + "</td>" +
-        "<td>" + scannerText(Array.isArray(item.scanners) ? item.scanners : (item.scannerModel ? [{ model: item.scannerModel, year: item.scannerYear }] : [])) + "</td>" +
-        '<td><span class="condition" data-condition="' + safeText(item.condition) + '">' + safeText(item.condition) + "</span></td>" +
-        '<td class="item-code">' + safeText(item.notes || "-") + "</td>" +
+        '<td><div class="item-name">' + m.locationSafe + "</div></td>" +
+        "<td>" + m.pcHtml + "</td>" +
+        "<td>" + m.monitorHtml + "</td>" +
+        "<td>" + m.printerHtml + "</td>" +
+        "<td>" + m.scannerHtml + "</td>" +
+        '<td><span class="condition" data-condition="' + m.conditionSafe + '">' + m.conditionSafe + "</span></td>" +
+        '<td class="item-code">' + m.notesSafe + "</td>" +
         '<td><div class="row-actions">' +
-          '<button class="icon-button qr" type="button" data-action="qr" data-id="' + safeText(item.id) + '" aria-label="Generate QR Code data nomor ' + rowNumber + '" title="Generate QR Code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10-2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h4v2h-4v-2zm-4 4h2v2h-2v-2zm2-2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2z"/></svg></button>' +
-          '<button class="icon-button" type="button" data-action="edit" data-id="' + safeText(item.id) + '" aria-label="Edit data nomor ' + rowNumber + '" title="Edit">✎</button>' +
-          '<button class="icon-button delete" type="button" data-action="delete" data-id="' + safeText(item.id) + '" aria-label="Hapus data nomor ' + rowNumber + '" title="Hapus">×</button>' +
+          '<button class="icon-button qr" type="button" data-action="qr" data-id="' + m.idSafe + '" aria-label="Generate QR Code data nomor ' + rowNumber + '" title="Generate QR Code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10-2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h4v2h-4v-2zm-4 4h2v2h-2v-2zm2-2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2z"/></svg></button>' +
+          '<button class="icon-button" type="button" data-action="edit" data-id="' + m.idSafe + '" aria-label="Edit data nomor ' + rowNumber + '" title="Edit">✎</button>' +
+          '<button class="icon-button delete" type="button" data-action="delete" data-id="' + m.idSafe + '" aria-label="Hapus data nomor ' + rowNumber + '" title="Hapus">×</button>' +
         "</div></td></tr>";
     }).join("");
 
@@ -1422,64 +1594,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ? "Tambahkan data pertama melalui formulir."
       : "Coba ubah kata pencarian atau filter gedung, ruangan, dan kondisi.";
 
-    let totalTracked = 0;
-    let goodCount = 0;
-    let lightDamageCount = 0;
-    let heavyDamageCount = 0;
-    const pcCountByBuilding = new Map();
-    const roomGroups = new Map();
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      const bld = String(item.building || "").trim();
-      const bldLabel = bld || "Belum diisi";
-      const roomLabel = String(item.room || "").trim() || "Belum diisi";
-      const roomKey = JSON.stringify([bldLabel, roomLabel]);
-      if (!roomGroups.has(roomKey)) {
-        roomGroups.set(roomKey, { building: bldLabel, room: roomLabel, pcs: 0, monitors: 0, printers: 0, scanners: 0 });
-      }
-      const roomEntry = roomGroups.get(roomKey);
-      const trackedPc = hasTrackedPc(item);
-      if (trackedPc) {
-        roomEntry.pcs += 1;
-        totalTracked++;
-        pcCountByBuilding.set(bld, (pcCountByBuilding.get(bld) || 0) + 1);
-        const cond = String(item.condition || "").trim().toLocaleLowerCase("id");
-        if (cond === "baik") goodCount++;
-        else if (cond === "perlu perbaikan") lightDamageCount++;
-        else if (cond === "rusak") heavyDamageCount++;
-      }
-      if (item.monitorModel || item.monitorYear) roomEntry.monitors += 1;
-      roomEntry.printers += countPeripheralUnits(item, "printers", "printerModel");
-      roomEntry.scanners += countPeripheralUnits(item, "scanners", "scannerModel");
-    }
-    totalUnitsEl.textContent = totalTracked.toLocaleString("id-ID");
-    goodUnitsEl.textContent = goodCount.toLocaleString("id-ID");
-    lightDamageUnitsEl.textContent = lightDamageCount.toLocaleString("id-ID");
-    heavyDamageUnitsEl.textContent = heavyDamageCount.toLocaleString("id-ID");
-    buildingSummaryEl.innerHTML = buildings.map(function (building) {
-      const pcCount = pcCountByBuilding.get(building) || 0;
-      const isSelected = selectedBuildingFilter === building;
-      return '<button class="building-summary-item' + (isSelected ? ' is-selected' : '') + '" type="button" data-building="' + safeText(building) + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '" aria-label="Filter data untuk gedung ' + safeText(building) + '">' +
-        '<span class="building-summary-name">' + safeText(building) + '</span>' +
-        '<span class="building-summary-pc">' + pcCount.toLocaleString("id-ID") + ' PC</span>' +
-        "</button>";
-    }).join("");
-    const recapRows = Array.from(roomGroups.values()).sort(function (left, right) {
-      return left.building.localeCompare(right.building, "id") || left.room.localeCompare(right.room, "id");
-    });
-    roomRecapRowsEl.innerHTML = recapRows.length
-      ? recapRows.map(function (row, index) {
-        return "<tr>" +
-          "<td>" + (index + 1).toLocaleString("id-ID") + "</td>" +
-          "<td>" + safeText(row.building) + "</td>" +
-          "<td>" + safeText(row.room) + "</td>" +
-          "<td>" + row.pcs.toLocaleString("id-ID") + "</td>" +
-          "<td>" + row.monitors.toLocaleString("id-ID") + "</td>" +
-          "<td>" + row.printers.toLocaleString("id-ID") + "</td>" +
-          "<td>" + row.scanners.toLocaleString("id-ID") + "</td>" +
-          "</tr>";
-      }).join("")
-      : '<tr><td class="room-recap-empty" colspan="7">Belum ada data untuk direkap. Tambahkan data inventaris pada formulir di bawah.</td></tr>';
     resultCountEl.textContent = totalPages > 1
       ? "Menampilkan " + (startIndex + 1).toLocaleString("id-ID") + "–" + (startIndex + pageItems.length).toLocaleString("id-ID") + " dari " + visibleItems.length.toLocaleString("id-ID") + " data" + (visibleItems.length !== items.length ? " (" + items.length.toLocaleString("id-ID") + " total)" : "")
       : visibleItems.length.toLocaleString("id-ID") + " dari " + items.length.toLocaleString("id-ID") + " data";
@@ -1540,15 +1654,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   document.getElementById("openFormButton").addEventListener("click", handleOpenNewItemForm);
   document.getElementById("closeFormButton").addEventListener("click", closeFormModal);
-  formModal.addEventListener("click", function (event) {
-    if (event.target === formModal) closeFormModal();
-  });
   document.addEventListener("keydown", function (event) {
     if (formModal.hidden) return;
-    if (event.key === "Escape") {
-      closeFormModal();
-      return;
-    }
     if (event.key === "Tab") {
       const focusable = Array.from(formModal.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])"))
         .filter(function (element) { return !element.closest("[hidden]"); });
@@ -1875,6 +1982,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
+    if (pcStorageInputEl && pcStorageInputEl.value.trim()) {
+      pcStorageInputEl.value = normalizeStorageCapacityText(pcStorageInputEl.value);
+    }
     if (!validateInventoryForm()) return;
     const data = new FormData(form);
     const editId = document.getElementById("editId").value;
@@ -1934,7 +2044,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(item)
       });
-      applyServerItems(result.items);
+      applyServerItems(result.items, result._etag);
       closeFormModal();
       render();
       showNotice(editId ? "Perubahan data berhasil disimpan." : "Data inventaris berhasil ditambahkan.");
@@ -1972,24 +2082,128 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.querySelector(".list-card").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+  const pcStorageInputEl = document.getElementById("pcStorage");
+  const EXACT_COMMERCIAL_GB = [32, 40, 60, 64, 80, 100, 120, 128, 160, 180, 240, 250, 256, 320, 400, 480, 500, 512, 640, 750, 800, 960];
+  const AUTO_SNAP_GB_TIERS = [120, 128, 160, 180, 240, 250, 256, 320, 400, 480, 500, 512, 640, 750, 800, 960];
+
+  function convertStorageSizeToken(numStr, unitStr) {
+    const unit = String(unitStr || "").toUpperCase();
+    const rawNum = String(numStr || "").trim();
+    if (!rawNum) return null;
+
+    if (unit === "TB") {
+      const tbVal = Number(rawNum.replace(",", "."));
+      if (!Number.isFinite(tbVal) || tbVal <= 0) return null;
+      if (Math.abs(tbVal - 1.5) < 0.08) return "1.5 TB";
+      const tbRound = Math.round(tbVal);
+      if (tbRound >= 1 && Math.abs(tbVal - tbRound) < 0.08) return tbRound + " TB";
+      return tbVal + " TB";
+    }
+
+    if (unit !== "GB") return null;
+    const gbVal = /^\d{1,2}\.\d{3}$/.test(rawNum)
+      ? Number(rawNum.replace(/\./g, ""))
+      : Number(rawNum.replace(",", "."));
+    if (!Number.isFinite(gbVal) || gbVal <= 0) return null;
+
+    const roundedInput = Math.round(gbVal);
+    if (Math.abs(gbVal - roundedInput) < 0.05 && EXACT_COMMERCIAL_GB.indexOf(roundedInput) !== -1) {
+      return roundedInput + " GB";
+    }
+    if (roundedInput === 1000 || roundedInput === 1024) return "1 TB";
+
+    if (gbVal >= 915) {
+      if ((gbVal >= 1370 && gbVal <= 1435) || (gbVal >= 1485 && gbVal <= 1540)) return "1.5 TB";
+      const candidates = [
+        (gbVal * 1.073741824) / 1000,
+        (gbVal * 1.073741824) / 1024,
+        gbVal / 1000,
+        gbVal / 1024
+      ];
+      let bestTb = 0;
+      let bestErr = 1;
+      candidates.forEach(function (cand) {
+        const nearest = Math.round(cand);
+        if (nearest >= 1) {
+          const err = Math.abs(cand - nearest) / nearest;
+          if (err < bestErr) {
+            bestErr = err;
+            bestTb = nearest;
+          }
+        }
+      });
+      if (bestTb >= 1 && bestErr <= 0.04) return bestTb + " TB";
+      return Math.max(1, Math.round((gbVal * 1.073741824) / 1000)) + " TB";
+    }
+
+    if (gbVal >= 108) {
+      const approxDecimalGb = gbVal * 1.073741824;
+      let bestTier = 0;
+      let bestRelDiff = 1;
+      AUTO_SNAP_GB_TIERS.forEach(function (tier) {
+        const relDiff = Math.abs(approxDecimalGb - tier) / tier;
+        if (relDiff < bestRelDiff) {
+          bestRelDiff = relDiff;
+          bestTier = tier;
+        }
+      });
+      if (bestTier >= 120 && bestRelDiff <= 0.04) return bestTier + " GB";
+    }
+
+    return Math.round(gbVal) + " GB";
+  }
+
+  function normalizeStorageCapacityText(rawText) {
+    const input = String(rawText || "").trim();
+    if (!input) return "";
+    return input.split(/\s*;\s*/).map(function (segment) {
+      const trimmed = segment.trim();
+      if (!trimmed) return "";
+      const brandAndSizeMatch = trimmed.match(/^([A-Za-z][A-Za-z0-9 ._/-]*?)\s+(\d{1,2}\.\d{3}|\d+(?:[.,]\d+)?)\s*(GB|TB)$/i);
+      if (brandAndSizeMatch && !/\b(?:GB|TB)\b/i.test(brandAndSizeMatch[1]) && brandAndSizeMatch[1].indexOf("(") === -1) {
+        const converted = convertStorageSizeToken(brandAndSizeMatch[2], brandAndSizeMatch[3]);
+        if (converted) return brandAndSizeMatch[1].trim() + " (" + converted + ")";
+      }
+      return trimmed.replace(/\b(\d{1,2}\.\d{3}|\d+(?:[.,]\d+)?)\s*(GB|TB)\b/gi, function (full, numPart, unitPart) {
+        const converted = convertStorageSizeToken(numPart, unitPart);
+        return converted || full;
+      });
+    }).filter(Boolean).join("; ");
+  }
+
+  if (pcStorageInputEl) {
+    pcStorageInputEl.addEventListener("change", function () {
+      const normalized = normalizeStorageCapacityText(pcStorageInputEl.value);
+      if (normalized && normalized !== pcStorageInputEl.value) {
+        pcStorageInputEl.value = normalized;
+      }
+    });
+  }
+
   function applyPcSpecs(specs, overwrite) {
+    const normalizedStorage = typeof specs.hardDisk === "string"
+      ? normalizeStorageCapacityText(specs.hardDisk)
+      : "";
     const fields = [
       ["pcName", specs.machineName],
       ["pcModel", specs.model],
       ["pcProcessor", specs.processor],
       ["pcRam", specs.ram],
-      ["pcStorage", specs.hardDisk],
+      ["pcStorage", normalizedStorage],
       ["monitorModel", specs.monitorModel]
     ];
     fields.forEach(function (field) {
       const input = document.getElementById(field[0]);
       const value = typeof field[1] === "string" ? field[1].trim() : "";
-      if (value && (overwrite || !input.value.trim())) input.value = value;
+      if (value && (overwrite || !input.value.trim())) {
+        input.value = value;
+        clearFieldValidation(input);
+      }
     });
     const detected = [
       specs.machineName ? "nama PC" : "",
       specs.model ? "merk/model PC" : "",
-      specs.processor || specs.ram || specs.hardDisk ? "spesifikasi PC" : "",
+      specs.processor || specs.ram || normalizedStorage ? "spesifikasi PC" : "",
       specs.monitorModel ? "monitor" : ""
     ].filter(Boolean);
     return detected;
@@ -2112,9 +2326,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // 1. Jika dibuka langsung di komputer server (atau PC klien dengan WinRM/WMI aktif), baca lewat /api/specs.
       if (notify || !serverSpecsUnavailable) {
         try {
+          const specsPath = notify ? "/api/specs" : "/api/specs?mode=fast";
           const endpoint = window.location.protocol === "file:"
-            ? "http://127.0.0.1:8765/api/specs"
-            : "/api/specs";
+            ? "http://127.0.0.1:8765" + specsPath
+            : specsPath;
           const serverResponse = await fetch(endpoint, { cache: "no-store" });
           if (serverResponse.ok) {
             const serverSpecs = await serverResponse.json();
@@ -2137,7 +2352,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         machineName: typeof specs.machineName === "string" ? specs.machineName : "",
         model: typeof specs.model === "string" ? specs.model : "",
         ram: typeof specs.ram === "string" ? specs.ram : "",
-        hardDisk: typeof specs.hardDisk === "string" ? specs.hardDisk : "",
+        hardDisk: typeof specs.hardDisk === "string" ? normalizeStorageCapacityText(specs.hardDisk) : "",
         processor: typeof specs.processor === "string" ? specs.processor : "",
         monitorModel: typeof specs.monitorModel === "string" ? specs.monitorModel : ""
       };
@@ -2212,7 +2427,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     errorMessage.hidden = true;
     try {
       const result = await apiRequest("/api/items/" + encodeURIComponent(item.id), { method: "DELETE" });
-      applyServerItems(result.items);
+      applyServerItems(result.items, result._etag);
       if (document.getElementById("editId").value === item.id) closeFormModal();
       render();
       deleteInProgress = false;
@@ -3128,6 +3343,75 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     showNotice("File CSV berhasil diunduh.");
   }
 
+  const importCsvButton = document.getElementById("importCsvButton");
+  const importCsvInput = document.getElementById("importCsvInput");
+  if (importCsvButton && importCsvInput) {
+    importCsvButton.addEventListener("click", function () {
+      importCsvInput.value = "";
+      importCsvInput.click();
+    });
+
+    importCsvInput.addEventListener("change", async function () {
+      const file = importCsvInput.files && importCsvInput.files[0];
+      if (!file) return;
+      if (!/\.csv$/i.test(file.name) && file.type && file.type.indexOf("csv") === -1 && file.type.indexOf("text") === -1) {
+        showNotice("Mohon pilih berkas dengan format .csv.");
+        importCsvInput.value = "";
+        return;
+      }
+      if (file.size === 0) {
+        showNotice("Berkas CSV yang dipilih kosong.");
+        importCsvInput.value = "";
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showNotice("Ukuran berkas CSV maksimal 5 MB.");
+        importCsvInput.value = "";
+        return;
+      }
+
+      const originalLabel = importCsvButton.textContent;
+      importCsvButton.disabled = true;
+      importCsvButton.textContent = "Mengimpor...";
+      try {
+        const csvText = typeof file.text === "function"
+          ? await file.text()
+          : await new Promise(function (resolve, reject) {
+              const reader = new FileReader();
+              reader.onload = function () { resolve(String(reader.result || "")); };
+              reader.onerror = function () { reject(new Error("Gagal membaca berkas CSV.")); };
+              reader.readAsText(file, "UTF-8");
+            });
+
+        const result = await apiRequest("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "text/csv; charset=utf-8" },
+          body: csvText
+        });
+        applyServerItems(result.items, result._etag);
+        render();
+        const added = Number(result.added) || 0;
+        const skipped = Number(result.skipped) || 0;
+        if (added > 0 && skipped > 0) {
+          showNotice("Import CSV berhasil: " + added + " data baru ditambahkan (" + skipped + " data lainnya sudah sama).");
+        } else if (added > 0) {
+          showNotice("Import CSV berhasil: " + added + " data baru ditambahkan.");
+        } else if (skipped > 0) {
+          showNotice("Tidak ada data baru ditambahkan, datanya sudah sama semua (" + skipped + " data).");
+        } else {
+          showNotice("Berkas CSV tidak berisi baris data baru untuk diimpor.");
+        }
+      } catch (error) {
+        console.error("Gagal mengimpor CSV:", error);
+        showNotice("Gagal mengimpor CSV. " + error.message);
+      } finally {
+        importCsvButton.disabled = false;
+        importCsvButton.textContent = originalLabel;
+        importCsvInput.value = "";
+      }
+    });
+  }
+
   document.getElementById("exportButton").addEventListener("click", function () {
     if (items.length === 0) {
       showNotice("Belum ada data untuk diekspor.");
@@ -3169,8 +3453,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function getClientScanCommandText() {
     const baseUrl = (window.location.origin && window.location.origin !== "null")
       ? window.location.origin
-      : "http://192.168.20.128:8765";
-    return 'powershell -w hidden -nop -ep bypass -c "irm ' + baseUrl + '/api/scan|iex"';
+      : "http://192.168.24.140:8765";
+    return 'powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString(\'' + baseUrl + '/api/scan\')|iex"';
   }
 
   async function copyTextToClipboard(text) {
@@ -3507,7 +3791,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     sessionStorage.removeItem(ACCESS_RELOAD_KEY);
   } catch (error) { reloadStamp = 0; }
   if (isReloadNavigation() && reloadStamp && Date.now() - reloadStamp < ACCESS_RELOAD_GRACE_MS) unlockApp();
-  else accessInput.focus();
+  else {
+    prefetchItemsInBackground();
+    accessInput.focus();
+  }
 }());
   </script>
 </body>

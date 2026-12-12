@@ -1,9 +1,38 @@
+﻿param(
+    [switch]$NoBrowser
+)
+
 $ErrorActionPreference = "Stop"
+
+$startupErrorLog = Join-Path $env:TEMP "inventaris-server-error.log"
+try {
+    if (Test-Path -LiteralPath $startupErrorLog -PathType Leaf) {
+        Remove-Item -LiteralPath $startupErrorLog -Force -ErrorAction SilentlyContinue
+    }
+} catch {}
+
+function Write-StartupErrorLog {
+    param([string]$Message)
+    try {
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($startupErrorLog, $Message, $utf8NoBom)
+    } catch {}
+}
+
+try {
+    Add-Type -AssemblyName System.Web.Extensions
+    Add-Type -AssemblyName Microsoft.VisualBasic
+} catch {
+    $msg = "Gagal memuat komponen .NET Framework yang diperlukan: $($_.Exception.Message)"
+    Write-StartupErrorLog -Message $msg
+    Write-Error $msg
+    exit 1
+}
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $databasePath = Join-Path (Join-Path $root "database") "datainventarisit2026.csv"
-$serverIp = ""
 $port = 8765
+
 $headers = @(
     "No", "Lokasi Gedung", "Ruangan", "Model PC", "Tahun Inventaris PC",
     "Spesifikasi PC", "Model Monitor", "Tahun Inventaris Monitor",
@@ -18,6 +47,59 @@ $headers = @(
     "Scanner 1 Kondisi", "Scanner 2 Kondisi", "Scanner 3 Kondisi", "Scanner 4 Kondisi", "Scanner 5 Kondisi"
 )
 
+function New-JsonSerializer {
+    $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $ser.MaxJsonLength = [int]::MaxValue
+    return $ser
+}
+
+function ConvertTo-FastJson {
+    param([object]$Value)
+    $ser = New-JsonSerializer
+    return $ser.Serialize($Value)
+}
+
+function ConvertFrom-FastJson {
+    param([string]$JsonText)
+    if ([string]::IsNullOrWhiteSpace($JsonText)) {
+        throw "Payload JSON kosong."
+    }
+    $ser = New-JsonSerializer
+    return $ser.DeserializeObject($JsonText)
+}
+
+function Get-ObjProp {
+    param([object]$Obj, [string]$Name)
+    if ($null -eq $Obj) { return $null }
+    if ($Obj -is [System.Collections.IDictionary]) {
+        if ($Obj.Contains($Name)) { return $Obj[$Name] }
+        foreach ($k in $Obj.Keys) {
+            if ([string]::Equals([string]$k, $Name, [System.StringComparison]::OrdinalIgnoreCase)) {
+                return $Obj[$k]
+            }
+        }
+        return $null
+    }
+    $prop = $Obj.PSObject.Properties[$Name]
+    if ($null -ne $prop) { return $prop.Value }
+    return $null
+}
+
+function Test-ObjHasProp {
+    param([object]$Obj, [string]$Name)
+    if ($null -eq $Obj) { return $false }
+    if ($Obj -is [System.Collections.IDictionary]) {
+        if ($Obj.Contains($Name)) { return $true }
+        foreach ($k in $Obj.Keys) {
+            if ([string]::Equals([string]$k, $Name, [System.StringComparison]::OrdinalIgnoreCase)) {
+                return $true
+            }
+        }
+        return $false
+    }
+    return ($null -ne $Obj.PSObject.Properties[$Name])
+}
+
 function ConvertTo-OptionalYear {
     param([object]$Value, [string]$Label, [int]$MinimumYear = 1900, [int]$MaximumYear = (Get-Date).Year, [switch]$RejectZero)
 
@@ -27,7 +109,7 @@ function ConvertTo-OptionalYear {
     if ($isInteger -and $year -eq 0 -and -not $RejectZero) { return 0 }
     if (-not $isInteger -or $year -lt $MinimumYear -or $year -gt $MaximumYear) {
         if ($MinimumYear -ge 2005) {
-            throw "$Label tidak valid. Mohon masukkan tahun yang valid (4 digit angka antara $MinimumYear–$MaximumYear)."
+            throw "$Label tidak valid. Mohon masukkan tahun yang valid (4 digit angka antara $MinimumYear-$MaximumYear)."
         }
         throw "$Label harus berupa tahun yang valid."
     }
@@ -40,21 +122,6 @@ function Format-OptionalYear {
     $year = 0
     if ([int]::TryParse([string]$Value, [ref]$year) -and $year -ge 1900) { return [string]$year }
     return ""
-}
-
-function Get-CsvFieldValue {
-    param([object]$Row, [string]$ColumnName)
-
-    $prop = $Row.PSObject.Properties[$ColumnName]
-    if ($null -eq $prop -or $null -eq $prop.Value) { return "" }
-    return [string]$prop.Value
-}
-
-function Format-CsvField {
-    param([string]$Value)
-
-    $text = if ($null -eq $Value) { "" } else { [string]$Value }
-    return '"' + $text.Replace('"', '""') + '"'
 }
 
 function Resolve-CanonicalBuildingName {
@@ -89,11 +156,29 @@ function Resolve-CanonicalBuildingName {
     }
 }
 
-function Get-FirstCsvFieldValue {
-    param([object]$Row, [string[]]$ColumnNames)
+function Get-RowFieldByName {
+    param(
+        [string[]]$Fields,
+        $HeaderMap,
+        [string]$ColumnName
+    )
+    $idx = 0
+    if ($null -ne $HeaderMap -and $HeaderMap.TryGetValue($ColumnName, [ref]$idx)) {
+        if ($idx -ge 0 -and $idx -lt $Fields.Length -and $null -ne $Fields[$idx]) {
+            return [string]$Fields[$idx]
+        }
+    }
+    return ""
+}
 
+function Get-FirstRowFieldByNames {
+    param(
+        [string[]]$Fields,
+        $HeaderMap,
+        [string[]]$ColumnNames
+    )
     foreach ($name in $ColumnNames) {
-        $val = Get-CsvFieldValue -Row $Row -ColumnName $name
+        $val = Get-RowFieldByName -Fields $Fields -HeaderMap $HeaderMap -ColumnName $name
         if (-not [string]::IsNullOrWhiteSpace($val)) { return $val }
     }
     return ""
@@ -118,34 +203,38 @@ function Get-ExtractedPcName {
 function Get-RecordDeviceKey {
     param($Record)
 
-    $pcName = Get-ExtractedPcName -Specification ([string]$Record.pcSpecification)
+    $pcName = Get-ExtractedPcName -Specification ([string]$Record["pcSpecification"])
     if ([string]::IsNullOrWhiteSpace($pcName)) { return "" }
-    $b = Normalize-CompareText -Text ([string]$Record.building)
-    $r = Normalize-CompareText -Text ([string]$Record.room)
+    $b = Normalize-CompareText -Text ([string]$Record["building"])
+    $r = Normalize-CompareText -Text ([string]$Record["room"])
     return "$b|$r|$pcName"
 }
 
 function Get-RecordContentKey {
     param($Record)
 
-    $prnText = (@($Record.printers) | ForEach-Object {
-        "$(Normalize-CompareText ([string]$_.model))~$($_.year)~$(Normalize-CompareText ([string]$_.condition))"
-    }) -join "^"
-    $scnText = (@($Record.scanners) | ForEach-Object {
-        "$(Normalize-CompareText ([string]$_.model))~$($_.year)~$(Normalize-CompareText ([string]$_.condition))"
-    }) -join "^"
+    $prnList = New-Object System.Collections.Generic.List[string]
+    foreach ($p in @($Record["printers"])) {
+        if ($null -eq $p) { continue }
+        [void]$prnList.Add("$(Normalize-CompareText ([string]$p['model']))~$($p['year'])~$(Normalize-CompareText ([string]$p['condition']))")
+    }
+    $scnList = New-Object System.Collections.Generic.List[string]
+    foreach ($s in @($Record["scanners"])) {
+        if ($null -eq $s) { continue }
+        [void]$scnList.Add("$(Normalize-CompareText ([string]$s['model']))~$($s['year'])~$(Normalize-CompareText ([string]$s['condition']))")
+    }
     return @(
-        (Normalize-CompareText ([string]$Record.building)),
-        (Normalize-CompareText ([string]$Record.room)),
-        (Normalize-CompareText ([string]$Record.pcModel)),
-        [string]([int]$Record.pcYear),
-        (Normalize-CompareText ([string]$Record.pcSpecification)),
-        (Normalize-CompareText ([string]$Record.monitorModel)),
-        [string]([int]$Record.monitorYear),
-        $prnText,
-        $scnText,
-        (Normalize-CompareText ([string]$Record.condition)),
-        (Normalize-CompareText ([string]$Record.notes))
+        (Normalize-CompareText ([string]$Record["building"])),
+        (Normalize-CompareText ([string]$Record["room"])),
+        (Normalize-CompareText ([string]$Record["pcModel"])),
+        [string]([int]$Record["pcYear"]),
+        (Normalize-CompareText ([string]$Record["pcSpecification"])),
+        (Normalize-CompareText ([string]$Record["monitorModel"])),
+        [string]([int]$Record["monitorYear"]),
+        ($prnList -join "^"),
+        ($scnList -join "^"),
+        (Normalize-CompareText ([string]$Record["condition"])),
+        (Normalize-CompareText ([string]$Record["notes"]))
     ) -join "|"
 }
 
@@ -160,12 +249,23 @@ function Read-CsvRecordsFromPath {
     }
 
     $firstLine = ""
-    foreach ($line in (Get-Content -LiteralPath $FilePath -Encoding UTF8 -TotalCount 10)) {
-        if (-not [string]::IsNullOrWhiteSpace($line)) {
-            $firstLine = $line.TrimStart([char]0xFEFF).Trim()
-            break
+    $fsProbe = $null
+    $srProbe = $null
+    try {
+        $fsProbe = New-Object System.IO.FileStream($FilePath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        $srProbe = New-Object System.IO.StreamReader($fsProbe, [System.Text.Encoding]::UTF8, $true)
+        while (-not $srProbe.EndOfStream) {
+            $line = $srProbe.ReadLine()
+            if (-not [string]::IsNullOrWhiteSpace($line)) {
+                $firstLine = $line.TrimStart([char]0xFEFF).Trim()
+                break
+            }
         }
+    } finally {
+        if ($null -ne $srProbe) { $srProbe.Dispose() }
+        elseif ($null -ne $fsProbe) { $fsProbe.Dispose() }
     }
+
     if ([string]::IsNullOrWhiteSpace($firstLine)) { return @() }
     $delimiter = if ($firstLine.Contains(";") -and -not $firstLine.Contains(",")) { ";" } else { "," }
 
@@ -176,114 +276,156 @@ function Read-CsvRecordsFromPath {
         }
     }
 
-    $rows = @(Import-Csv -LiteralPath $FilePath -Encoding UTF8 -Delimiter $delimiter)
-    if ($rows.Count -eq 0) { return @() }
-
     $results = New-Object System.Collections.Generic.List[object]
-    $rowNumber = 1
-    foreach ($row in $rows) {
-        $rawBuilding = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Lokasi Gedung")).Trim()
-        $room = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Ruangan")).Trim()
-        $building = Resolve-CanonicalBuildingName -Building $rawBuilding -Room $room
-        if ([string]::IsNullOrWhiteSpace($building) -and [string]::IsNullOrWhiteSpace($room)) { continue }
+    $fs = $null
+    $sr = $null
+    $parser = $null
+    try {
+        $fs = New-Object System.IO.FileStream($FilePath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8, $true)
+        $parser = New-Object Microsoft.VisualBasic.FileIO.TextFieldParser($sr)
+        $parser.TextFieldType = [Microsoft.VisualBasic.FileIO.FieldType]::Delimited
+        $parser.SetDelimiters($delimiter)
+        $parser.HasFieldsEnclosedInQuotes = $true
+        $parser.TrimWhiteSpace = $false
 
-        $printerCountText = Get-FirstCsvFieldValue -Row $row -ColumnNames @("Jumlah Printer")
-        $printerCount = 0
-        if (-not [string]::IsNullOrWhiteSpace($printerCountText) -and
-            (-not [int]::TryParse($printerCountText, [ref]$printerCount) -or $printerCount -lt 0 -or $printerCount -gt 5)) {
-            throw "Jumlah printer di CSV harus antara 0 sampai 5."
-        }
-        $printers = New-Object System.Collections.Generic.List[object]
-        for ($printerIndex = 0; $printerIndex -lt $printerCount; $printerIndex++) {
-            $slot = $printerIndex + 1
-            $printerYear = ConvertTo-OptionalYear -Value (Get-CsvFieldValue -Row $row -ColumnName "Printer $slot Tahun Inventaris") -Label "Tahun inventaris printer $slot"
-            $printerCondition = (Get-CsvFieldValue -Row $row -ColumnName "Printer $slot Kondisi").Trim()
-            if ([string]::IsNullOrWhiteSpace($printerCondition)) { $printerCondition = "Belum diisi" }
-            $printers.Add([pscustomobject]@{
-                model = Get-CsvFieldValue -Row $row -ColumnName "Printer $slot Model"
-                year = $printerYear
-                condition = $printerCondition
-            })
-        }
+        $headerMap = $null
+        while (-not $parser.EndOfData) {
+            $fields = $parser.ReadFields()
+            if ($null -eq $fields -or $fields.Length -eq 0) { continue }
+            $hasAnyText = $false
+            foreach ($f in $fields) {
+                if (-not [string]::IsNullOrWhiteSpace($f)) { $hasAnyText = $true; break }
+            }
+            if (-not $hasAnyText) { continue }
 
-        $scannerCountText = Get-FirstCsvFieldValue -Row $row -ColumnNames @("Jumlah Scanner")
-        $scannerCount = 0
-        if (-not [string]::IsNullOrWhiteSpace($scannerCountText) -and
-            (-not [int]::TryParse($scannerCountText, [ref]$scannerCount) -or $scannerCount -lt 0 -or $scannerCount -gt 5)) {
-            throw "Jumlah scanner di CSV harus antara 0 sampai 5."
-        }
-        $scanners = New-Object System.Collections.Generic.List[object]
-        for ($scannerIndex = 0; $scannerIndex -lt $scannerCount; $scannerIndex++) {
-            $slot = $scannerIndex + 1
-            $scannerYear = ConvertTo-OptionalYear -Value (Get-CsvFieldValue -Row $row -ColumnName "Scanner $slot Tahun Inventaris") -Label "Tahun inventaris scanner $slot"
-            $scannerCondition = (Get-CsvFieldValue -Row $row -ColumnName "Scanner $slot Kondisi").Trim()
-            if ([string]::IsNullOrWhiteSpace($scannerCondition)) { $scannerCondition = "Belum diisi" }
-            $scanners.Add([pscustomobject]@{
-                model = Get-CsvFieldValue -Row $row -ColumnName "Scanner $slot Model"
-                year = $scannerYear
-                condition = $scannerCondition
-            })
+            $headerMap = New-Object "System.Collections.Generic.Dictionary[string,int]" ([System.StringComparer]::OrdinalIgnoreCase)
+            for ($col = 0; $col -lt $fields.Length; $col++) {
+                $colName = ([string]$fields[$col]).TrimStart([char]0xFEFF).Trim()
+                if ($colName -and -not $headerMap.ContainsKey($colName)) {
+                    $headerMap[$colName] = $col
+                }
+            }
+            break
         }
 
-        $rawId = (Get-CsvFieldValue -Row $row -ColumnName "ID").Trim()
-        $hasExplicitId = -not [string]::IsNullOrWhiteSpace($rawId)
-        $id = if ($hasExplicitId) { $rawId } else { [guid]::NewGuid().ToString() }
+        if ($null -eq $headerMap -or $headerMap.Count -eq 0) { return @() }
 
-        $rawCondition = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Kondisi Perangkat", "Kondisi PC", "Kondisi")).Trim()
-        $condition = switch ($rawCondition.ToLowerInvariant()) {
-            "baik" { "Baik" }
-            "perlu perbaikan" { "Perlu Perbaikan" }
-            "rusak" { "Rusak" }
-            default { if ([string]::IsNullOrWhiteSpace($rawCondition)) { "Belum diisi" } else { $rawCondition } }
-        }
+        $rowNumber = 1
+        while (-not $parser.EndOfData) {
+            $fields = $parser.ReadFields()
+            if ($null -eq $fields -or $fields.Length -eq 0) { continue }
 
-        $pcSpecification = Get-CsvFieldValue -Row $row -ColumnName "Spesifikasi PC"
-        if ([string]::IsNullOrWhiteSpace($pcSpecification)) {
-            $specParts = New-Object System.Collections.Generic.List[string]
-            $colPcName = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Nama PC")).Trim()
-            $colCpu = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Processor", "Prosesor")).Trim()
-            $colRam = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("RAM")).Trim()
-            $colStorage = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Hardisk/SSD", "Hardisk / SSD", "Storage")).Trim()
-            if ($colPcName) { $specParts.Add("Nama PC: $colPcName") }
-            if ($colCpu) { $specParts.Add("Processor: $colCpu") }
-            if ($colRam) { $specParts.Add("RAM: $colRam") }
-            if ($colStorage) { $specParts.Add("Storage: $colStorage") }
-            $pcSpecification = $specParts -join "`n"
-        }
+            $rawBuilding = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Lokasi Gedung")).Trim()
+            $room = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Ruangan")).Trim()
+            $building = Resolve-CanonicalBuildingName -Building $rawBuilding -Room $room
+            if ([string]::IsNullOrWhiteSpace($building) -and [string]::IsNullOrWhiteSpace($room)) { continue }
 
-        $record = [pscustomobject]@{
-            id = $id
-            no = $rowNumber
-            building = $building
-            room = $room
-            pcModel = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Model PC", "Merk/Model PC", "Merk / Model PC")).Trim()
-            pcYear = ConvertTo-OptionalYear -Value (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Tahun Inventaris PC", "Tahun PC")) -Label "Tahun inventaris PC"
-            pcSpecification = $pcSpecification
-            monitorModel = (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Model Monitor", "Monitor")).Trim()
-            monitorYear = ConvertTo-OptionalYear -Value (Get-FirstCsvFieldValue -Row $row -ColumnNames @("Tahun Inventaris Monitor", "Tahun Monitor")) -Label "Tahun inventaris monitor"
-            printers = $printers.ToArray()
-            scanners = $scanners.ToArray()
-            scannerModel = if ($scanners.Count -gt 0) { $scanners[0].model } else { "" }
-            scannerYear = if ($scanners.Count -gt 0) { $scanners[0].year } else { 0 }
-            condition = $condition
-            notes = Get-CsvFieldValue -Row $row -ColumnName "Catatan"
-        }
+            $printerCountText = Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Jumlah Printer")
+            $printerCount = 0
+            if (-not [string]::IsNullOrWhiteSpace($printerCountText) -and
+                (-not [int]::TryParse($printerCountText, [ref]$printerCount) -or $printerCount -lt 0 -or $printerCount -gt 5)) {
+                throw "Jumlah printer di CSV harus antara 0 sampai 5."
+            }
+            $printers = New-Object System.Collections.Generic.List[object]
+            for ($printerIndex = 0; $printerIndex -lt $printerCount; $printerIndex++) {
+                $slot = $printerIndex + 1
+                $printerYear = ConvertTo-OptionalYear -Value (Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Printer $slot Tahun Inventaris") -Label "Tahun inventaris printer $slot"
+                $printerCondition = (Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Printer $slot Kondisi").Trim()
+                if ([string]::IsNullOrWhiteSpace($printerCondition)) { $printerCondition = "Belum diisi" }
+                [void]$printers.Add(@{
+                    model = Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Printer $slot Model"
+                    year = $printerYear
+                    condition = $printerCondition
+                })
+            }
 
-        if ($IncludeImportMeta) {
-            $results.Add([pscustomobject]@{ Record = $record; HasExplicitId = $hasExplicitId })
-        } else {
-            $results.Add($record)
+            $scannerCountText = Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Jumlah Scanner")
+            $scannerCount = 0
+            if (-not [string]::IsNullOrWhiteSpace($scannerCountText) -and
+                (-not [int]::TryParse($scannerCountText, [ref]$scannerCount) -or $scannerCount -lt 0 -or $scannerCount -gt 5)) {
+                throw "Jumlah scanner di CSV harus antara 0 sampai 5."
+            }
+            $scanners = New-Object System.Collections.Generic.List[object]
+            for ($scannerIndex = 0; $scannerIndex -lt $scannerCount; $scannerIndex++) {
+                $slot = $scannerIndex + 1
+                $scannerYear = ConvertTo-OptionalYear -Value (Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Scanner $slot Tahun Inventaris") -Label "Tahun inventaris scanner $slot"
+                $scannerCondition = (Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Scanner $slot Kondisi").Trim()
+                if ([string]::IsNullOrWhiteSpace($scannerCondition)) { $scannerCondition = "Belum diisi" }
+                [void]$scanners.Add(@{
+                    model = Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Scanner $slot Model"
+                    year = $scannerYear
+                    condition = $scannerCondition
+                })
+            }
+
+            $rawId = (Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "ID").Trim()
+            $hasExplicitId = -not [string]::IsNullOrWhiteSpace($rawId)
+            $id = if ($hasExplicitId) { $rawId } else { [guid]::NewGuid().ToString() }
+
+            $rawCondition = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Kondisi Perangkat", "Kondisi PC", "Kondisi")).Trim()
+            $condition = switch ($rawCondition.ToLowerInvariant()) {
+                "baik" { "Baik" }
+                "perlu perbaikan" { "Perlu Perbaikan" }
+                "rusak" { "Rusak" }
+                default { if ([string]::IsNullOrWhiteSpace($rawCondition)) { "Belum diisi" } else { $rawCondition } }
+            }
+
+            $pcSpecification = Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Spesifikasi PC"
+            if ([string]::IsNullOrWhiteSpace($pcSpecification)) {
+                $specParts = New-Object System.Collections.Generic.List[string]
+                $colPcName = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Nama PC")).Trim()
+                $colCpu = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Processor", "Prosesor")).Trim()
+                $colRam = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("RAM")).Trim()
+                $colStorage = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Hardisk/SSD", "Hardisk / SSD", "Storage")).Trim()
+                if ($colPcName) { [void]$specParts.Add("Nama PC: $colPcName") }
+                if ($colCpu) { [void]$specParts.Add("Processor: $colCpu") }
+                if ($colRam) { [void]$specParts.Add("RAM: $colRam") }
+                if ($colStorage) { [void]$specParts.Add("Storage: $colStorage") }
+                $pcSpecification = $specParts -join "`n"
+            }
+
+            $scannersArr = $scanners.ToArray()
+            $record = @{
+                id = $id
+                no = $rowNumber
+                building = $building
+                room = $room
+                pcModel = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Model PC", "Merk/Model PC", "Merk / Model PC")).Trim()
+                pcYear = ConvertTo-OptionalYear -Value (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Tahun Inventaris PC", "Tahun PC")) -Label "Tahun inventaris PC"
+                pcSpecification = $pcSpecification
+                monitorModel = (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Model Monitor", "Monitor")).Trim()
+                monitorYear = ConvertTo-OptionalYear -Value (Get-FirstRowFieldByNames -Fields $fields -HeaderMap $headerMap -ColumnNames @("Tahun Inventaris Monitor", "Tahun Monitor")) -Label "Tahun inventaris monitor"
+                printers = $printers.ToArray()
+                scanners = $scannersArr
+                scannerModel = if ($scannersArr.Length -gt 0) { $scannersArr[0]["model"] } else { "" }
+                scannerYear = if ($scannersArr.Length -gt 0) { $scannersArr[0]["year"] } else { 0 }
+                condition = $condition
+                notes = Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Catatan"
+            }
+
+            if ($IncludeImportMeta) {
+                [void]$results.Add(@{ Record = $record; HasExplicitId = $hasExplicitId })
+            } else {
+                [void]$results.Add($record)
+            }
+            $rowNumber++
         }
-        $rowNumber++
+    } finally {
+        if ($null -ne $parser) { $parser.Dispose() }
+        elseif ($null -ne $sr) { $sr.Dispose() }
+        elseif ($null -ne $fs) { $fs.Dispose() }
     }
+
     return $results.ToArray()
 }
 
 function Get-DatabaseRecords {
-    if (-not (Test-Path -LiteralPath $databasePath -PathType Leaf)) {
-        throw "File database CSV tidak ditemukan: $databasePath"
+    $dbPath = $SyncState.DatabasePath
+    if (-not (Test-Path -LiteralPath $dbPath -PathType Leaf)) {
+        throw "File database CSV tidak ditemukan: $dbPath"
     }
-    return @(Read-CsvRecordsFromPath -FilePath $databasePath)
+    return @(Read-CsvRecordsFromPath -FilePath $dbPath)
 }
 
 function Import-DatabaseCsvBytes {
@@ -303,166 +445,311 @@ function Import-DatabaseCsvBytes {
         [System.IO.File]::WriteAllText($tempCsv, $text, $utf8Bom)
         $importedEntries = @(Read-CsvRecordsFromPath -FilePath $tempCsv -IncludeImportMeta)
     } finally {
-        if (Test-Path -LiteralPath $tempCsv) { Remove-Item -LiteralPath $tempCsv -Force }
+        if (Test-Path -LiteralPath $tempCsv) { Remove-Item -LiteralPath $tempCsv -Force -ErrorAction SilentlyContinue }
     }
 
-    $existing = @(Get-CachedDatabaseRecords)
-    $existingIds = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
-    $existingDeviceKeys = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
-    $existingContentKeys = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+    [System.Threading.Monitor]::Enter($SyncState.DbLock)
+    try {
+        $existing = @(Get-CachedDatabaseRecordsUnlocked)
+        $existingIds = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+        $existingDeviceKeys = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+        $existingContentKeys = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
 
-    $combined = New-Object System.Collections.Generic.List[object]
-    foreach ($rec in $existing) {
-        [void]$combined.Add($rec)
-        if (-not [string]::IsNullOrWhiteSpace([string]$rec.id)) { [void]$existingIds.Add([string]$rec.id) }
-        $devKey = Get-RecordDeviceKey -Record $rec
-        if ($devKey) { [void]$existingDeviceKeys.Add($devKey) }
-        [void]$existingContentKeys.Add((Get-RecordContentKey -Record $rec))
-    }
-
-    $addedCount = 0
-    $skippedCount = 0
-    foreach ($entry in $importedEntries) {
-        $candidate = $entry.Record
-        $devKey = Get-RecordDeviceKey -Record $candidate
-        $contentKey = Get-RecordContentKey -Record $candidate
-        $isDuplicate = ($entry.HasExplicitId -and $existingIds.Contains([string]$candidate.id)) -or
-            ($devKey -and $existingDeviceKeys.Contains($devKey)) -or
-            $existingContentKeys.Contains($contentKey)
-
-        if ($isDuplicate) {
-            $skippedCount++
-            continue
+        $combined = New-Object System.Collections.Generic.List[object]
+        foreach ($rec in $existing) {
+            [void]$combined.Add($rec)
+            $recId = [string]$rec["id"]
+            if (-not [string]::IsNullOrWhiteSpace($recId)) { [void]$existingIds.Add($recId) }
+            $devKey = Get-RecordDeviceKey -Record $rec
+            if ($devKey) { [void]$existingDeviceKeys.Add($devKey) }
+            [void]$existingContentKeys.Add((Get-RecordContentKey -Record $rec))
         }
 
-        if ($existingIds.Contains([string]$candidate.id)) {
-            $candidate.id = [guid]::NewGuid().ToString()
-        }
-        [void]$existingIds.Add([string]$candidate.id)
-        if ($devKey) { [void]$existingDeviceKeys.Add($devKey) }
-        [void]$existingContentKeys.Add($contentKey)
-        [void]$combined.Add($candidate)
-        $addedCount++
-    }
+        $addedCount = 0
+        $skippedCount = 0
+        foreach ($entry in $importedEntries) {
+            $candidate = $entry["Record"]
+            $devKey = Get-RecordDeviceKey -Record $candidate
+            $contentKey = Get-RecordContentKey -Record $candidate
+            $candId = [string]$candidate["id"]
+            $isDuplicate = ($entry["HasExplicitId"] -and $existingIds.Contains($candId)) -or
+                ($devKey -and $existingDeviceKeys.Contains($devKey)) -or
+                $existingContentKeys.Contains($contentKey)
 
-    if ($addedCount -gt 0) {
-        $finalItems = @(Save-DatabaseRecordsAndRefreshCache -Records $combined.ToArray())
+            if ($isDuplicate) {
+                $skippedCount++
+                continue
+            }
+
+            if ($existingIds.Contains($candId)) {
+                $candId = [guid]::NewGuid().ToString()
+                $candidate["id"] = $candId
+            }
+            [void]$existingIds.Add($candId)
+            if ($devKey) { [void]$existingDeviceKeys.Add($devKey) }
+            [void]$existingContentKeys.Add($contentKey)
+            [void]$combined.Add($candidate)
+            $addedCount++
+        }
+
+        if ($addedCount -gt 0) {
+            $entryOut = Save-DatabaseRecordsAndRefreshCacheUnlocked -Records $combined.ToArray()
+            $finalItems = $entryOut.Items
+            $etag = $entryOut.ETag
+        } else {
+            $entryOut = Get-ItemsCacheEntryUnlocked
+            $finalItems = $entryOut.Items
+            $etag = $entryOut.ETag
+        }
+
+        return @{
+            Result = @{
+                items = $finalItems
+                added = $addedCount
+                skipped = $skippedCount
+                total = $finalItems.Length
+            }
+            ETag = $etag
+        }
+    } finally {
+        [System.Threading.Monitor]::Exit($SyncState.DbLock)
+    }
+}
+
+function Append-CsvCell {
+    param([System.Text.StringBuilder]$Sb, [string]$Value, [bool]$TrailingComma = $true)
+    $text = if ($null -eq $Value) { "" } else { [string]$Value }
+    [void]$Sb.Append('"')
+    if ($text.IndexOf('"') -ge 0) {
+        [void]$Sb.Append($text.Replace('"', '""'))
     } else {
-        $finalItems = $existing
+        [void]$Sb.Append($text)
     }
-
-    return @{
-        items = $finalItems
-        added = $addedCount
-        skipped = $skippedCount
-        total = $finalItems.Count
-    }
+    [void]$Sb.Append('"')
+    if ($TrailingComma) { [void]$Sb.Append(',') }
 }
 
 function Convert-RecordsToCsvBytes {
     param([object[]]$Records)
 
-    $lines = New-Object System.Collections.Generic.List[string]
-    [void]$lines.Add((($headers | ForEach-Object { Format-CsvField $_ }) -join ","))
+    $sb = New-Object System.Text.StringBuilder(4096)
+    [void]$sb.Append([char]0xFEFF)
+    for ($hIdx = 0; $hIdx -lt $SyncState.Headers.Length; $hIdx++) {
+        Append-CsvCell -Sb $sb -Value $SyncState.Headers[$hIdx] -TrailingComma ($hIdx -lt ($SyncState.Headers.Length - 1))
+    }
+    [void]$sb.Append("`r`n")
 
     $rowNumber = 1
     foreach ($record in @($Records)) {
-        $printers = @($record.printers)
-        $scanners = @($record.scanners)
-        if ($scanners.Count -eq 0 -and -not [string]::IsNullOrWhiteSpace([string]$record.scannerModel)) {
-            $scanners = @([pscustomobject]@{ model = $record.scannerModel; year = $record.scannerYear; condition = "Belum diisi" })
+        if ($null -eq $record) { continue }
+        $printers = @($record["printers"])
+        $scanners = @($record["scanners"])
+        if ($scanners.Count -eq 0 -and -not [string]::IsNullOrWhiteSpace([string]$record["scannerModel"])) {
+            $scanners = @(@{ model = $record["scannerModel"]; year = $record["scannerYear"]; condition = "Belum diisi" })
         }
         $printerCount = [math]::Min(5, $printers.Count)
         $scannerCount = [math]::Min(5, $scanners.Count)
 
-        $row = New-Object System.Collections.Generic.List[string]
-        [void]$row.Add([string]$rowNumber)
-        [void]$row.Add([string]$record.building)
-        [void]$row.Add([string]$record.room)
-        [void]$row.Add([string]$record.pcModel)
-        [void]$row.Add((Format-OptionalYear -Value $record.pcYear))
-        [void]$row.Add([string]$record.pcSpecification)
-        [void]$row.Add([string]$record.monitorModel)
-        [void]$row.Add((Format-OptionalYear -Value $record.monitorYear))
-        [void]$row.Add($(if ($printerCount -gt 0) { "Ya" } else { "Tidak" }))
-        [void]$row.Add([string]$printerCount)
+        Append-CsvCell -Sb $sb -Value ([string]$rowNumber)
+        Append-CsvCell -Sb $sb -Value ([string]$record["building"])
+        Append-CsvCell -Sb $sb -Value ([string]$record["room"])
+        Append-CsvCell -Sb $sb -Value ([string]$record["pcModel"])
+        Append-CsvCell -Sb $sb -Value (Format-OptionalYear -Value $record["pcYear"])
+        Append-CsvCell -Sb $sb -Value ([string]$record["pcSpecification"])
+        Append-CsvCell -Sb $sb -Value ([string]$record["monitorModel"])
+        Append-CsvCell -Sb $sb -Value (Format-OptionalYear -Value $record["monitorYear"])
+        Append-CsvCell -Sb $sb -Value ($(if ($printerCount -gt 0) { "Ya" } else { "Tidak" }))
+        Append-CsvCell -Sb $sb -Value ([string]$printerCount)
         for ($i = 0; $i -lt 5; $i++) {
             if ($i -lt $printerCount) {
-                [void]$row.Add([string]$printers[$i].model)
-                [void]$row.Add((Format-OptionalYear -Value $printers[$i].year))
+                Append-CsvCell -Sb $sb -Value ([string]$printers[$i]["model"])
+                Append-CsvCell -Sb $sb -Value (Format-OptionalYear -Value $printers[$i]["year"])
             } else {
-                [void]$row.Add("")
-                [void]$row.Add("")
+                Append-CsvCell -Sb $sb -Value ""
+                Append-CsvCell -Sb $sb -Value ""
             }
         }
-        [void]$row.Add($(if ($scannerCount -gt 0) { "Ya" } else { "Tidak" }))
-        [void]$row.Add([string]$scannerCount)
+        Append-CsvCell -Sb $sb -Value ($(if ($scannerCount -gt 0) { "Ya" } else { "Tidak" }))
+        Append-CsvCell -Sb $sb -Value ([string]$scannerCount)
         for ($i = 0; $i -lt 5; $i++) {
             if ($i -lt $scannerCount) {
-                [void]$row.Add([string]$scanners[$i].model)
-                [void]$row.Add((Format-OptionalYear -Value $scanners[$i].year))
+                Append-CsvCell -Sb $sb -Value ([string]$scanners[$i]["model"])
+                Append-CsvCell -Sb $sb -Value (Format-OptionalYear -Value $scanners[$i]["year"])
             } else {
-                [void]$row.Add("")
-                [void]$row.Add("")
+                Append-CsvCell -Sb $sb -Value ""
+                Append-CsvCell -Sb $sb -Value ""
             }
         }
-        [void]$row.Add([string]$record.condition)
-        [void]$row.Add([string]$record.notes)
-        [void]$row.Add([string]$record.id)
+        Append-CsvCell -Sb $sb -Value ([string]$record["condition"])
+        Append-CsvCell -Sb $sb -Value ([string]$record["notes"])
+        Append-CsvCell -Sb $sb -Value ([string]$record["id"])
         for ($i = 0; $i -lt 5; $i++) {
-            $cond = if ($i -lt $printerCount -and -not [string]::IsNullOrWhiteSpace([string]$printers[$i].condition)) { [string]$printers[$i].condition } else { "Belum diisi" }
-            [void]$row.Add($cond)
+            $cond = if ($i -lt $printerCount -and -not [string]::IsNullOrWhiteSpace([string]$printers[$i]["condition"])) { [string]$printers[$i]["condition"] } else { "Belum diisi" }
+            Append-CsvCell -Sb $sb -Value $cond
         }
         for ($i = 0; $i -lt 5; $i++) {
-            $cond = if ($i -lt $scannerCount -and -not [string]::IsNullOrWhiteSpace([string]$scanners[$i].condition)) { [string]$scanners[$i].condition } else { "Belum diisi" }
-            [void]$row.Add($cond)
+            $cond = if ($i -lt $scannerCount -and -not [string]::IsNullOrWhiteSpace([string]$scanners[$i]["condition"])) { [string]$scanners[$i]["condition"] } else { "Belum diisi" }
+            Append-CsvCell -Sb $sb -Value $cond -TrailingComma ($i -lt 4)
         }
-        [void]$lines.Add((($row | ForEach-Object { Format-CsvField $_ }) -join ","))
+        [void]$sb.Append("`r`n")
         $rowNumber++
     }
 
-    $csvText = ([string][char]0xFEFF) + ($lines -join "`r`n")
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    return $utf8NoBom.GetBytes($csvText)
+    return $utf8NoBom.GetBytes($sb.ToString())
 }
 
 function Write-DatabaseRecords {
     param([object[]]$Records)
 
+    $dbPath = $SyncState.DatabasePath
     $bytes = Convert-RecordsToCsvBytes -Records $Records
-    $databaseFolder = Split-Path -Parent $databasePath
+    $databaseFolder = Split-Path -Parent $dbPath
     $temporaryPath = Join-Path $databaseFolder (".inventaris-" + [guid]::NewGuid().ToString("N") + ".tmp")
     $backupPath = $temporaryPath + ".bak"
     try {
         [System.IO.File]::WriteAllBytes($temporaryPath, $bytes)
-        if (Test-Path -LiteralPath $databasePath -PathType Leaf) {
-            [System.IO.File]::Replace($temporaryPath, $databasePath, $backupPath)
-        } else {
-            [System.IO.File]::Move($temporaryPath, $databasePath)
+        $written = $false
+        $lastEx = $null
+        for ($attempt = 0; $attempt -lt 3; $attempt++) {
+            try {
+                if (Test-Path -LiteralPath $dbPath -PathType Leaf) {
+                    [System.IO.File]::Replace($temporaryPath, $dbPath, $backupPath)
+                } else {
+                    [System.IO.File]::Move($temporaryPath, $dbPath)
+                }
+                $written = $true
+                break
+            } catch [System.IO.IOException] {
+                $lastEx = $_.Exception
+                Start-Sleep -Milliseconds 80
+            }
+        }
+        if (-not $written) {
+            throw "File database CSV sedang dibuka atau dikunci aplikasi lain (mis. Excel). Tutup file tersebut lalu coba lagi. ($($lastEx.Message))"
         }
     } finally {
-        if (Test-Path -LiteralPath $backupPath) { Remove-Item -LiteralPath $backupPath -Force }
-        if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force }
+        if (Test-Path -LiteralPath $backupPath) { Remove-Item -LiteralPath $backupPath -Force -ErrorAction SilentlyContinue }
+        if (Test-Path -LiteralPath $temporaryPath) { Remove-Item -LiteralPath $temporaryPath -Force -ErrorAction SilentlyContinue }
     }
 }
 
+function Get-ServerIPv4Address {
+    $candidates = New-Object System.Collections.Generic.List[object]
+    try {
+        foreach ($networkInterface in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+            if ($networkInterface.OperationalStatus -ne [System.Net.NetworkInformation.OperationalStatus]::Up -or
+                $networkInterface.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback -or
+                $networkInterface.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Tunnel) {
+                continue
+            }
+
+            $properties = $networkInterface.GetIPProperties()
+            $hasGateway = @($properties.GatewayAddresses |
+                Where-Object { $_.Address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and -not $_.Address.ToString().Equals("0.0.0.0") }).Count -gt 0
+            $ifaceName = "$($networkInterface.Name) $($networkInterface.Description)"
+            $isVirtual = $ifaceName -match 'vEthernet|WSL|Hyper-V|VirtualBox|VMware|Loopback|TAP-|TUN|Tailscale|ZeroTier|WireGuard|OpenVPN'
+            $isLanWifi = $networkInterface.NetworkInterfaceType -in @(
+                [System.Net.NetworkInformation.NetworkInterfaceType]::Ethernet,
+                [System.Net.NetworkInformation.NetworkInterfaceType]::GigabitEthernet,
+                [System.Net.NetworkInformation.NetworkInterfaceType]::FastEthernetT,
+                [System.Net.NetworkInformation.NetworkInterfaceType]::Wireless80211
+            )
+
+            foreach ($unicastAddress in $properties.UnicastAddresses) {
+                $address = $unicastAddress.Address
+                if ($address.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork -or
+                    [System.Net.IPAddress]::IsLoopback($address) -or $address.ToString().StartsWith("169.254.")) {
+                    continue
+                }
+                $priority = if ($isLanWifi -and -not $isVirtual -and $hasGateway) { 0 }
+                    elseif (-not $isVirtual -and $hasGateway) { 1 }
+                    elseif ($isLanWifi -and -not $isVirtual) { 2 }
+                    elseif ($hasGateway) { 3 }
+                    else { 4 }
+                [void]$candidates.Add([pscustomobject]@{
+                    Address = $address.ToString()
+                    Priority = $priority
+                })
+            }
+        }
+    } catch {}
+
+    if ($candidates.Count -gt 0) {
+        $selected = $candidates | Sort-Object Priority, Address | Select-Object -First 1
+        if ($null -ne $selected -and -not [string]::IsNullOrWhiteSpace($selected.Address)) {
+            return $selected.Address
+        }
+    }
+
+    $probe = New-Object System.Net.Sockets.UdpClient
+    try {
+        $probe.Connect([System.Net.IPAddress]::Parse("192.0.2.1"), 9)
+        $routeAddress = ([System.Net.IPEndPoint]$probe.Client.LocalEndPoint).Address
+        if (-not [System.Net.IPAddress]::IsLoopback($routeAddress) -and
+            -not $routeAddress.ToString().StartsWith("169.254.")) {
+            return $routeAddress.ToString()
+        }
+    } catch {
+    } finally {
+        $probe.Dispose()
+    }
+
+    return "127.0.0.1"
+}
+
+function Initialize-LocalIpSet {
+    param([string]$ServerIp)
+    $set = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
+    [void]$set.Add("127.0.0.1")
+    [void]$set.Add("::1")
+    if (-not [string]::IsNullOrWhiteSpace($ServerIp)) { [void]$set.Add($ServerIp) }
+    try {
+        foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+            foreach ($uni in $nic.GetIPProperties().UnicastAddresses) {
+                if ($null -ne $uni.Address) { [void]$set.Add($uni.Address.ToString()) }
+            }
+        }
+    } catch {}
+    return $set
+}
+
 function Initialize-InventoryConnection {
-    $databaseFolder = Split-Path -Parent $databasePath
+    $dbPath = $SyncState.DatabasePath
+    $databaseFolder = Split-Path -Parent $dbPath
     if (-not (Test-Path -LiteralPath $databaseFolder -PathType Container)) {
         [void](New-Item -ItemType Directory -Path $databaseFolder -Force)
     }
-    if (-not (Test-Path -LiteralPath $databasePath -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $dbPath -PathType Leaf)) {
         Write-DatabaseRecords -Records @()
     } else {
         try {
-            $firstLine = Get-Content -LiteralPath $databasePath -Encoding UTF8 -TotalCount 1
-            if (-not [string]::IsNullOrWhiteSpace($firstLine)) {
-                $delim = if ($firstLine.Contains(";") -and -not $firstLine.Contains(",")) { ";" } else { "," }
-                $rawRows = @(Import-Csv -LiteralPath $databasePath -Encoding UTF8 -Delimiter $delim)
+            $firstNonEmpty = ""
+            $fsInit = New-Object System.IO.FileStream($dbPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+            $srInit = New-Object System.IO.StreamReader($fsInit, [System.Text.Encoding]::UTF8, $true)
+            try {
+                while (-not $srInit.EndOfStream) {
+                    $line = $srInit.ReadLine()
+                    if (-not [string]::IsNullOrWhiteSpace($line)) {
+                        $firstNonEmpty = $line.TrimStart([char]0xFEFF).Trim()
+                        break
+                    }
+                }
+            } finally {
+                $srInit.Dispose()
+            }
+
+            if ([string]::IsNullOrWhiteSpace($firstNonEmpty)) {
+                Write-DatabaseRecords -Records @()
+            } else {
+                $delim = if ($firstNonEmpty.Contains(";") -and -not $firstNonEmpty.Contains(",")) { ";" } else { "," }
+                $rawRows = @(Import-Csv -LiteralPath $dbPath -Encoding UTF8 -Delimiter $delim)
                 $needsNormalize = $false
                 foreach ($r in $rawRows) {
-                    $b = (Get-CsvFieldValue -Row $r -ColumnName "Lokasi Gedung").Trim()
-                    $rm = (Get-CsvFieldValue -Row $r -ColumnName "Ruangan").Trim()
+                    $bProp = $r.PSObject.Properties["Lokasi Gedung"]
+                    $rmProp = $r.PSObject.Properties["Ruangan"]
+                    $b = if ($bProp -and $bProp.Value) { ([string]$bProp.Value).Trim() } else { "" }
+                    $rm = if ($rmProp -and $rmProp.Value) { ([string]$rmProp.Value).Trim() } else { "" }
                     if ($b -and ($b -cne (Resolve-CanonicalBuildingName -Building $b -Room $rm))) {
                         $needsNormalize = $true
                         break
@@ -478,75 +765,8 @@ function Initialize-InventoryConnection {
         }
     }
 
-    $script:serverIp = Get-ServerIPv4Address
-    Initialize-LocalIpSet
-}
-
-function Initialize-LocalIpSet {
-    $set = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
-    [void]$set.Add("127.0.0.1")
-    [void]$set.Add("::1")
-    if (-not [string]::IsNullOrWhiteSpace($script:serverIp)) { [void]$set.Add($script:serverIp) }
-    try {
-        foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
-            foreach ($uni in $nic.GetIPProperties().UnicastAddresses) {
-                if ($null -ne $uni.Address) { [void]$set.Add($uni.Address.ToString()) }
-            }
-        }
-    } catch {}
-    $script:localIpSet = $set
-}
-
-function Get-ServerIPv4Address {
-    $probe = New-Object System.Net.Sockets.UdpClient
-    try {
-        $probe.Connect([System.Net.IPAddress]::Parse("192.0.2.1"), 9)
-        $routeAddress = ([System.Net.IPEndPoint]$probe.Client.LocalEndPoint).Address
-        if (-not [System.Net.IPAddress]::IsLoopback($routeAddress) -and
-            -not $routeAddress.ToString().StartsWith("169.254.")) {
-            return $routeAddress.ToString()
-        }
-    } catch {
-        Write-Verbose "Tidak dapat menentukan IPv4 melalui rute default: $($_.Exception.Message)"
-    } finally {
-        $probe.Dispose()
-    }
-
-    $candidates = foreach ($networkInterface in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
-        if ($networkInterface.OperationalStatus -ne [System.Net.NetworkInformation.OperationalStatus]::Up -or
-            $networkInterface.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback) {
-            continue
-        }
-
-        $properties = $networkInterface.GetIPProperties()
-        $hasGateway = @($properties.GatewayAddresses |
-            Where-Object { $_.Address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork }).Count -gt 0
-        foreach ($unicastAddress in $properties.UnicastAddresses) {
-            $address = $unicastAddress.Address
-            if ($address.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork -or
-                [System.Net.IPAddress]::IsLoopback($address) -or $address.ToString().StartsWith("169.254.")) {
-                continue
-            }
-            $typePriority = if ($networkInterface.NetworkInterfaceType -in @(
-                [System.Net.NetworkInformation.NetworkInterfaceType]::Ethernet,
-                [System.Net.NetworkInformation.NetworkInterfaceType]::Wireless80211
-            )) { 0 } else { 1 }
-            [pscustomobject]@{
-                Address = $address
-                HasGateway = $hasGateway
-                TypePriority = $typePriority
-            }
-        }
-    }
-    $selectedAddress = $candidates |
-        Sort-Object @{ Expression = { $_.HasGateway }; Descending = $true },
-                    @{ Expression = { $_.TypePriority }; Ascending = $true },
-                    @{ Expression = { $_.Address.ToString() }; Ascending = $true } |
-        Select-Object -First 1
-    if ($null -eq $selectedAddress) {
-        throw "Alamat IPv4 server tidak ditemukan. Periksa koneksi jaringan komputer server."
-    }
-    return $selectedAddress.Address.ToString()
+    $SyncState.ServerIp = Get-ServerIPv4Address
+    $SyncState.LocalIpSet = Initialize-LocalIpSet -ServerIp $SyncState.ServerIp
 }
 
 function ConvertTo-PeripheralCondition {
@@ -564,105 +784,120 @@ function ConvertTo-InventoryRecord {
     param($Payload)
 
     if ($null -eq $Payload) { throw "Data inventaris tidak ditemukan." }
-    $room = ([string]$Payload.room).Trim()
-    $building = Resolve-CanonicalBuildingName -Building ([string]$Payload.building) -Room $room
-    $deviceCondition = ([string]$Payload.condition).Trim()
+    $room = ([string](Get-ObjProp $Payload "room")).Trim()
+    $building = Resolve-CanonicalBuildingName -Building ([string](Get-ObjProp $Payload "building")) -Room $room
+    $deviceCondition = ([string](Get-ObjProp $Payload "condition")).Trim()
     if ([string]::IsNullOrWhiteSpace($building) -or $building.Length -gt 100) { throw "Lokasi gedung wajib diisi (maksimal 100 karakter)." }
     if ([string]::IsNullOrWhiteSpace($room) -or $room.Length -gt 100) { throw "Ruangan wajib diisi (maksimal 100 karakter)." }
     if ($deviceCondition -notin @("Baik", "Perlu Perbaikan", "Rusak")) { throw "Kondisi perangkat tidak valid." }
 
     $printers = New-Object System.Collections.Generic.List[object]
-    foreach ($printer in @($Payload.printers)) {
-        if ($printers.Count -ge 5) { throw "Jumlah printer maksimal 5." }
-        $model = ([string]$printer.model).Trim()
-        if ($model.Length -gt 120) { throw "Model printer maksimal 120 karakter." }
-        $year = ConvertTo-OptionalYear -Value $printer.year -Label ("Tahun inventaris printer " + ($printers.Count + 1)) -MinimumYear 2005 -RejectZero
-        $peripheralCondition = ConvertTo-PeripheralCondition -Value $printer.condition -Label ("Kondisi printer " + ($printers.Count + 1))
-        $printers.Add([pscustomobject]@{ model = $model; year = $year; condition = $peripheralCondition })
+    $rawPrinters = Get-ObjProp $Payload "printers"
+    if ($null -ne $rawPrinters) {
+        foreach ($printer in @($rawPrinters)) {
+            if ($null -eq $printer) { continue }
+            if ($printers.Count -ge 5) { throw "Jumlah printer maksimal 5." }
+            $model = ([string](Get-ObjProp $printer "model")).Trim()
+            if ($model.Length -gt 120) { throw "Model printer maksimal 120 karakter." }
+            $year = ConvertTo-OptionalYear -Value (Get-ObjProp $printer "year") -Label ("Tahun inventaris printer " + ($printers.Count + 1)) -MinimumYear 2005 -RejectZero
+            $peripheralCondition = ConvertTo-PeripheralCondition -Value (Get-ObjProp $printer "condition") -Label ("Kondisi printer " + ($printers.Count + 1))
+            [void]$printers.Add(@{ model = $model; year = $year; condition = $peripheralCondition })
+        }
     }
 
     $scanners = New-Object System.Collections.Generic.List[object]
-    if ($Payload.PSObject.Properties["scanners"]) {
-        foreach ($scanner in @($Payload.scanners)) {
+    if (Test-ObjHasProp $Payload "scanners") {
+        $rawScanners = Get-ObjProp $Payload "scanners"
+        foreach ($scanner in @($rawScanners)) {
             if ($null -eq $scanner) { continue }
             if ($scanners.Count -ge 5) { throw "Jumlah scanner maksimal 5." }
-            $model = ([string]$scanner.model).Trim()
+            $model = ([string](Get-ObjProp $scanner "model")).Trim()
             if ($model.Length -gt 120) { throw "Model scanner maksimal 120 karakter." }
-            $year = ConvertTo-OptionalYear -Value $scanner.year -Label ("Tahun inventaris scanner " + ($scanners.Count + 1)) -MinimumYear 2005 -RejectZero
-            $peripheralCondition = ConvertTo-PeripheralCondition -Value $scanner.condition -Label ("Kondisi scanner " + ($scanners.Count + 1))
-            $scanners.Add([pscustomobject]@{ model = $model; year = $year; condition = $peripheralCondition })
+            $year = ConvertTo-OptionalYear -Value (Get-ObjProp $scanner "year") -Label ("Tahun inventaris scanner " + ($scanners.Count + 1)) -MinimumYear 2005 -RejectZero
+            $peripheralCondition = ConvertTo-PeripheralCondition -Value (Get-ObjProp $scanner "condition") -Label ("Kondisi scanner " + ($scanners.Count + 1))
+            [void]$scanners.Add(@{ model = $model; year = $year; condition = $peripheralCondition })
         }
-    } elseif (-not [string]::IsNullOrWhiteSpace([string]$Payload.scannerModel)) {
-        $model = ([string]$Payload.scannerModel).Trim()
+    } elseif (-not [string]::IsNullOrWhiteSpace([string](Get-ObjProp $Payload "scannerModel"))) {
+        $model = ([string](Get-ObjProp $Payload "scannerModel")).Trim()
         if ($model.Length -gt 120) { throw "Model scanner maksimal 120 karakter." }
-        $year = ConvertTo-OptionalYear -Value $Payload.scannerYear -Label "Tahun inventaris scanner" -MinimumYear 2005 -RejectZero
-        $peripheralCondition = ConvertTo-PeripheralCondition -Value $Payload.scannerCondition -Label "Kondisi scanner"
-        $scanners.Add([pscustomobject]@{ model = $model; year = $year; condition = $peripheralCondition })
+        $year = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "scannerYear") -Label "Tahun inventaris scanner" -MinimumYear 2005 -RejectZero
+        $peripheralCondition = ConvertTo-PeripheralCondition -Value (Get-ObjProp $Payload "scannerCondition") -Label "Kondisi scanner"
+        [void]$scanners.Add(@{ model = $model; year = $year; condition = $peripheralCondition })
     }
 
-    $record = [pscustomobject]@{
-        id = [string]$Payload.id
+    $scannersArr = $scanners.ToArray()
+    $recId = [string](Get-ObjProp $Payload "id")
+    if ([string]::IsNullOrWhiteSpace($recId)) { $recId = [guid]::NewGuid().ToString() }
+
+    $record = @{
+        id = $recId
         no = 0
         building = $building
         room = $room
-        pcModel = ([string]$Payload.pcModel).Trim()
-        pcYear = ConvertTo-OptionalYear -Value $Payload.pcYear -Label "Tahun inventaris PC" -MinimumYear 2005 -RejectZero
-        pcSpecification = ([string]$Payload.pcSpecification).Trim()
-        monitorModel = ([string]$Payload.monitorModel).Trim()
-        monitorYear = ConvertTo-OptionalYear -Value $Payload.monitorYear -Label "Tahun inventaris monitor" -MinimumYear 2005 -RejectZero
+        pcModel = ([string](Get-ObjProp $Payload "pcModel")).Trim()
+        pcYear = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "pcYear") -Label "Tahun inventaris PC" -MinimumYear 2005 -RejectZero
+        pcSpecification = ([string](Get-ObjProp $Payload "pcSpecification")).Trim()
+        monitorModel = ([string](Get-ObjProp $Payload "monitorModel")).Trim()
+        monitorYear = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "monitorYear") -Label "Tahun inventaris monitor" -MinimumYear 2005 -RejectZero
         printers = $printers.ToArray()
-        scanners = $scanners.ToArray()
-        scannerModel = if ($scanners.Count -gt 0) { $scanners[0].model } else { "" }
-        scannerYear = if ($scanners.Count -gt 0) { $scanners[0].year } else { 0 }
+        scanners = $scannersArr
+        scannerModel = if ($scannersArr.Length -gt 0) { $scannersArr[0]["model"] } else { "" }
+        scannerYear = if ($scannersArr.Length -gt 0) { $scannersArr[0]["year"] } else { 0 }
         condition = $deviceCondition
-        notes = ([string]$Payload.notes).Trim()
+        notes = ([string](Get-ObjProp $Payload "notes")).Trim()
     }
-    if ([string]::IsNullOrWhiteSpace($record.id)) { $record.id = [guid]::NewGuid().ToString() }
 
     foreach ($field in @(
         @{ name = "pcModel"; limit = 120 }, @{ name = "pcSpecification"; limit = 1000 },
         @{ name = "monitorModel"; limit = 120 }, @{ name = "notes"; limit = 500 }
     )) {
-        $value = $record.PSObject.Properties[$field.name].Value
+        $value = [string]$record[$field.name]
         if ($value.Length -gt $field.limit) { throw "$($field.name) melebihi batas $($field.limit) karakter." }
     }
     return $record
 }
 
-$script:indexCache = $null
-$script:itemsCache = $null
-$script:specsCache = $null
-$script:localIpSet = $null
-$script:scanScriptCache = @{}
-$script:remoteSpecsCache = @{}
-$script:pushedClientSpecs = @{}
-
-function Get-InventoryExportCsvBytes {
-    $records = @(Get-CachedDatabaseRecords)
-    return ,(Convert-RecordsToCsvBytes -Records $records)
-}
-
-function Test-TcpPortOpen {
-    param([string]$HostName, [int]$Port, [int]$TimeoutMs = 350)
-    $tcp = $null
+function Test-TcpPortsOpenParallel {
+    param([string]$HostName, [int[]]$Ports, [int]$TimeoutMs = 180)
+    $openPorts = New-Object System.Collections.Generic.List[int]
+    $probes = New-Object System.Collections.Generic.List[object]
     try {
-        $tcp = New-Object System.Net.Sockets.TcpClient
-        $async = $tcp.BeginConnect($HostName, $Port, $null, $null)
-        if (-not $async.AsyncWaitHandle.WaitOne($TimeoutMs, $false)) { return $false }
-        $tcp.EndConnect($async)
-        return $true
-    } catch {
-        return $false
+        foreach ($p in $Ports) {
+            $tcp = $null
+            try {
+                $tcp = New-Object System.Net.Sockets.TcpClient
+                $async = $tcp.BeginConnect($HostName, $p, $null, $null)
+                [void]$probes.Add(@{ Port = $p; Tcp = $tcp; Async = $async })
+            } catch {
+                if ($null -ne $tcp) { $tcp.Close() }
+            }
+        }
+        if ($probes.Count -gt 0) {
+            $handles = @($probes | ForEach-Object { $_["Async"].AsyncWaitHandle })
+            [void][System.Threading.WaitHandle]::WaitAll($handles, $TimeoutMs)
+            foreach ($pr in $probes) {
+                if ($pr["Async"].IsCompleted) {
+                    try {
+                        $pr["Tcp"].EndConnect($pr["Async"])
+                        [void]$openPorts.Add([int]$pr["Port"])
+                    } catch {}
+                }
+            }
+        }
     } finally {
-        if ($null -ne $tcp) { $tcp.Close() }
+        foreach ($pr in $probes) {
+            try { $pr["Tcp"].Close() } catch {}
+        }
     }
+    return $openPorts.ToArray()
 }
 
+# --- Client scan functions (must stay PowerShell 2.0 / .NET 2.0 compatible for Windows 7-11) ---
 function ConvertFrom-MonitorEdidBytes {
     param([byte[]]$Edid)
     if ($null -eq $Edid -or $Edid.Length -lt 128) { return $null }
-    $c1 = [char]((($Edid[8] -shr 2) -band 0x1F) + 64)
-    $c2 = [char](((($Edid[8] -band 0x03) -shl 3) -bor (($Edid[9] -shr 5) -band 0x07)) + 64)
+    $c1 = [char](([int]([math]::Floor($Edid[8] / 4)) -band 0x1F) + 64)
+    $c2 = [char](((($Edid[8] -band 0x03) * 8) -bor ([int]([math]::Floor($Edid[9] / 32)) -band 0x07)) + 64)
     $c3 = [char](($Edid[9] -band 0x1F) + 64)
     $mfg = if ("$c1$c2$c3" -match '^[A-Z]{3}$') { "$c1$c2$c3" } else { "" }
     $name = ""
@@ -677,8 +912,8 @@ function ConvertFrom-MonitorEdidBytes {
             }
             $name = ($chars -join "").Trim()
         } elseif (($Edid[$offset] -ne 0 -or $Edid[$offset + 1] -ne 0) -and $hMm -eq 0 -and $vMm -eq 0) {
-            $h = [int]$Edid[$offset + 12] + (([int]$Edid[$offset + 14] -band 0xF0) -shl 4)
-            $v = [int]$Edid[$offset + 13] + (([int]$Edid[$offset + 14] -band 0x0F) -shl 8)
+            $h = [int]$Edid[$offset + 12] + (([int]$Edid[$offset + 14] -band 0xF0) * 16)
+            $v = [int]$Edid[$offset + 13] + (([int]$Edid[$offset + 14] -band 0x0F) * 256)
             if ($h -gt 0 -and $v -gt 0 -and $h -lt 3000 -and $v -lt 3000) { $hMm = $h; $vMm = $v }
         }
     }
@@ -688,7 +923,7 @@ function ConvertFrom-MonitorEdidBytes {
     } elseif ($Edid[21] -gt 0 -and $Edid[22] -gt 0) {
         $inches = [math]::Round(([math]::Sqrt(([double]$Edid[21] * $Edid[21]) + ([double]$Edid[22] * $Edid[22])) / 2.54), 0)
     }
-    [pscustomobject]@{ Manufacturer = $mfg; Name = $name; Inches = $inches }
+    New-Object PSObject -Property @{ Manufacturer = $mfg; Name = $name; Inches = $inches }
 }
 
 function Format-MonitorLabel {
@@ -751,6 +986,7 @@ function Get-MemoryDdrLabel {
     }
     $ddr = ""
     foreach ($mod in @($Modules)) {
+        if ($null -eq $mod) { continue }
         $smbiosProp = $mod.PSObject.Properties["SMBIOSMemoryType"]
         $memTypeProp = $mod.PSObject.Properties["MemoryType"]
         $smbiosVal = if ($null -ne $smbiosProp -and $null -ne $smbiosProp.Value) { [int]$smbiosProp.Value } else { 0 }
@@ -760,9 +996,10 @@ function Get-MemoryDdrLabel {
     }
     if (-not $ddr) {
         foreach ($mod in @($Modules)) {
+            if ($null -eq $mod) { continue }
             $clkProp = $mod.PSObject.Properties["ConfiguredClockSpeed"]
             $spdProp = $mod.PSObject.Properties["Speed"]
-            $spd = if ($null -ne $clkProp -and [int]$clkProp.Value -gt 0) { [int]$clkProp.Value } elseif ($null -ne $spdProp -and [int]$spdProp.Value -gt 0) { [int]$spdProp.Value } else { 0 }
+            $spd = if ($null -ne $clkProp -and $null -ne $clkProp.Value -and [int]$clkProp.Value -gt 0) { [int]$clkProp.Value } elseif ($null -ne $spdProp -and $null -ne $spdProp.Value -and [int]$spdProp.Value -gt 0) { [int]$spdProp.Value } else { 0 }
             if ($spd -ge 200 -and $spd -le 400) { $ddr = "DDR"; break }
             if ($spd -ge 533 -and $spd -le 800) { $ddr = "DDR2"; break }
             if ($spd -ge 1066 -and $spd -le 1866) { $ddr = "DDR3"; break }
@@ -884,14 +1121,14 @@ function Get-HardwareSpecsValue {
     $memModules = @(Get-WmiOrCimInstances -ClassName "Win32_PhysicalMemory" -CimSession $CimSession)
     $memoryBytes = 0.0
     foreach ($mod in $memModules) {
-        if ($mod.Capacity) { $memoryBytes += [double]$mod.Capacity }
+        if ($mod -and $mod.Capacity) { $memoryBytes += [double]$mod.Capacity }
     }
     if ($memoryBytes -le 0) { $memoryBytes = [double]$computer.TotalPhysicalMemory }
     $ramGbText = if ($memoryBytes -gt 0) { "{0:N0} GB" -f [math]::Round($memoryBytes / 1GB) } else { "" }
     $ramDdr = if ($ramGbText) { Get-MemoryDdrLabel -Modules $memModules } else { "" }
     $ram = if ($ramGbText -and $ramDdr) { "$ramGbText $ramDdr" } else { $ramGbText }
 
-    $model = (@([string]$computer.Manufacturer, [string]$computer.Model) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join " "
+    $model = (@([string]$computer.Manufacturer, [string]$computer.Model) | Where-Object { ([string]$_).Trim().Length -gt 0 }) -join " "
     $processor = @(
         Get-WmiOrCimInstances -ClassName "Win32_Processor" -CimSession $CimSession |
             ForEach-Object { ([string]$_.Name).Trim() } |
@@ -908,7 +1145,7 @@ function Get-HardwareSpecsValue {
             Where-Object { $_ }
     ) -join "; "
 
-    $monitorLabelList = New-Object System.Collections.Generic.List[string]
+    $monitorLabelList = New-Object "System.Collections.Generic.List[string]"
     try {
         $basicParamsByInstance = @{}
         foreach ($param in @(Get-WmiOrCimInstances -Namespace "root\wmi" -ClassName "WmiMonitorBasicDisplayParams" -CimSession $CimSession)) {
@@ -932,7 +1169,7 @@ function Get-HardwareSpecsValue {
 
     if ($monitorLabelList.Count -eq 0) {
         try {
-            $hklmRemote = if (-not [string]::IsNullOrWhiteSpace($RemoteComputerName)) {
+            $hklmRemote = if (([string]$RemoteComputerName).Trim().Length -gt 0) {
                 [Microsoft.Win32.RegistryKey]::OpenRemoteBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $RemoteComputerName)
             } else { $null }
             try {
@@ -965,11 +1202,11 @@ function Get-HardwareSpecsValue {
     }
 
     $monitorModel = ($monitorLabelList | Select-Object -Unique) -join "; "
-    if ([string]::IsNullOrWhiteSpace($monitorModel)) {
+    if (([string]$monitorModel).Trim().Length -eq 0) {
         try {
             $monitorModel = @(
                 Get-WmiOrCimInstances -ClassName "Win32_DesktopMonitor" -CimSession $CimSession |
-                    Where-Object { -not [string]::IsNullOrWhiteSpace($_.Name) -and $_.Name -notmatch "Generic" } |
+                    Where-Object { ([string]$_.Name).Trim().Length -gt 0 -and $_.Name -notmatch "Generic" } |
                     ForEach-Object { $_.Name.Trim() } |
                     Select-Object -Unique
             ) -join "; "
@@ -979,7 +1216,7 @@ function Get-HardwareSpecsValue {
         $monitorModel = $monitorModel.Substring(0, 120).Trim()
     }
     return @{
-        machineName = $computer.Name
+        machineName = [string]$computer.Name
         model = $model.Trim()
         ram = $ram
         hardDisk = $disk
@@ -1046,23 +1283,24 @@ function Get-RemoteClientHardwareSpecs {
     )
 
     $nowTicks = [DateTime]::UtcNow.Ticks
-    if ($script:pushedClientSpecs.ContainsKey($ClientIp)) {
-        $pushed = $script:pushedClientSpecs[$ClientIp]
+    if ($SyncState.PushedClientSpecs.ContainsKey($ClientIp)) {
+        $pushed = $SyncState.PushedClientSpecs[$ClientIp]
         if (($nowTicks - $pushed.Ticks) -lt ([TimeSpan]::FromMinutes(15).Ticks)) {
             return $pushed.Value
         }
     }
-    if ($script:remoteSpecsCache.ContainsKey($ClientIp)) {
-        $cached = $script:remoteSpecsCache[$ClientIp]
+    if ($SyncState.RemoteSpecsCache.ContainsKey($ClientIp)) {
+        $cached = $SyncState.RemoteSpecsCache[$ClientIp]
         if (($nowTicks - $cached.Ticks) -lt ([TimeSpan]::FromMinutes(5).Ticks)) {
             return $cached.Value
         }
     }
     if ($FastOnly) { return $null }
 
+    $openPorts = Test-TcpPortsOpenParallel -HostName $ClientIp -Ports @(5985, 135) -TimeoutMs 180
     $protocols = New-Object System.Collections.Generic.List[string]
-    if (Test-TcpPortOpen -HostName $ClientIp -Port 5985 -TimeoutMs 180) { [void]$protocols.Add("Wsman") }
-    if (Test-TcpPortOpen -HostName $ClientIp -Port 135 -TimeoutMs 180) { [void]$protocols.Add("Dcom") }
+    if ($openPorts -contains 5985) { [void]$protocols.Add("Wsman") }
+    if ($openPorts -contains 135) { [void]$protocols.Add("Dcom") }
 
     $specsValue = $null
     foreach ($proto in $protocols) {
@@ -1071,7 +1309,7 @@ function Get-RemoteClientHardwareSpecs {
             $opt = New-CimSessionOption -Protocol $proto
             $session = New-CimSession -ComputerName $ClientIp -OperationTimeoutSec 1 -SkipTestConnection -SessionOption $opt -ErrorAction Stop
             $specsValue = Get-HardwareSpecsValue -CimSession $session -RemoteComputerName $ClientIp
-            if ($null -ne $specsValue -and -not [string]::IsNullOrWhiteSpace($specsValue.machineName)) { break }
+            if ($null -ne $specsValue -and -not [string]::IsNullOrWhiteSpace([string]$specsValue["machineName"])) { break }
         } catch {
             $specsValue = $null
         } finally {
@@ -1079,7 +1317,7 @@ function Get-RemoteClientHardwareSpecs {
         }
     }
 
-    $script:remoteSpecsCache[$ClientIp] = [pscustomobject]@{ Ticks = $nowTicks; Value = $specsValue }
+    $SyncState.RemoteSpecsCache[$ClientIp] = [pscustomobject]@{ Ticks = $nowTicks; Value = $specsValue }
     return $specsValue
 }
 
@@ -1114,7 +1352,8 @@ function Test-IfNoneMatch {
     $headerValue = [string]$Request.Headers["if-none-match"]
     if ([string]::IsNullOrWhiteSpace($headerValue)) { return $false }
     foreach ($candidate in ($headerValue -split ",")) {
-        if ($candidate.Trim() -eq $ETag -or $candidate.Trim() -eq "*") { return $true }
+        $trimmed = $candidate.Trim()
+        if ($trimmed -eq $ETag -or $trimmed -eq "W/$ETag" -or $trimmed -eq "*") { return $true }
     }
     return $false
 }
@@ -1144,10 +1383,12 @@ function Send-HttpResponse {
         [string]$ContentEncoding = "",
         [string]$ETag = "",
         [string]$CacheControl = "no-store",
-        [switch]$VaryAcceptEncoding
+        [switch]$VaryAcceptEncoding,
+        [switch]$HeadOnly,
+        [string]$ExtraHeadersText = ""
     )
 
-    $extraHeaders = ""
+    $extraHeaders = $ExtraHeadersText
     if (-not [string]::IsNullOrWhiteSpace($ContentDisposition)) {
         $extraHeaders += "Content-Disposition: $ContentDisposition`r`n"
     }
@@ -1160,16 +1401,18 @@ function Send-HttpResponse {
     if ($VaryAcceptEncoding) {
         $extraHeaders += "Vary: Accept-Encoding`r`n"
     }
+    $len = if ($null -eq $Body) { 0 } else { $Body.Length }
+    $ctHeader = if ([string]::IsNullOrWhiteSpace($ContentType)) { "" } else { "Content-Type: $ContentType`r`n" }
     $header = "HTTP/1.1 $StatusCode $StatusText`r`n" +
-        "Content-Type: $ContentType`r`n" +
-        "Content-Length: $($Body.Length)`r`n" +
+        $ctHeader +
+        "Content-Length: $len`r`n" +
         $extraHeaders +
         "Cache-Control: $CacheControl`r`n" +
         "X-Content-Type-Options: nosniff`r`n" +
         "Connection: close`r`n`r`n"
     $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($header)
     $Stream.Write($headerBytes, 0, $headerBytes.Length)
-    if ($Body.Length -gt 0) { $Stream.Write($Body, 0, $Body.Length) }
+    if (-not $HeadOnly -and $len -gt 0) { $Stream.Write($Body, 0, $len) }
 }
 
 function Send-CachedPayloadResponse {
@@ -1177,7 +1420,8 @@ function Send-CachedPayloadResponse {
         [System.Net.Sockets.NetworkStream]$Stream,
         $Request,
         [string]$ContentType,
-        $CacheEntry
+        $CacheEntry,
+        [switch]$HeadOnly
     )
     if (Test-IfNoneMatch -Request $Request -ETag $CacheEntry.ETag) {
         Send-NotModifiedResponse -Stream $Stream -ETag $CacheEntry.ETag
@@ -1186,29 +1430,51 @@ function Send-CachedPayloadResponse {
     $useGzip = (Test-AcceptsGzip -Request $Request) -and $null -ne $CacheEntry.GzipBytes -and ($CacheEntry.GzipBytes.Length -lt $CacheEntry.RawBytes.Length)
     if ($useGzip) {
         Send-HttpResponse -Stream $Stream -StatusCode 200 -StatusText "OK" -ContentType $ContentType `
-            -Body $CacheEntry.GzipBytes -ContentEncoding "gzip" -ETag $CacheEntry.ETag -CacheControl "no-cache" -VaryAcceptEncoding
+            -Body $CacheEntry.GzipBytes -ContentEncoding "gzip" -ETag $CacheEntry.ETag -CacheControl "no-cache" -VaryAcceptEncoding -HeadOnly:$HeadOnly
     } else {
         Send-HttpResponse -Stream $Stream -StatusCode 200 -StatusText "OK" -ContentType $ContentType `
-            -Body $CacheEntry.RawBytes -ETag $CacheEntry.ETag -CacheControl "no-cache" -VaryAcceptEncoding
+            -Body $CacheEntry.RawBytes -ETag $CacheEntry.ETag -CacheControl "no-cache" -VaryAcceptEncoding -HeadOnly:$HeadOnly
     }
 }
 
 function Get-IndexCacheEntry {
-    $filePath = Join-Path $root "index.html"
+    $filePath = Join-Path $SyncState.Root "index.html"
     $stamp = [System.IO.File]::GetLastWriteTimeUtc($filePath).Ticks
-    if ($null -ne $script:indexCache -and $script:indexCache.Stamp -eq $stamp) {
-        return $script:indexCache
+    $cached = $SyncState.IndexCache
+    if ($null -ne $cached -and $cached.Stamp -eq $stamp) {
+        return $cached
     }
     $raw = [System.IO.File]::ReadAllBytes($filePath)
     $gzip = Compress-GzipBytes -Data $raw
     $etag = '"' + "idx-$stamp-$($raw.Length)" + '"'
-    $script:indexCache = [pscustomobject]@{
+    $entry = [pscustomobject]@{
         Stamp = $stamp
         RawBytes = $raw
         GzipBytes = $gzip
         ETag = $etag
     }
-    return $script:indexCache
+    $SyncState.IndexCache = $entry
+    return $entry
+}
+
+function Get-AssetCacheEntry {
+    param([string]$FilePath)
+    $stamp = [System.IO.File]::GetLastWriteTimeUtc($FilePath).Ticks
+    $cached = $SyncState.AssetCache[$FilePath]
+    if ($null -ne $cached -and $cached.Stamp -eq $stamp) {
+        return $cached
+    }
+    $raw = [System.IO.File]::ReadAllBytes($FilePath)
+    $gzip = if ($raw.Length -ge 512) { Compress-GzipBytes -Data $raw } else { $null }
+    $etag = '"' + "ast-$stamp-$($raw.Length)" + '"'
+    $entry = [pscustomobject]@{
+        Stamp = $stamp
+        RawBytes = $raw
+        GzipBytes = $gzip
+        ETag = $etag
+    }
+    $SyncState.AssetCache[$FilePath] = $entry
+    return $entry
 }
 
 function New-ItemsCacheEntry {
@@ -1218,11 +1484,11 @@ function New-ItemsCacheEntry {
     )
     $normalized = @($Items)
     for ($idx = 0; $idx -lt $normalized.Count; $idx++) {
-        $normalized[$idx].no = $idx + 1
+        $normalized[$idx]["no"] = $idx + 1
     }
-    $json = ConvertTo-Json -InputObject @{ items = $normalized } -Depth 7 -Compress
+    $json = ConvertTo-FastJson -Value @{ items = [object[]]$normalized }
     $raw = [System.Text.Encoding]::UTF8.GetBytes($json)
-    $gzip = Compress-GzipBytes -Data $raw
+    $gzip = if ($raw.Length -ge 256) { Compress-GzipBytes -Data $raw } else { $null }
     $etag = '"' + "items-$Stamp-$($raw.Length)" + '"'
     return [pscustomobject]@{
         Stamp = $Stamp
@@ -1233,32 +1499,55 @@ function New-ItemsCacheEntry {
     }
 }
 
-function Get-ItemsCacheEntry {
-    $stamp = [System.IO.File]::GetLastWriteTimeUtc($databasePath).Ticks
-    if ($null -ne $script:itemsCache -and $script:itemsCache.Stamp -eq $stamp) {
-        return $script:itemsCache
+function Get-ItemsCacheEntryUnlocked {
+    $dbPath = $SyncState.DatabasePath
+    $stamp = [System.IO.File]::GetLastWriteTimeUtc($dbPath).Ticks
+    $cached = $SyncState.ItemsCache
+    if ($null -ne $cached -and $cached.Stamp -eq $stamp) {
+        return $cached
     }
     $items = @(Get-DatabaseRecords)
-    $script:itemsCache = New-ItemsCacheEntry -Items $items -Stamp $stamp
-    return $script:itemsCache
+    $entry = New-ItemsCacheEntry -Items $items -Stamp $stamp
+    $SyncState.ItemsCache = $entry
+    return $entry
 }
 
-function Get-CachedDatabaseRecords {
-    $entry = Get-ItemsCacheEntry
+function Get-ItemsCacheEntry {
+    [System.Threading.Monitor]::Enter($SyncState.DbLock)
+    try {
+        return Get-ItemsCacheEntryUnlocked
+    } finally {
+        [System.Threading.Monitor]::Exit($SyncState.DbLock)
+    }
+}
+
+function Get-CachedDatabaseRecordsUnlocked {
+    $entry = Get-ItemsCacheEntryUnlocked
     return @($entry.Items)
 }
 
-function Save-DatabaseRecordsAndRefreshCache {
+function Save-DatabaseRecordsAndRefreshCacheUnlocked {
     param([object[]]$Records)
 
     $list = @($Records)
     for ($idx = 0; $idx -lt $list.Count; $idx++) {
-        $list[$idx].no = $idx + 1
+        $list[$idx]["no"] = $idx + 1
     }
     Write-DatabaseRecords -Records $list
-    $stamp = [System.IO.File]::GetLastWriteTimeUtc($databasePath).Ticks
-    $script:itemsCache = New-ItemsCacheEntry -Items $list -Stamp $stamp
-    return $script:itemsCache.Items
+    $stamp = [System.IO.File]::GetLastWriteTimeUtc($SyncState.DatabasePath).Ticks
+    $entry = New-ItemsCacheEntry -Items $list -Stamp $stamp
+    $SyncState.ItemsCache = $entry
+    return $entry
+}
+
+function Get-InventoryExportCsvBytes {
+    [System.Threading.Monitor]::Enter($SyncState.DbLock)
+    try {
+        $records = @(Get-CachedDatabaseRecordsUnlocked)
+        return ,(Convert-RecordsToCsvBytes -Records $records)
+    } finally {
+        [System.Threading.Monitor]::Exit($SyncState.DbLock)
+    }
 }
 
 function Send-JsonResponse {
@@ -1267,19 +1556,22 @@ function Send-JsonResponse {
         [int]$StatusCode,
         [string]$StatusText,
         $Value,
-        $Request = $null
+        $Request = $null,
+        [string]$ETag = "",
+        [switch]$HeadOnly
     )
-    $json = ConvertTo-Json -InputObject $Value -Depth 7 -Compress
+    $json = ConvertTo-FastJson -Value $Value
     $body = [System.Text.Encoding]::UTF8.GetBytes($json)
     if ($null -ne $Request -and $body.Length -ge 512 -and (Test-AcceptsGzip -Request $Request)) {
         $gz = Compress-GzipBytes -Data $body
         if ($gz.Length -lt $body.Length) {
             Send-HttpResponse -Stream $Stream -StatusCode $StatusCode -StatusText $StatusText `
-                -ContentType "application/json; charset=utf-8" -Body $gz -ContentEncoding "gzip" -VaryAcceptEncoding
+                -ContentType "application/json; charset=utf-8" -Body $gz -ContentEncoding "gzip" -ETag $ETag -VaryAcceptEncoding -HeadOnly:$HeadOnly
             return
         }
     }
-    Send-HttpResponse -Stream $Stream -StatusCode $StatusCode -StatusText $StatusText -ContentType "application/json; charset=utf-8" -Body $body
+    Send-HttpResponse -Stream $Stream -StatusCode $StatusCode -StatusText $StatusText `
+        -ContentType "application/json; charset=utf-8" -Body $body -ETag $ETag -HeadOnly:$HeadOnly
 }
 
 function Get-AssetContentType {
@@ -1310,7 +1602,7 @@ function Resolve-AssetFilePath {
     $relative = $rawRelative.Replace("/", [System.IO.Path]::DirectorySeparatorChar)
     if ($relative.StartsWith([System.IO.Path]::DirectorySeparatorChar) -or [System.IO.Path]::IsPathRooted($relative)) { return $null }
 
-    $assetsRoot = [System.IO.Path]::GetFullPath((Join-Path $root "assets")).TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+    $assetsRoot = [System.IO.Path]::GetFullPath((Join-Path $SyncState.Root "assets")).TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
     $candidate = [System.IO.Path]::GetFullPath((Join-Path $assetsRoot $relative))
     if (-not $candidate.StartsWith($assetsRoot, [System.StringComparison]::OrdinalIgnoreCase)) { return $null }
     if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $null }
@@ -1322,9 +1614,29 @@ function Test-IsLocalServerAddress {
     if ($null -eq $Address) { return $false }
     if ([System.Net.IPAddress]::IsLoopback($Address)) { return $true }
     $target = $Address.ToString()
-    if ($target -eq $serverIp) { return $true }
-    if ($null -ne $script:localIpSet) { return $script:localIpSet.Contains($target) }
+    if ($target -eq $SyncState.ServerIp) { return $true }
+    if ($null -ne $SyncState.LocalIpSet) { return $SyncState.LocalIpSet.Contains($target) }
     return $false
+}
+
+function Parse-RequestTarget {
+    param([string]$RawTarget)
+    $target = [string]$RawTarget
+    if ($target -match '^https?://[^/]+(.*)$') {
+        $target = $Matches[1]
+    }
+    if ([string]::IsNullOrEmpty($target)) { $target = "/" }
+    $qIndex = $target.IndexOf("?")
+    if ($qIndex -ge 0) {
+        return @{
+            Path = $target.Substring(0, $qIndex)
+            Query = $target.Substring($qIndex)
+        }
+    }
+    return @{
+        Path = $target
+        Query = ""
+    }
 }
 
 function Read-HttpRequest {
@@ -1355,7 +1667,7 @@ function Read-HttpRequest {
             }
         }
         if ($headerEndIndex -lt 0) {
-            if ($rawBuffer.Length -eq 0) { throw "Koneksi ditutup sebelum permintaan dikirim." }
+            if ($rawBuffer.Length -eq 0) { return $null }
             $headerText = [System.Text.Encoding]::ASCII.GetString($rawBuffer.GetBuffer(), 0, [int]$rawBuffer.Length)
             $bodyStartOffset = [int]$rawBuffer.Length
         } else {
@@ -1399,182 +1711,337 @@ function Read-HttpRequest {
         $offset += $read
     }
 
+    $parsedTarget = Parse-RequestTarget -RawTarget $requestParts[1]
     return [pscustomobject]@{
         Method = $requestParts[0].ToUpperInvariant()
-        Uri = [uri]("http://$serverIp" + $requestParts[1])
+        Path = $parsedTarget["Path"]
+        Query = $parsedTarget["Query"]
         Headers = $requestHeaders
         Body = $body
     }
 }
 
-Initialize-InventoryConnection
-try {
-    $null = Get-IndexCacheEntry
-    $null = Get-ItemsCacheEntry
-} catch {}
+function Invoke-HttpClient {
+    param([System.Net.Sockets.TcpClient]$Client)
 
-try {
-    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $port)
-    $listener.Start()
-} catch {
-    Write-Error "Tidak dapat menjalankan server pada port $port. Pastikan port tidak digunakan, lalu jalankan ulang start-inventaris.bat."
-    exit 1
-}
+    $Client.NoDelay = $true
+    $Client.ReceiveTimeout = 2000
+    $Client.SendTimeout = 5000
+    $stream = $null
+    try {
+        $stream = $Client.GetStream()
+        $request = Read-HttpRequest -Stream $stream
+        if ($null -eq $request) { return }
 
-$url = "http://${serverIp}:$port/"
-Write-Host "Aplikasi inventaris berjalan di $url"
-Write-Host "Database CSV: $databasePath"
-Write-Host "Server siap menerima koneksi dari jaringan. Jika klien lain tidak dapat terhubung, izinkan TCP $port pada Windows Firewall."
-Write-Host "Tekan Ctrl+C untuk berhenti."
-Start-Process -FilePath $url
+        $method = $request.Method
+        $isHead = ($method -eq "HEAD")
+        $isGetOrHead = ($method -eq "GET" -or $isHead)
+        $path = $request.Path
+        $remoteAddress = $Client.Client.RemoteEndPoint.Address
+        if ($remoteAddress.IsIPv4MappedToIPv6) { $remoteAddress = $remoteAddress.MapToIPv4() }
 
-try {
-    while ($true) {
-        $client = $listener.AcceptTcpClient()
-        $client.NoDelay = $true
-        $client.ReceiveTimeout = 3000
-        $client.SendTimeout = 5000
-        $stream = $null
-        try {
-            $stream = $client.GetStream()
-            $request = Read-HttpRequest -Stream $stream
-            $method = $request.Method
-            $path = $request.Uri.AbsolutePath
-            $remoteAddress = $client.Client.RemoteEndPoint.Address
-            if ($remoteAddress.IsIPv4MappedToIPv6) { $remoteAddress = $remoteAddress.MapToIPv4() }
-
-            if ($method -eq "GET" -and ($path -eq "/" -or $path -eq "/index.html")) {
-                $cacheEntry = Get-IndexCacheEntry
-                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "text/html; charset=utf-8" -CacheEntry $cacheEntry
-            } elseif ($method -eq "GET" -and $path.StartsWith("/assets/", [System.StringComparison]::Ordinal)) {
-                $assetPath = Resolve-AssetFilePath -RequestPath $path
-                if ($null -eq $assetPath) {
-                    $body = [System.Text.Encoding]::UTF8.GetBytes("Not found.")
-                    Send-HttpResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body
+        if ($method -eq "OPTIONS") {
+            Send-HttpResponse -Stream $stream -StatusCode 204 -StatusText "No Content" -ContentType "" -Body ([byte[]]@()) `
+                -ExtraHeadersText "Allow: GET, HEAD, POST, DELETE, OPTIONS`r`n" -HeadOnly
+        } elseif ($isGetOrHead -and ($path -eq "/" -or $path -eq "/index.html")) {
+            $cacheEntry = Get-IndexCacheEntry
+            Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "text/html; charset=utf-8" -CacheEntry $cacheEntry -HeadOnly:$isHead
+        } elseif ($isGetOrHead -and $path.StartsWith("/assets/", [System.StringComparison]::Ordinal)) {
+            $assetPath = Resolve-AssetFilePath -RequestPath $path
+            if ($null -eq $assetPath) {
+                $body = [System.Text.Encoding]::UTF8.GetBytes("Not found.")
+                Send-HttpResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body -HeadOnly:$isHead
+            } else {
+                $assetEntry = Get-AssetCacheEntry -FilePath $assetPath
+                $contentType = Get-AssetContentType -FilePath $assetPath
+                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType $contentType -CacheEntry $assetEntry -HeadOnly:$isHead
+            }
+        } elseif (($path -eq "/api/health" -or $path -eq "/api/server-info") -and $isGetOrHead) {
+            $sIp = $SyncState.ServerIp
+            $sPort = $SyncState.Port
+            $info = @{
+                ok = $true
+                app = "inventaris"
+                serverIp = $sIp
+                port = $sPort
+                lanUrl = "http://${sIp}:$sPort"
+                localUrl = "http://localhost:$sPort"
+            }
+            Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $info -Request $request -HeadOnly:$isHead
+        } elseif ($path -eq "/api/scan" -and $isGetOrHead) {
+            $hostHeader = if ($request.Headers -and $request.Headers.ContainsKey("host") -and -not [string]::IsNullOrWhiteSpace($request.Headers["host"])) {
+                $request.Headers["host"].Trim()
+            } else {
+                "$($SyncState.ServerIp):$($SyncState.Port)"
+            }
+            if (-not $SyncState.ScanScriptCache.ContainsKey($hostHeader)) {
+                $scanScript = Get-ClientScanScriptText -ServerBaseUrl ("http://" + $hostHeader)
+                $SyncState.ScanScriptCache[$hostHeader] = [System.Text.Encoding]::UTF8.GetBytes($scanScript)
+            }
+            Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType "text/plain; charset=utf-8" -Body $SyncState.ScanScriptCache[$hostHeader] -HeadOnly:$isHead
+        } elseif ($path -eq "/api/client-specs" -and $method -eq "POST") {
+            try {
+                $payloadText = [System.Text.Encoding]::UTF8.GetString($request.Body)
+                $payload = ConvertFrom-FastJson -JsonText $payloadText
+                $pushedValue = @{
+                    machineName = ([string](Get-ObjProp $payload "machineName")).Trim()
+                    model = ([string](Get-ObjProp $payload "model")).Trim()
+                    ram = ([string](Get-ObjProp $payload "ram")).Trim()
+                    hardDisk = ([string](Get-ObjProp $payload "hardDisk")).Trim()
+                    processor = ([string](Get-ObjProp $payload "processor")).Trim()
+                    monitorModel = ([string](Get-ObjProp $payload "monitorModel")).Trim()
+                }
+                $remoteIpText = $remoteAddress.ToString()
+                $SyncState.PushedClientSpecs[$remoteIpText] = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $pushedValue }
+                Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ ok = $true }
+            } catch {
+                Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
+            }
+        } elseif ($path -eq "/api/specs" -and $isGetOrHead) {
+            if (Test-IsLocalServerAddress -Address $remoteAddress) {
+                $nowTicks = [DateTime]::UtcNow.Ticks
+                $cachedSpecs = $SyncState.SpecsCache
+                if ($null -ne $cachedSpecs -and ($nowTicks - $cachedSpecs.Ticks) -lt ([TimeSpan]::FromMinutes(10).Ticks)) {
+                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $cachedSpecs.Value -Request $request -HeadOnly:$isHead
                 } else {
-                    $body = [System.IO.File]::ReadAllBytes($assetPath)
-                    $contentType = Get-AssetContentType -FilePath $assetPath
-                    Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType $contentType -Body $body
+                    $specsValue = Get-HardwareSpecsValue
+                    $SyncState.SpecsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
+                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request -HeadOnly:$isHead
                 }
-            } elseif ($path -eq "/api/scan" -and $method -eq "GET") {
-                $hostHeader = if ($request.Headers -and $request.Headers.ContainsKey("host") -and -not [string]::IsNullOrWhiteSpace($request.Headers["host"])) {
-                    $request.Headers["host"].Trim()
+            } else {
+                $remoteIpText = $remoteAddress.ToString()
+                $fastMode = $request.Query -match '(?:^|[?&])mode=fast(?:&|$)'
+                $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode
+                if ($null -ne $remoteSpecs) {
+                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request -HeadOnly:$isHead
                 } else {
-                    "${serverIp}:$port"
+                    Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "PC klien tidak mengizinkan deteksi jarak jauh (WinRM/WMI). Gunakan deteksi browser atau perintah Manual Book." } -HeadOnly:$isHead
                 }
-                if (-not $script:scanScriptCache.ContainsKey($hostHeader)) {
-                    $scanScript = Get-ClientScanScriptText -ServerBaseUrl ("http://" + $hostHeader)
-                    $script:scanScriptCache[$hostHeader] = [System.Text.Encoding]::UTF8.GetBytes($scanScript)
-                }
-                Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType "text/plain; charset=utf-8" -Body $script:scanScriptCache[$hostHeader]
-            } elseif ($path -eq "/api/client-specs" -and $method -eq "POST") {
-                try {
-                    $payloadText = [System.Text.Encoding]::UTF8.GetString($request.Body)
-                    $payload = ConvertFrom-Json -InputObject $payloadText -ErrorAction Stop
-                    $pushedValue = @{
-                        machineName = ([string]$payload.machineName).Trim()
-                        model = ([string]$payload.model).Trim()
-                        ram = ([string]$payload.ram).Trim()
-                        hardDisk = ([string]$payload.hardDisk).Trim()
-                        processor = ([string]$payload.processor).Trim()
-                        monitorModel = ([string]$payload.monitorModel).Trim()
-                    }
-                    $remoteIpText = $remoteAddress.ToString()
-                    $script:pushedClientSpecs[$remoteIpText] = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $pushedValue }
-                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ ok = $true }
-                } catch {
-                    Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
-                }
-            } elseif ($path -eq "/api/specs" -and $method -eq "GET") {
-                if (Test-IsLocalServerAddress -Address $remoteAddress) {
-                    $nowTicks = [DateTime]::UtcNow.Ticks
-                    if ($null -ne $script:specsCache -and ($nowTicks - $script:specsCache.Ticks) -lt ([TimeSpan]::FromMinutes(10).Ticks)) {
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $script:specsCache.Value -Request $request
-                    } else {
-                        $specsValue = Get-HardwareSpecsValue
-                        $script:specsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request
-                    }
-                } else {
-                    $remoteIpText = $remoteAddress.ToString()
-                    $fastMode = $request.Uri.Query -match '(?:^|[?&])mode=fast(?:&|$)'
-                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode
-                    if ($null -ne $remoteSpecs) {
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request
-                    } else {
-                        Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "PC klien tidak mengizinkan deteksi jarak jauh (WinRM/WMI). Gunakan deteksi browser atau isi manual." }
-                    }
-                }
-            } elseif ($path -eq "/api/import" -and $method -eq "POST") {
-                try {
-                    $importResult = Import-DatabaseCsvBytes -CsvBytes $request.Body
-                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $importResult -Request $request
-                } catch {
-                    Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
-                }
-            } elseif ($path -eq "/api/export" -and $method -eq "GET") {
-                $body = Get-InventoryExportCsvBytes
-                $fileName = "inventaris-" + (Get-Date -Format "yyyy-MM-dd") + ".csv"
-                Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" `
-                    -ContentType "text/csv; charset=utf-8" `
-                    -Body $body -ContentDisposition "attachment; filename=`"$fileName`""
-            } elseif ($path -eq "/api/items" -and $method -eq "GET") {
-                $itemsCacheEntry = Get-ItemsCacheEntry
-                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $itemsCacheEntry
-            } elseif ($path -eq "/api/items" -and $method -eq "POST") {
-                try {
-                    $payloadText = [System.Text.Encoding]::UTF8.GetString($request.Body)
-                    $payload = ConvertFrom-Json -InputObject $payloadText -ErrorAction Stop
-                    $record = ConvertTo-InventoryRecord -Payload $payload
-                } catch {
-                    Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
-                    continue
-                }
+            }
+        } elseif ($path -eq "/api/import" -and $method -eq "POST") {
+            try {
+                $importOut = Import-DatabaseCsvBytes -CsvBytes $request.Body
+                Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $importOut.Result -Request $request -ETag $importOut.ETag
+            } catch {
+                Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
+            }
+        } elseif ($path -eq "/api/export" -and $isGetOrHead) {
+            $body = Get-InventoryExportCsvBytes
+            $fileName = "inventaris-" + (Get-Date -Format "yyyy-MM-dd") + ".csv"
+            Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" `
+                -ContentType "text/csv; charset=utf-8" `
+                -Body $body -ContentDisposition "attachment; filename=`"$fileName`"" -HeadOnly:$isHead
+        } elseif ($path -eq "/api/items" -and $isGetOrHead) {
+            $itemsCacheEntry = Get-ItemsCacheEntry
+            Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $itemsCacheEntry -HeadOnly:$isHead
+        } elseif ($path -eq "/api/items" -and $method -eq "POST") {
+            $record = $null
+            try {
+                $payloadText = [System.Text.Encoding]::UTF8.GetString($request.Body)
+                $payload = ConvertFrom-FastJson -JsonText $payloadText
+                $record = ConvertTo-InventoryRecord -Payload $payload
+            } catch {
+                Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
+                return
+            }
 
-                $items = @(Get-CachedDatabaseRecords)
+            $entryOut = $null
+            [System.Threading.Monitor]::Enter($SyncState.DbLock)
+            try {
+                $items = @(Get-CachedDatabaseRecordsUnlocked)
                 $found = $false
                 for ($index = 0; $index -lt $items.Count; $index++) {
-                    if ($items[$index].id -eq $record.id) {
+                    if ($items[$index]["id"] -eq $record["id"]) {
                         $items[$index] = $record
                         $found = $true
                         break
                     }
                 }
-                if (-not $found) { $items = @($items) + @($record) }
-                $null = Save-DatabaseRecordsAndRefreshCache -Records $items
-                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $script:itemsCache
-            } elseif ($path.StartsWith("/api/items/") -and $method -eq "DELETE") {
-                $id = [uri]::UnescapeDataString($path.Substring("/api/items/".Length))
-                $items = @(Get-CachedDatabaseRecords)
-                $remaining = @($items | Where-Object { $_.id -ne $id })
+                if (-not $found) {
+                    $nextList = New-Object System.Collections.Generic.List[object]($items.Count + 1)
+                    foreach ($it in $items) { [void]$nextList.Add($it) }
+                    [void]$nextList.Add($record)
+                    $items = $nextList.ToArray()
+                }
+                $entryOut = Save-DatabaseRecordsAndRefreshCacheUnlocked -Records $items
+            } finally {
+                [System.Threading.Monitor]::Exit($SyncState.DbLock)
+            }
+            Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $entryOut
+        } elseif ($path.StartsWith("/api/items/") -and $method -eq "DELETE") {
+            $id = [uri]::UnescapeDataString($path.Substring("/api/items/".Length))
+            $entryOut = $null
+            $notFound = $false
+            [System.Threading.Monitor]::Enter($SyncState.DbLock)
+            try {
+                $items = @(Get-CachedDatabaseRecordsUnlocked)
+                $remaining = New-Object System.Collections.Generic.List[object]
+                foreach ($it in $items) {
+                    if ($it["id"] -ne $id) { [void]$remaining.Add($it) }
+                }
                 if ($remaining.Count -eq $items.Count) {
-                    Send-JsonResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -Value @{ error = "Data tidak ditemukan di database CSV." }
-                    continue
+                    $notFound = $true
+                } else {
+                    $entryOut = Save-DatabaseRecordsAndRefreshCacheUnlocked -Records $remaining.ToArray()
                 }
-                $null = Save-DatabaseRecordsAndRefreshCache -Records $remaining
-                Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $script:itemsCache
-            } elseif ($method -ne "GET" -and $method -ne "POST" -and $method -ne "DELETE") {
-                $body = [System.Text.Encoding]::UTF8.GetBytes("Method not allowed.")
-                Send-HttpResponse -Stream $stream -StatusCode 405 -StatusText "Method Not Allowed" -ContentType "text/plain; charset=utf-8" -Body $body
+            } finally {
+                [System.Threading.Monitor]::Exit($SyncState.DbLock)
+            }
+            if ($notFound) {
+                Send-JsonResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -Value @{ error = "Data tidak ditemukan di database CSV." }
+                return
+            }
+            Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "application/json; charset=utf-8" -CacheEntry $entryOut
+        } elseif ($method -notin @("GET", "HEAD", "POST", "DELETE", "OPTIONS")) {
+            $body = [System.Text.Encoding]::UTF8.GetBytes("Method not allowed.")
+            Send-HttpResponse -Stream $stream -StatusCode 405 -StatusText "Method Not Allowed" -ContentType "text/plain; charset=utf-8" -Body $body
+        } else {
+            $body = [System.Text.Encoding]::UTF8.GetBytes("Not found.")
+            Send-HttpResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body -HeadOnly:$isHead
+        }
+    } catch {
+        Write-Warning "Permintaan gagal: $($_.Exception.Message)"
+        if ($null -ne $stream) {
+            $message = if ($_.Exception.Message -match 'dikunci|Excel|digunakan') {
+                $_.Exception.Message
             } else {
-                $body = [System.Text.Encoding]::UTF8.GetBytes("Not found.")
-                Send-HttpResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body
+                "Gagal memproses data inventaris. Periksa file database CSV, lalu tutup jika sedang dikunci aplikasi lain."
             }
-        } catch {
-            Write-Warning "Permintaan gagal: $($_.Exception.Message)"
-            if ($null -ne $stream) {
-                $message = "Gagal memproses data inventaris. Periksa file database CSV, lalu tutup jika sedang dikunci aplikasi lain."
-                try {
-                    Send-JsonResponse -Stream $stream -StatusCode 500 -StatusText "Internal Server Error" -Value @{ error = $message }
-                } catch {
-                    Write-Warning "Gagal mengirim respons kesalahan: $($_.Exception.Message)"
-                }
+            try {
+                Send-JsonResponse -Stream $stream -StatusCode 500 -StatusText "Internal Server Error" -Value @{ error = $message }
+            } catch {
+                Write-Warning "Gagal mengirim respons kesalahan: $($_.Exception.Message)"
             }
-        } finally {
-            $client.Close()
-            $stream = $null
+        }
+    } finally {
+        if ($null -ne $stream) { try { $stream.Dispose() } catch {} }
+        try { $Client.Close() } catch {}
+    }
+}
+
+$SyncState = [hashtable]::Synchronized(@{
+    Root = $root
+    DatabasePath = $databasePath
+    ServerIp = "127.0.0.1"
+    Port = $port
+    Headers = $headers
+    LocalIpSet = $null
+    DbLock = New-Object object
+    SpecsLock = New-Object object
+    IndexCache = $null
+    AssetCache = [hashtable]::Synchronized(@{})
+    ItemsCache = $null
+    SpecsCache = $null
+    ScanScriptCache = [hashtable]::Synchronized(@{})
+    RemoteSpecsCache = [hashtable]::Synchronized(@{})
+    PushedClientSpecs = [hashtable]::Synchronized(@{})
+})
+
+try {
+    Initialize-InventoryConnection
+    try {
+        $null = Get-IndexCacheEntry
+        $null = Get-ItemsCacheEntry
+    } catch {}
+} catch {
+    $msg = "Gagal inisialisasi database inventaris: $($_.Exception.Message)"
+    Write-StartupErrorLog -Message $msg
+    Write-Error $msg
+    exit 1
+}
+
+$serverIp = $SyncState.ServerIp
+
+try {
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $port)
+    $listener.Start()
+} catch {
+    $msg = "Tidak dapat menjalankan server pada port $port. Pastikan port tidak sedang dipakai aplikasi lain, lalu jalankan ulang start-inventaris.bat."
+    Write-StartupErrorLog -Message $msg
+    Write-Error $msg
+    exit 1
+}
+
+$iss = [System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
+$exportFunctions = @(
+    "New-JsonSerializer", "ConvertTo-FastJson", "ConvertFrom-FastJson", "Get-ObjProp", "Test-ObjHasProp",
+    "ConvertTo-OptionalYear", "Format-OptionalYear", "Resolve-CanonicalBuildingName",
+    "Get-RowFieldByName", "Get-FirstRowFieldByNames", "Normalize-CompareText", "Get-ExtractedPcName",
+    "Get-RecordDeviceKey", "Get-RecordContentKey", "Read-CsvRecordsFromPath", "Get-DatabaseRecords",
+    "Import-DatabaseCsvBytes", "Append-CsvCell", "Convert-RecordsToCsvBytes", "Write-DatabaseRecords",
+    "ConvertTo-PeripheralCondition", "ConvertTo-InventoryRecord", "Test-TcpPortsOpenParallel",
+    "ConvertFrom-MonitorEdidBytes", "Format-MonitorLabel", "Get-WmiOrCimInstances", "Get-MemoryDdrLabel",
+    "Get-StorageBrandName", "Format-StorageDriveSpec", "Get-HardwareSpecsValue", "Get-ClientScanScriptText",
+    "Get-RemoteClientHardwareSpecs", "Compress-GzipBytes", "Test-AcceptsGzip", "Test-IfNoneMatch",
+    "Send-NotModifiedResponse", "Send-HttpResponse", "Send-CachedPayloadResponse",
+    "Get-IndexCacheEntry", "Get-AssetCacheEntry", "New-ItemsCacheEntry", "Get-ItemsCacheEntryUnlocked",
+    "Get-ItemsCacheEntry", "Get-CachedDatabaseRecordsUnlocked", "Save-DatabaseRecordsAndRefreshCacheUnlocked",
+    "Get-InventoryExportCsvBytes", "Send-JsonResponse", "Get-AssetContentType", "Resolve-AssetFilePath",
+    "Test-IsLocalServerAddress", "Parse-RequestTarget", "Read-HttpRequest", "Invoke-HttpClient"
+)
+foreach ($fnName in $exportFunctions) {
+    $fnBody = (Get-Item "function:$fnName").ScriptBlock.ToString()
+    [void]$iss.Commands.Add((New-Object System.Management.Automation.Runspaces.SessionStateFunctionEntry($fnName, $fnBody)))
+}
+[void]$iss.Variables.Add((New-Object System.Management.Automation.Runspaces.SessionStateVariableEntry("SyncState", $SyncState, $null)))
+
+$pool = [runspacefactory]::CreateRunspacePool(1, 8, $iss, $Host)
+$pool.Open()
+
+$url = if ($serverIp -and $serverIp -ne "127.0.0.1") { "http://${serverIp}:$port/" } else { "http://localhost:$port/" }
+Write-Host "Aplikasi inventaris berjalan di $url (akses lokal: http://localhost:$port/)"
+Write-Host "Database CSV: $databasePath"
+Write-Host "Server siap menerima koneksi dari jaringan. Jika klien lain tidak dapat terhubung, izinkan TCP $port pada Windows Firewall."
+Write-Host "Tekan Ctrl+C untuk berhenti."
+
+$activeJobs = New-Object System.Collections.Generic.List[object]
+
+# Pre-warm server hardware specs cache asynchronously so the first client check is instant
+$warmupPs = [powershell]::Create()
+$warmupPs.RunspacePool = $pool
+[void]$warmupPs.AddScript({
+    try {
+        $specsValue = Get-HardwareSpecsValue
+        $SyncState.SpecsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
+    } catch {}
+})
+$warmupHandle = $warmupPs.BeginInvoke()
+[void]$activeJobs.Add([pscustomobject]@{ PowerShell = $warmupPs; Handle = $warmupHandle })
+
+if (-not $NoBrowser) {
+    try { Start-Process -FilePath $url } catch {
+        try { Start-Process -FilePath "http://localhost:$port/" } catch {}
+    }
+}
+
+try {
+    $acceptTask = $listener.AcceptTcpClientAsync()
+    while ($true) {
+        if ($acceptTask.Wait(200)) {
+            $client = $acceptTask.GetAwaiter().GetResult()
+            $acceptTask = $listener.AcceptTcpClientAsync()
+
+            $ps = [powershell]::Create()
+            $ps.RunspacePool = $pool
+            [void]$ps.AddScript({ param($c) Invoke-HttpClient -Client $c }).AddArgument($client)
+            $handle = $ps.BeginInvoke()
+            [void]$activeJobs.Add([pscustomobject]@{ PowerShell = $ps; Handle = $handle })
+        }
+
+        for ($i = $activeJobs.Count - 1; $i -ge 0; $i--) {
+            $job = $activeJobs[$i]
+            if ($job.Handle.IsCompleted) {
+                try { $null = $job.PowerShell.EndInvoke($job.Handle) } catch {}
+                $job.PowerShell.Dispose()
+                $activeJobs.RemoveAt($i)
+            }
         }
     }
 } finally {
-    $listener.Stop()
+    try { $listener.Stop() } catch {}
+    foreach ($job in $activeJobs) {
+        try { $job.PowerShell.Stop() } catch {}
+        try { $job.PowerShell.Dispose() } catch {}
+    }
+    try { $pool.Close(); $pool.Dispose() } catch {}
 }

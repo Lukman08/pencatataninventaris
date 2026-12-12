@@ -801,19 +801,58 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
           <p class="brand-caption">Pencatatan dan pengelolaan aset tim IT</p>
         </div>
       </div>
-      <div>
+      <div class="topbar-right">
         <div class="today" id="today"></div>
-        <div class="topbar-status">Server intranet aktif</div>
+        <div class="topbar-controls">
+          <button class="topbar-status" id="serverUrlPill" type="button" title="Klik untuk menyalin alamat server intranet">Server intranet aktif</button>
+          <button class="topbar-chip-btn" id="quickSyncBtn" type="button" title="Sinkronkan ulang data dari server"><span class="sync-icon" aria-hidden="true">⟳</span><span>Sync</span></button>
+          <button class="topbar-chip-btn" id="themeToggleBtn" type="button" aria-pressed="false" title="Ubah tema tampilan (Terang / Gelap)">🌙 Gelap</button>
+        </div>
       </div>
     </header>
 
     <section class="intro">
-      <p class="eyebrow">Ringkasan aset</p>
-      <h1>Inventaris barang</h1>
-      <p class="subtitle">Catat dan pantau inventaris perangkat tim IT dengan mudah.</p>
-      <div class="device-status-bar">
-        <p class="device-status" id="hardwareStatus" data-state="checking" role="status" aria-live="polite">Mendeteksi spesifikasi PC...</p>
-        <button class="btn btn-secondary hero-detect-button" id="heroDetectSpecsButton" type="button">⌕ Deteksi spesifikasi PC ini</button>
+      <div class="intro-main">
+        <p class="eyebrow">Live Asset Command Center</p>
+        <h1>Inventaris barang</h1>
+        <p class="subtitle">Catat, pantau, dan kelola perangkat IT antar ruangan secara real-time dan super ringan.</p>
+        <div class="device-status-bar">
+          <p class="device-status" id="hardwareStatus" data-state="checking" role="status" aria-live="polite">Mendeteksi spesifikasi PC...</p>
+          <button class="btn btn-secondary hero-detect-button" id="heroDetectSpecsButton" type="button">⌕ Deteksi spesifikasi PC ini</button>
+        </div>
+        <div class="detected-chips" id="detectedSpecChips" hidden></div>
+      </div>
+      <div class="intro-quick-actions" aria-label="Aksi cepat">
+        <button class="quick-action-tile" id="heroQuickAddBtn" type="button">
+          <span class="quick-action-left">
+            <span class="quick-action-icon" aria-hidden="true">＋</span>
+            <span>
+              <strong class="quick-action-title">Tambah Perangkat</strong>
+              <small class="quick-action-sub">Auto-isi dari spesifikasi PC ini</small>
+            </span>
+          </span>
+          <span class="quick-action-kbd">Form</span>
+        </button>
+        <button class="quick-action-tile is-accent" id="heroQuickSearchBtn" type="button">
+          <span class="quick-action-left">
+            <span class="quick-action-icon" aria-hidden="true">⌕</span>
+            <span>
+              <strong class="quick-action-title">Cari Aset Cepat</strong>
+              <small class="quick-action-sub">Filter gedung, ruangan, nama PC</small>
+            </span>
+          </span>
+          <span class="quick-action-kbd">Ctrl + K</span>
+        </button>
+        <button class="quick-action-tile" id="heroQuickManualBtn" type="button">
+          <span class="quick-action-left">
+            <span class="quick-action-icon" aria-hidden="true">▤</span>
+            <span>
+              <strong class="quick-action-title">Manual Book &amp; Deteksi</strong>
+              <small class="quick-action-sub">Panduan lengkap &amp; script Win 7–11</small>
+            </span>
+          </span>
+          <span class="quick-action-kbd">Panduan</span>
+        </button>
       </div>
     </section>
 
@@ -842,9 +881,13 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
       <header class="room-recap-header">
         <div>
           <h2 id="roomRecapTitle">Rekap jumlah PC, printer &amp; scanner per gedung dan nama ruangan</h2>
-          <p>Jumlah PC, monitor, printer, dan scanner otomatis dijumlahkan untuk setiap ruangan.</p>
+          <p>Klik baris ruangan untuk langsung memfilter daftar perangkat pada ruangan tersebut.</p>
         </div>
-        <button class="btn btn-accent" id="exportRoomRecapButton" type="button">Export Rekap</button>
+        <div class="room-recap-actions">
+          <label class="sr-only" for="recapSearch">Filter rekap ruangan</label>
+          <input class="room-recap-search" id="recapSearch" type="search" placeholder="Cari gedung / ruangan...">
+          <button class="btn btn-accent" id="exportRoomRecapButton" type="button">Export Rekap</button>
+        </div>
       </header>
       <div class="room-recap-table-wrap">
         <table class="room-recap-table">
@@ -855,6 +898,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
             </tr>
           </thead>
           <tbody id="roomRecapRows"></tbody>
+          <tfoot id="roomRecapFoot" hidden></tfoot>
         </table>
       </div>
     </section>
@@ -863,27 +907,45 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
       <div class="building-summary">
         <div class="building-summary-heading">
           <h2>Ringkasan jumlah PC per lokasi gedung</h2>
-          <p>Klik nama gedung untuk memfilter data.</p>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <p>Klik kartu gedung atau status kondisi untuk memfilter data.</p>
+            <button class="topbar-chip-btn" id="resetBuildingBtn" type="button" hidden>✕ Reset Filter</button>
+          </div>
         </div>
         <div class="building-summary-list" id="buildingSummary"></div>
       </div>
+      <div class="health-strip" id="conditionHealthBar">
+        <div class="health-strip-head">
+          <span>Proporsi Kesehatan Unit PC</span>
+          <span id="healthSummaryText">Belum ada data PC</span>
+        </div>
+        <div class="health-strip-bar" role="img" aria-label="Grafik proporsi kondisi PC">
+          <div class="health-seg good" id="healthGoodBar" style="width:0%"></div>
+          <div class="health-seg warn" id="healthWarnBar" style="width:0%"></div>
+          <div class="health-seg bad" id="healthBadBar" style="width:0%"></div>
+        </div>
+      </div>
       <div class="summary-metrics">
-        <article class="summary-metric">
+        <button class="summary-metric" type="button" data-condition-card="">
           <p class="summary-label">Total Unit PC Tercatat</p>
           <p class="summary-value" id="totalUnits">0</p>
-        </article>
-        <article class="summary-metric" data-tone="good">
+          <p class="summary-hint">Klik untuk tampilkan semua</p>
+        </button>
+        <button class="summary-metric" type="button" data-tone="good" data-condition-card="Baik">
           <p class="summary-label">Kondisi Baik</p>
           <p class="summary-value" id="goodUnits">0</p>
-        </article>
-        <article class="summary-metric" data-tone="warning">
-          <p class="summary-label">Rusak Ringan</p>
+          <p class="summary-hint">Klik untuk filter Baik</p>
+        </button>
+        <button class="summary-metric" type="button" data-tone="warning" data-condition-card="Perlu Perbaikan">
+          <p class="summary-label">Perlu Perbaikan</p>
           <p class="summary-value" id="lightDamageUnits">0</p>
-        </article>
-        <article class="summary-metric" data-tone="danger">
-          <p class="summary-label">Rusak Berat</p>
+          <p class="summary-hint">Rusak Ringan · klik untuk filter</p>
+        </button>
+        <button class="summary-metric" type="button" data-tone="danger" data-condition-card="Rusak">
+          <p class="summary-label">Rusak</p>
           <p class="summary-value" id="heavyDamageUnits">0</p>
-        </article>
+          <p class="summary-hint">Rusak Berat · klik untuk filter</p>
+        </button>
       </div>
     </section>
 
@@ -891,9 +953,9 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
       <section class="card list-card" id="inventory" aria-labelledby="listTitle">
         <div class="list-header">
           <div class="card-heading">
-          <div>
+            <div>
               <h2 id="listTitle">Data inventaris</h2>
-              <p>Data perangkat berdasarkan gedung dan ruangan.</p>
+              <p>Klik nama lokasi atau ikon mata untuk melihat detail lengkap aset perangkat.</p>
             </div>
             <div class="header-actions">
               <button class="btn btn-primary" id="openFormButton" type="button">＋ Tambah data</button>
@@ -918,11 +980,22 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
               <option value="">Semua kondisi</option>
             </select>
           </div>
+          <div class="active-filters-bar" id="activeFiltersBar" hidden></div>
         </div>
         <div class="table-wrap">
           <table class="inventory-table">
             <thead>
-              <tr><th>No</th><th>Lokasi gedung / ruangan</th><th>Perangkat PC</th><th>Monitor</th><th>Printer</th><th>Scanner</th><th>Kondisi</th><th>Catatan</th><th><span class="sr-only">Aksi</span></th></tr>
+              <tr>
+                <th><button class="th-sort" type="button" data-sort-key="no">No <span data-sort-indicator="no">↕</span></button></th>
+                <th><button class="th-sort" type="button" data-sort-key="location">Lokasi gedung / ruangan <span data-sort-indicator="location">↕</span></button></th>
+                <th>Perangkat PC</th>
+                <th>Monitor</th>
+                <th>Printer</th>
+                <th>Scanner</th>
+                <th><button class="th-sort" type="button" data-sort-key="condition">Kondisi <span data-sort-indicator="condition">↕</span></button></th>
+                <th>Catatan</th>
+                <th><span class="sr-only">Aksi</span></th>
+              </tr>
             </thead>
             <tbody id="itemRows"></tbody>
           </table>
@@ -945,6 +1018,10 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
               <p class="required-note">Seluruh kolom bertanda <span class="required">*</span> wajib diisi.</p>
             </div>
             <button class="modal-close" id="closeFormButton" type="button" aria-label="Tutup formulir">×</button>
+          </div>
+          <div class="form-specs-banner" id="formSpecsBanner" hidden>
+            <span>✨ <strong>Spesifikasi terdeteksi:</strong> <span id="formSpecsSummary"></span></span>
+            <button class="btn btn-secondary" id="applyDetectedSpecsBtn" type="button" style="min-height:32px;padding:4px 11px;">Terapkan ke Form</button>
           </div>
           <form id="itemForm" novalidate>
             <input type="hidden" id="editId">
@@ -1094,44 +1171,138 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
         </section>
       </div>
 
+      <div class="modal-backdrop" id="detailModal" hidden>
+        <section class="card form-card detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" tabindex="-1">
+          <div class="card-heading modal-heading">
+            <div>
+              <h2 id="detailTitle">Detail aset perangkat</h2>
+              <p id="detailSubtitle">Informasi lengkap PC, monitor, printer, dan scanner.</p>
+            </div>
+            <button class="modal-close" id="closeDetailModalButton" type="button" aria-label="Tutup detail">&times;</button>
+          </div>
+          <div id="detailBody"></div>
+          <div class="detail-actions">
+            <button class="btn btn-secondary" id="detailCopyBtn" type="button">Salin Ringkasan</button>
+            <button class="btn btn-accent" id="detailQrBtn" type="button">QR Code</button>
+            <button class="btn btn-primary" id="detailEditBtn" type="button" style="flex:0 0 auto;">✎ Edit Data</button>
+            <button class="btn btn-danger" id="detailDeleteBtn" type="button">Hapus</button>
+          </div>
+        </section>
+      </div>
+
       <div class="modal-backdrop" id="manualBookModal" hidden>
         <section class="card form-card manual-content-modal" role="dialog" aria-modal="true" aria-labelledby="manualBookTitle" tabindex="-1">
           <div class="card-heading modal-heading">
             <div>
-              <h2 id="manualBookTitle">Manual Book Inventaris</h2>
-              <p>Panduan penggunaan aplikasi inventaris melalui browser.</p>
+              <h2 id="manualBookTitle">Manual Book Inventaris Tim IT</h2>
+              <p>Panduan lengkap penggunaan web app, deteksi PC Win 7–11, kelola data, dan manajemen server.</p>
             </div>
             <button class="modal-close" id="closeManualBookButton" type="button" aria-label="Tutup">&times;</button>
           </div>
+          <div class="manual-tabs" id="manualBookTabs" role="tablist" aria-label="Bagian panduan">
+            <button class="manual-tab-btn is-active" type="button" role="tab" aria-selected="true" data-manual-tab="quick">⚡ Mulai Cepat</button>
+            <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="detect">🖥️ Deteksi PC (Win 7–11)</button>
+            <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="data">📊 Data, Filter &amp; Ekspor</button>
+            <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="server">🛠️ Server &amp; Troubleshooting</button>
+          </div>
           <div class="manual-content" id="clientManualContent" role="document">
-            <h3>Akses &amp; Deteksi Perangkat</h3>
-            <ol>
-              <li>Buka alamat server lewat browser intranet, lalu masukkan kode akses dari <strong>Team IT</strong>.</li>
-              <li>Klik tombol <strong>⌕ Deteksi spesifikasi PC ini</strong> di halaman depan untuk membaca info perangkat langsung dari browser (tanpa perlu mengunduh file tambahan).</li>
-              <li>Untuk membaca lengkap <strong>Nama PC, Merk/Model PC, Processor, RAM (beserta DDR), Hardisk/SSD, dan Monitor (inch)</strong> di PC client (support <strong>Windows 7 sampai Windows 11</strong> bila WinRM/WMI jaringan belum aktif), salin perintah berikut lalu jalankan melalui <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong> (tanpa download <code>.bat</code>), kemudian klik <strong>&#8981; Deteksi spesifikasi PC ini</strong>:
-                <div class="manual-cmd-box">
-                  <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan')|iex"</code>
-                  <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC (Windows 7–11) disalin. Buka Command Prompt (CMD) atau PowerShell, tempel lalu tekan Enter.">Salin Perintah</button>
-                </div>
-              </li>
-            </ol>
-            <h3>Input Data, Navigasi &amp; Ekspor</h3>
-            <ol>
-              <li>Klik <strong>＋ Tambah data</strong> untuk mencatat perangkat. Kolom bertanda <strong>*</strong> (<strong>Lokasi gedung</strong>, <strong>Ruangan</strong>, <strong>Identitas &amp; Spesifikasi PC</strong>, dan <strong>Monitor</strong>) wajib diisi dengan batas tahun <code>2005</code> hingga tahun berjalan; bagian <strong>Printer</strong>, <strong>Scanner</strong>, dan <strong>Catatan</strong> bersifat opsional.</li>
-              <li>Tabel menampilkan <strong>5 data per halaman</strong> dengan navigasi tab <strong>&laquo; 1 2 3 &raquo;</strong> dan nomor urut tetap rapi (<code>1, 2, 3, ...</code>) meski sedang difilter. Seluruh data tersimpan langsung di berkas <code>database/datainventarisit2026.csv</code>.</li>
-              <li>Gunakan <strong>Dock macOS</strong> di bagian bawah (<strong>01 Home</strong>, <strong>02 Rekap ruangan</strong>, <strong>03 Ringkasan kondisi</strong>, <strong>04 Data inventaris</strong>) untuk berpindah bagian, atau klik nama gedung pada ringkasan kondisi untuk memfilter data (klik ulang untuk reset).</li>
-              <li>Gunakan <strong>↑ Import CSV</strong> untuk menambahkan data dari berkas <code>.csv</code> (hanya menambahkan data baru tanpa menimpa data yang sudah sama), serta gunakan <strong>Export Rekap</strong> maupun <strong>Export</strong> untuk mengunduh laporan ke <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF”), atau <strong>Word (.docx)</strong>.</li>
-              <li>Tekan <strong>Ctrl+K</strong> (atau <strong>/</strong>) untuk langsung mencari data inventaris, lalu klik ikon QR pada baris data untuk membuat/mencetak label stiker.</li>
-            </ol>
-            <h3>Download Aplikasi</h3>
-            <ol>
-              <li>Unduh paket aplikasi terbaru dari repository <a href="https://github.com/Lukman08/pencatataninventaris.git" target="_blank" rel="noopener noreferrer">GitHub Lukman08/pencatataninventaris</a> (<a href="https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip" target="_blank" rel="noopener noreferrer">Download ZIP</a>), atau jalankan perintah berikut di <strong>PowerShell / CMD</strong> agar otomatis tersimpan sebagai <code>pencatatinventaris.zip</code>:
-                <div class="manual-cmd-box">
-                  <code id="repoDownloadCmd">powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatatinventaris.zip"</code>
-                  <button class="btn btn-secondary copy-cmd-button" id="copyDownloadCmdButton" type="button" data-copy-target="repoDownloadCmd" data-copy-notice="Perintah download pencatatinventaris.zip disalin.">Salin Perintah</button>
-                </div>
-              </li>
-            </ol>
+            <div class="manual-panel" data-manual-panel="quick">
+              <h3>1. Akses Aplikasi di Jaringan Intranet</h3>
+              <ol>
+                <li>Pastikan komputer server sudah menjalankan <code>start-inventaris.bat</code> dan terhubung ke LAN / Wi-Fi kantor yang sama.</li>
+                <li>Buka alamat IP server lewat Chrome, Edge, Firefox, atau Safari pada PC/laptop/HP klien:
+                  <div class="manual-cmd-box">
+                    <code id="manualServerLanUrl">http://127.0.0.1:8765/</code>
+                    <button class="btn btn-secondary copy-cmd-button" type="button" data-copy-target="manualServerLanUrl" data-copy-notice="Alamat URL server intranet berhasil disalin.">Salin URL</button>
+                  </div>
+                </li>
+                <li>Masukkan kode akses pada layar kunci (Access Gate). <em>Hubungi <strong>Team IT</strong> bila belum memiliki kode akses.</em></li>
+              </ol>
+              <div class="manual-callout">
+                <strong>Sinkronisasi Ringan &amp; Instan:</strong> Aplikasi memakai kompresi <strong>Gzip</strong>, validasi cache <strong>ETag / 304 Not Modified</strong>, serta cache lokal agar akses data tetap ringan meski digunakan banyak pengguna bersamaan. Klik <strong>⟳ Sync</strong> di kanan atas kapan saja untuk menyegarkan paksa.
+              </div>
+              <h3>2. Pintasan &amp; Fitur Antarmuka</h3>
+              <ul>
+                <li><strong>Ctrl + K</strong> atau tombol <strong>/</strong>: Langsung fokus ke kolom pencarian cepat.</li>
+                <li><strong>Esc</strong>: Menutup modal formulir, detail, QR Code, ekspor, atau Manual Book.</li>
+                <li><strong>🌙 Gelap / ☀ Terang</strong> (kanan atas): Mengganti tema macOS Liquid Glass sesuai preferensi ruangan.</li>
+                <li><strong>Dock Bawah</strong> (<strong>01 Home</strong> – <strong>04 Data inventaris</strong>): Lompat cepat antar bagian halaman.</li>
+              </ul>
+            </div>
+
+            <div class="manual-panel" data-manual-panel="detect" hidden>
+              <h3>1. Deteksi Otomatis dari Halaman Depan</h3>
+              <ol>
+                <li>Saat membuka formulir <strong>＋ Tambah data</strong> atau menekan <strong>⌕ Deteksi spesifikasi PC ini</strong>, aplikasi membaca informasi perangkat langsung melalui server (jika dibuka di server / WinRM aktif) atau browser.</li>
+                <li>Jika PC telah terdeteksi, chip ringkasan akan muncul di bawah status perangkat dan banner <strong>Terapkan ke Form</strong> otomatis tersedia di dalam formulir tambah data.</li>
+              </ol>
+              <h3>2. Deteksi Lengkap PC Klien (Support Windows 7 – Windows 11)</h3>
+              <p>Jika PC klien berstatus workgroup dan belum mengaktifkan WinRM/WMI jarak jauh, cukup jalankan <strong>1 baris perintah</strong> berikut tanpa mengunduh file <code>.bat</code> apa pun:</p>
+              <ol>
+                <li>Klik <strong>Salin Perintah</strong> pada kotak di bawah (alamat server otomatis menyesuaikan IP LAN server aktif):
+                  <div class="manual-cmd-box">
+                    <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan')|iex"</code>
+                    <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC (Windows 7–11) disalin. Buka CMD atau PowerShell, tempel lalu Enter.">Salin Perintah</button>
+                  </div>
+                </li>
+                <li>Buka <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong> di PC klien, tempel (<strong>Ctrl + V</strong>), lalu tekan <strong>Enter</strong>.</li>
+                <li>Kembali ke browser dan klik <strong>⌕ Deteksi spesifikasi PC ini</strong>. Nama PC, Merk/Model PC, Processor, RAM (+ tipe DDR), Hardisk/SSD, dan Monitor (inch) akan terisi lengkap!</li>
+              </ol>
+              <div class="manual-callout warn">
+                <strong>Catatan Windows 7:</strong> Script <code>/api/scan</code> telah kompatibel dengan PowerShell 2.0 bawaan Windows 7 hingga PowerShell 5.1/7 di Windows 11.
+              </div>
+            </div>
+
+            <div class="manual-panel" data-manual-panel="data" hidden>
+              <h3>1. Tambah, Detail, Edit &amp; Hapus</h3>
+              <ol>
+                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong>, <strong>Ruangan</strong> yang otomatis menyesuaikan gedung, <strong>Identitas &amp; Spesifikasi PC</strong>, dan <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
+                <li>Bagian <strong>Printer</strong> (maks. 5), <strong>Scanner</strong> (maks. 5), dan <strong>Catatan</strong> bersifat opsional.</li>
+                <li>Klik nama lokasi pada baris tabel (atau ikon <strong>👁</strong>) untuk membuka <strong>Detail Aset</strong> lengkap, ikon <strong>QR</strong> untuk mengunduh/mencetak label stiker, ikon <strong>✎</strong> untuk edit, dan <strong>×</strong> untuk menghapus.</li>
+              </ol>
+              <h3>2. Filter Interaktif, Rekap &amp; Pengurutan</h3>
+              <ul>
+                <li><strong>Klik Baris Rekap Ruangan</strong>: Langsung menyaring tabel ke gedung &amp; ruangan tersebut. Gunakan kolom cari di kanan atas tabel Rekap untuk mencari ruangan tertentu.</li>
+                <li><strong>Klik Kartu Gedung / Status Kondisi</strong>: Menyaring data berdasarkan gedung atau kondisi (<strong>Baik</strong>, <strong>Perlu Perbaikan / Rusak Ringan</strong>, <strong>Rusak / Rusak Berat</strong>). Chip filter aktif dapat dihapus satu per satu atau lewat <strong>✕ Reset Filter</strong>.</li>
+                <li><strong>Sorting &amp; Pagination</strong>: Klik judul kolom <strong>No</strong>, <strong>Lokasi</strong>, atau <strong>Kondisi</strong> untuk mengurutkan data. Atur jumlah baris per halaman (<strong>5 / 10 / 25 / 50</strong>) di bilah halaman bawah tabel.</li>
+              </ul>
+              <h3>3. Import CSV &amp; Multi-Format Ekspor</h3>
+              <ul>
+                <li><strong>↑ Import CSV</strong>: Menambahkan data baru dari file <code>.csv</code> secara aman tanpa menimpa data yang sudah sama (deteksi duplikat lewat ID, lokasi + nama PC, atau kesamaan isi).</li>
+                <li><strong>Export Rekap</strong> &amp; <strong>Export</strong>: Mendukung format <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF” pada dialog cetak), dan <strong>Word (.docx)</strong>.</li>
+              </ul>
+            </div>
+
+            <div class="manual-panel" data-manual-panel="server" hidden>
+              <h3>1. Menjalankan &amp; Menghentikan Server (Komputer Server)</h3>
+              <ol>
+                <li><strong>Menjalankan:</strong> Klik dua kali <code>start-inventaris.bat</code>. Jika server sudah aktif, browser langsung terbuka tanpa error duplikat. Jika port <code>8765</code> sedang diblokir/dipakai sistem lain, server otomatis beralih ke port cadangan yang tersedia.</li>
+                <li><strong>Menghentikan:</strong> Pastikan tidak ada rekan tim yang sedang menyimpan data, lalu klik dua kali <code>end-inventaris.bat</code>.</li>
+                <li><strong>Database:</strong> Seluruh data tersimpan langsung di <code>database/datainventarisit2026.csv</code> (UTF-8 BOM, siap dibuka di Excel).</li>
+              </ol>
+              <h3>2. Buka Port Firewall Server (Agar Bisa Diakses PC Lain)</h3>
+              <p>Jalankan perintah PowerShell berikut sebagai <strong>Administrator</strong> di komputer server bila klien di jaringan LAN belum bisa mengakses:</p>
+              <div class="manual-cmd-box">
+                <code id="firewallCmd">netsh advfirewall firewall add rule name="Inventaris Tim IT (TCP 8765)" dir=in action=allow protocol=TCP localport=8765</code>
+                <button class="btn btn-secondary copy-cmd-button" id="copyFirewallCmdBtn" type="button" data-copy-target="firewallCmd" data-copy-notice="Perintah buka Firewall TCP 8765 disalin. Jalankan di CMD/PowerShell Administrator pada server.">Salin Perintah</button>
+              </div>
+              <h3>3. Download Paket Aplikasi Terbaru</h3>
+              <p>Unduh versi terbaru dari repository <a href="https://github.com/Lukman08/pencatataninventaris.git" target="_blank" rel="noopener noreferrer">GitHub Lukman08/pencatataninventaris</a> (<a href="https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip" target="_blank" rel="noopener noreferrer">Download ZIP</a>), atau jalankan di PowerShell:</p>
+              <div class="manual-cmd-box">
+                <code id="repoDownloadCmd">powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatataninventaris.zip"</code>
+                <button class="btn btn-secondary copy-cmd-button" id="copyDownloadCmdButton" type="button" data-copy-target="repoDownloadCmd" data-copy-notice="Perintah download pencatataninventaris.zip disalin.">Salin Perintah</button>
+              </div>
+              <h3>4. Troubleshooting Cepat</h3>
+              <table class="manual-mini-table">
+                <thead><tr><th>Kendala</th><th>Solusi</th></tr></thead>
+                <tbody>
+                  <tr><td><code>start-inventaris.bat</code> tidak membuka browser</td><td>Periksa pesan dialog error atau file log <code>%TEMP%\inventaris-server-error.log</code>; pastikan tidak ada aplikasi lain memblokir port dan jalankan ulang.</td></tr>
+                  <tr><td>Tampilan lama masih muncul setelah update</td><td>Tekan <strong>Ctrl + F5</strong> di browser dan restart server (<code>end-inventaris.bat</code> lalu <code>start-inventaris.bat</code>).</td></tr>
+                  <tr><td>Gagal simpan ke database CSV</td><td>Tutup file <code>database\datainventarisit2026.csv</code> jika sedang dibuka di Microsoft Excel atau aplikasi lain.</td></tr>
+                  <tr><td>PC lain tidak bisa akses IP server</td><td>Pastikan satu jaringan LAN/Wi-Fi dan jalankan rule Firewall TCP <code>8765</code> di komputer server.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       </div>

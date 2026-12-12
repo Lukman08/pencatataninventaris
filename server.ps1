@@ -1,10 +1,12 @@
 ﻿param(
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [int]$Port = 8765
 )
 
 $ErrorActionPreference = "Stop"
 
 $startupErrorLog = Join-Path $env:TEMP "inventaris-server-error.log"
+$activeServerFile = Join-Path $env:TEMP "inventaris-server-active.txt"
 try {
     if (Test-Path -LiteralPath $startupErrorLog -PathType Leaf) {
         Remove-Item -LiteralPath $startupErrorLog -Force -ErrorAction SilentlyContinue
@@ -31,7 +33,7 @@ try {
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $databasePath = Join-Path (Join-Path $root "database") "datainventarisit2026.csv"
-$port = 8765
+$port = $Port
 
 $headers = @(
     "No", "Lokasi Gedung", "Ruangan", "Model PC", "Tahun Inventaris PC",
@@ -72,7 +74,6 @@ function Get-ObjProp {
     param([object]$Obj, [string]$Name)
     if ($null -eq $Obj) { return $null }
     if ($Obj -is [System.Collections.IDictionary]) {
-        if ($Obj.Contains($Name)) { return $Obj[$Name] }
         foreach ($k in $Obj.Keys) {
             if ([string]::Equals([string]$k, $Name, [System.StringComparison]::OrdinalIgnoreCase)) {
                 return $Obj[$k]
@@ -89,7 +90,6 @@ function Test-ObjHasProp {
     param([object]$Obj, [string]$Name)
     if ($null -eq $Obj) { return $false }
     if ($Obj -is [System.Collections.IDictionary]) {
-        if ($Obj.Contains($Name)) { return $true }
         foreach ($k in $Obj.Keys) {
             if ([string]::Equals([string]$k, $Name, [System.StringComparison]::OrdinalIgnoreCase)) {
                 return $true
@@ -1798,25 +1798,29 @@ function Invoke-HttpClient {
                 Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
             }
         } elseif ($path -eq "/api/specs" -and $isGetOrHead) {
-            if (Test-IsLocalServerAddress -Address $remoteAddress) {
-                $nowTicks = [DateTime]::UtcNow.Ticks
-                $cachedSpecs = $SyncState.SpecsCache
-                if ($null -ne $cachedSpecs -and ($nowTicks - $cachedSpecs.Ticks) -lt ([TimeSpan]::FromMinutes(10).Ticks)) {
-                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $cachedSpecs.Value -Request $request -HeadOnly:$isHead
+            try {
+                if (Test-IsLocalServerAddress -Address $remoteAddress) {
+                    $nowTicks = [DateTime]::UtcNow.Ticks
+                    $cachedSpecs = $SyncState.SpecsCache
+                    if ($null -ne $cachedSpecs -and ($nowTicks - $cachedSpecs.Ticks) -lt ([TimeSpan]::FromMinutes(10).Ticks)) {
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $cachedSpecs.Value -Request $request -HeadOnly:$isHead
+                    } else {
+                        $specsValue = Get-HardwareSpecsValue
+                        $SyncState.SpecsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request -HeadOnly:$isHead
+                    }
                 } else {
-                    $specsValue = Get-HardwareSpecsValue
-                    $SyncState.SpecsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
-                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request -HeadOnly:$isHead
+                    $remoteIpText = $remoteAddress.ToString()
+                    $fastMode = $request.Query -match '(?:^|[?&])mode=fast(?:&|$)'
+                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode
+                    if ($null -ne $remoteSpecs) {
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request -HeadOnly:$isHead
+                    } else {
+                        Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "PC klien tidak mengizinkan deteksi jarak jauh (WinRM/WMI). Gunakan deteksi browser atau perintah Manual Book." } -HeadOnly:$isHead
+                    }
                 }
-            } else {
-                $remoteIpText = $remoteAddress.ToString()
-                $fastMode = $request.Query -match '(?:^|[?&])mode=fast(?:&|$)'
-                $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode
-                if ($null -ne $remoteSpecs) {
-                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request -HeadOnly:$isHead
-                } else {
-                    Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "PC klien tidak mengizinkan deteksi jarak jauh (WinRM/WMI). Gunakan deteksi browser atau perintah Manual Book." } -HeadOnly:$isHead
-                }
+            } catch {
+                Send-JsonResponse -Stream $stream -StatusCode 503 -StatusText "Service Unavailable" -Value @{ error = "Deteksi hardware tidak tersedia: $($_.Exception.Message)" } -HeadOnly:$isHead
             }
         } elseif ($path -eq "/api/import" -and $method -eq "POST") {
             try {
@@ -1952,15 +1956,34 @@ try {
 
 $serverIp = $SyncState.ServerIp
 
-try {
-    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $port)
-    $listener.Start()
-} catch {
-    $msg = "Tidak dapat menjalankan server pada port $port. Pastikan port tidak sedang dipakai aplikasi lain, lalu jalankan ulang start-inventaris.bat."
+$candidatePorts = @($port, 8780, 8767, 8768, 8865, 8876, 8965) | Select-Object -Unique
+$listener = $null
+$boundPort = 0
+$lastBindError = ""
+foreach ($tryPort in $candidatePorts) {
+    try {
+        $candListener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $tryPort)
+        $candListener.Start()
+        $listener = $candListener
+        $boundPort = $tryPort
+        break
+    } catch {
+        $lastBindError = $_.Exception.Message
+        if ($null -ne $candListener) { try { $candListener.Stop() } catch {} }
+    }
+}
+if ($null -eq $listener) {
+    $msg = "Tidak dapat menjalankan server pada port $($candidatePorts -join ', '). Detail: $lastBindError"
     Write-StartupErrorLog -Message $msg
     Write-Error $msg
     exit 1
 }
+$port = $boundPort
+$SyncState.Port = $port
+try {
+    $utf8NoBomActive = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($activeServerFile, [string]$port, $utf8NoBomActive)
+} catch {}
 
 $iss = [System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
 $exportFunctions = @(
@@ -2038,6 +2061,7 @@ try {
         }
     }
 } finally {
+    try { if (Test-Path -LiteralPath $activeServerFile -PathType Leaf) { Remove-Item -LiteralPath $activeServerFile -Force -ErrorAction SilentlyContinue } } catch {}
     try { $listener.Stop() } catch {}
     foreach ($job in $activeJobs) {
         try { $job.PowerShell.Stop() } catch {}

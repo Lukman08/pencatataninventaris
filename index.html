@@ -256,7 +256,6 @@ button { cursor: pointer; }
 
 .intro {
   position: relative; overflow: hidden; margin-bottom: 22px; contain: style;
-  display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(240px, .85fr); gap: 18px 24px; align-items: center;
   padding: 24px 26px; border: 1px solid var(--glass-border); border-radius: 22px;
   background:
     radial-gradient(ellipse at 92% 8%, rgba(255, 146, 54, .18), transparent 18rem),
@@ -269,8 +268,6 @@ button { cursor: pointer; }
   border-radius: 50%; background: radial-gradient(circle, rgba(0, 122, 255, .10), rgba(0, 122, 255, 0) 68%);
   content: ""; pointer-events: none;
 }
-.intro-main { min-width: 0; }
-.eyebrow { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 3px 9px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-dark); font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-height: 1.15; }
 .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
 .device-status-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -279,37 +276,12 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .device-status[data-state="ready"]::before { background: #28b47e; box-shadow: 0 0 0 3px rgba(40, 180, 126, .18); }
 .device-status[data-state="error"]::before { background: var(--red); }
 .hero-detect-button { min-height: 36px; padding: 6px 13px; border-radius: 10px; font-size: 12px; }
-.detected-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .spec-chip {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface-soft); color: var(--ink); font-size: 11px; font-weight: 600;
 }
 .spec-chip strong { color: var(--blue-dark); font-weight: 750; }
-.intro-quick-actions {
-  display: grid; grid-template-columns: 1fr; gap: 9px;
-  padding: 13px; border: 1px solid var(--glass-border); border-radius: 16px;
-  background: var(--surface-soft); box-shadow: var(--glass-rim);
-}
-.quick-action-tile {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
-  background: var(--glass-strong); color: var(--ink); text-align: left;
-  transition: transform .18s cubic-bezier(.22, 1.25, .36, 1), border-color .15s, box-shadow .15s;
-}
-.quick-action-tile:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 8px 18px rgba(0, 122, 255, .14); }
-.quick-action-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.quick-action-icon {
-  display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 9px;
-  background: var(--blue-soft); color: var(--blue-dark); font-size: 14px; font-weight: 800;
-}
-.quick-action-tile.is-accent .quick-action-icon { background: var(--orange-soft); color: var(--orange-dark); }
-.quick-action-title { display: block; font-size: 12.5px; font-weight: 750; }
-.quick-action-sub { display: block; color: var(--muted); font-size: 11px; }
-.quick-action-kbd {
-  padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px;
-  background: var(--surface-soft); color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap;
-}
 
 .stats {
   margin-bottom: 22px; padding: 20px; overflow: hidden; contain: style;
@@ -615,6 +587,100 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
 .export-option small { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .export-hint { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 
+.import-progress-modal {
+  width: min(440px, 100%); padding: 0; overflow: hidden;
+  border: 1px solid var(--glass-border); border-radius: 20px;
+  background: var(--glass-strong);
+  box-shadow: 0 28px 68px rgba(14, 30, 62, .30), var(--glass-rim);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+}
+.mac-window-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 15px; border-bottom: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+.mac-traffic-lights { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.mac-dot {
+  width: 11px; height: 11px; border-radius: 50%;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .45), 0 0 0 .5px rgba(0, 0, 0, .14);
+}
+.mac-dot.is-red { background: #ff5f57; }
+.mac-dot.is-yellow { background: #febc2e; }
+.mac-dot.is-green { background: #28c840; }
+.mac-window-title {
+  flex: 1 1 auto; text-align: center;
+  color: var(--ink); font-size: 12.5px; font-weight: 700; letter-spacing: -.01em;
+}
+.mac-window-bar .modal-close { width: 26px; height: 26px; flex-basis: 26px; border-radius: 8px; font-size: 16px; }
+.mac-window-bar .modal-close:disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.import-progress-body { padding: 18px 20px 20px; }
+.import-file-row { display: flex; align-items: center; gap: 13px; }
+.import-file-badge {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 13px;
+  background: linear-gradient(145deg, #3ba4ff 0%, #006be6 100%);
+  color: #fff; font-size: 11px; font-weight: 850; letter-spacing: .04em;
+  box-shadow: 0 8px 18px rgba(0, 112, 243, .28), inset 0 1px 0 rgba(255, 255, 255, .42);
+  transition: background .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+.import-file-badge.is-done {
+  background: linear-gradient(145deg, #2ecc8f 0%, #16835d 100%);
+  box-shadow: 0 8px 18px rgba(22, 131, 93, .26), inset 0 1px 0 rgba(255, 255, 255, .42);
+  font-size: 18px;
+}
+.import-file-badge.is-error {
+  background: linear-gradient(145deg, #f05a65 0%, #c8323e 100%);
+  box-shadow: 0 8px 18px rgba(209, 59, 71, .26), inset 0 1px 0 rgba(255, 255, 255, .36);
+  font-size: 18px;
+}
+.import-file-info { flex: 1 1 0; min-width: 0; }
+.import-file-info h2 { margin: 0; font-size: 14px; font-weight: 750; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-file-info p { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
+.import-percent-readout {
+  flex: 0 0 auto; font-size: 22px; font-weight: 850; font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em; color: var(--blue-dark);
+}
+.import-percent-readout.is-done { color: var(--green); }
+.import-percent-readout.is-error { color: var(--red); }
+.import-progress-track {
+  position: relative; width: 100%; height: 10px; margin: 15px 0 9px; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--blue-soft);
+  box-shadow: inset 0 1px 2px rgba(15, 28, 52, .12);
+}
+.import-progress-fill {
+  position: relative; width: 0%; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #007aff 0%, #39b0ff 55%, #0a84ff 100%);
+  transition: width .16s cubic-bezier(.22, 1, .36, 1), background .25s ease;
+}
+.import-progress-fill.is-active::after {
+  position: absolute; inset: 0; content: "";
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .42) 50%, rgba(255, 255, 255, 0) 100%);
+  animation: import-shimmer 1.1s linear infinite;
+}
+.import-progress-fill.is-done { background: linear-gradient(90deg, #16835d 0%, #34d399 100%); }
+.import-progress-fill.is-error { background: linear-gradient(90deg, #d13b47 0%, #f43f5e 100%); }
+@keyframes import-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .import-progress-fill.is-active::after { animation: none; } }
+.import-progress-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted); }
+.import-progress-summary {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line);
+}
+.import-stat {
+  padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface-soft); text-align: center;
+}
+.import-stat span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.import-stat strong { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.import-stat.is-added strong { color: var(--green); }
+.import-stat.is-skipped strong { color: var(--amber); }
+.import-progress-error {
+  margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(209, 59, 71, .32); border-radius: 11px;
+  background: var(--red-soft); color: var(--red); font-size: 12px; font-weight: 600; line-height: 1.45;
+}
+.import-progress-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
 .list-tools { display: flex; gap: 9px; flex-wrap: wrap; }
 .search-wrap { position: relative; flex: 1; min-width: 200px; }
 .search-wrap span { position: absolute; top: 9px; left: 13px; color: var(--muted); }
@@ -716,8 +782,6 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
   .notice { right: 16px; bottom: 192px; }
 }
 @media (max-width: 900px) {
-  .intro { grid-template-columns: 1fr; }
-  .intro-quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .content { gap: 14px; }
   .shell { padding-right: 20px; padding-left: 20px; }
   .form-card { padding: 18px; }
@@ -728,7 +792,6 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
   .topbar { margin-bottom: 20px; }
   .topbar-right { width: 100%; align-items: flex-start; }
   .topbar-controls { justify-content: flex-start; }
-  .intro-quick-actions { grid-template-columns: 1fr; }
   .section-nav { bottom: 10px; width: calc(100vw - 20px); gap: 5px; padding: 7px 9px 7px; border-radius: 20px; }
   .manual-book-bubble { right: 12px; bottom: 112px; gap: 7px; padding: 6px 12px 6px 7px; font-size: 11.5px; }
   .manual-book-bubble-icon { width: 24px; height: 24px; font-size: 11px; }
@@ -812,47 +875,11 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
     </header>
 
     <section class="intro">
-      <div class="intro-main">
-        <p class="eyebrow">Live Asset Command Center</p>
-        <h1>Inventaris barang</h1>
-        <p class="subtitle">Catat, pantau, dan kelola perangkat IT antar ruangan secara real-time dan super ringan.</p>
-        <div class="device-status-bar">
-          <p class="device-status" id="hardwareStatus" data-state="checking" role="status" aria-live="polite">Mendeteksi spesifikasi PC...</p>
-          <button class="btn btn-secondary hero-detect-button" id="heroDetectSpecsButton" type="button">⌕ Deteksi spesifikasi PC ini</button>
-        </div>
-        <div class="detected-chips" id="detectedSpecChips" hidden></div>
-      </div>
-      <div class="intro-quick-actions" aria-label="Aksi cepat">
-        <button class="quick-action-tile" id="heroQuickAddBtn" type="button">
-          <span class="quick-action-left">
-            <span class="quick-action-icon" aria-hidden="true">＋</span>
-            <span>
-              <strong class="quick-action-title">Tambah Perangkat</strong>
-              <small class="quick-action-sub">Auto-isi dari spesifikasi PC ini</small>
-            </span>
-          </span>
-          <span class="quick-action-kbd">Form</span>
-        </button>
-        <button class="quick-action-tile is-accent" id="heroQuickSearchBtn" type="button">
-          <span class="quick-action-left">
-            <span class="quick-action-icon" aria-hidden="true">⌕</span>
-            <span>
-              <strong class="quick-action-title">Cari Aset Cepat</strong>
-              <small class="quick-action-sub">Filter gedung, ruangan, nama PC</small>
-            </span>
-          </span>
-          <span class="quick-action-kbd">Ctrl + K</span>
-        </button>
-        <button class="quick-action-tile" id="heroQuickManualBtn" type="button">
-          <span class="quick-action-left">
-            <span class="quick-action-icon" aria-hidden="true">▤</span>
-            <span>
-              <strong class="quick-action-title">Manual Book &amp; Deteksi</strong>
-              <small class="quick-action-sub">Panduan lengkap &amp; script Win 7–11</small>
-            </span>
-          </span>
-          <span class="quick-action-kbd">Panduan</span>
-        </button>
+      <h1>Inventaris barang</h1>
+      <p class="subtitle">Catat, pantau, dan kelola perangkat IT antar ruangan secara real-time dan super ringan.</p>
+      <div class="device-status-bar">
+        <p class="device-status" id="hardwareStatus" data-state="checking" role="status" aria-live="polite">Mendeteksi spesifikasi PC...</p>
+        <button class="btn btn-secondary hero-detect-button" id="heroDetectSpecsButton" type="button">⌕ Deteksi spesifikasi PC ini</button>
       </div>
     </section>
 
@@ -1234,7 +1261,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
               <h3>1. Deteksi Otomatis dari Halaman Depan</h3>
               <ol>
                 <li>Saat membuka formulir <strong>＋ Tambah data</strong> atau menekan <strong>⌕ Deteksi spesifikasi PC ini</strong>, aplikasi membaca informasi perangkat langsung melalui server (jika dibuka di server / WinRM aktif) atau browser.</li>
-                <li>Jika PC telah terdeteksi, chip ringkasan akan muncul di bawah status perangkat dan banner <strong>Terapkan ke Form</strong> otomatis tersedia di dalam formulir tambah data.</li>
+                <li>Jika PC telah terdeteksi, indikator status perangkat berubah hijau dan banner <strong>Terapkan ke Form</strong> otomatis tersedia di dalam formulir tambah data.</li>
               </ol>
               <h3>2. Deteksi Lengkap PC Klien (Support Windows 7 – Windows 11)</h3>
               <p>Jika PC klien berstatus workgroup dan belum mengaktifkan WinRM/WMI jarak jauh, cukup jalankan <strong>1 baris perintah</strong> berikut tanpa mengunduh file <code>.bat</code> apa pun:</p>
@@ -1268,7 +1295,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
               </ul>
               <h3>3. Import CSV &amp; Multi-Format Ekspor</h3>
               <ul>
-                <li><strong>↑ Import CSV</strong>: Menambahkan data baru dari file <code>.csv</code> secara aman tanpa menimpa data yang sudah sama (deteksi duplikat lewat ID, lokasi + nama PC, atau kesamaan isi).</li>
+                <li><strong>↑ Import CSV</strong>: Menambahkan data baru dari file <code>.csv</code> dengan popup progres persentase ala macOS secara aman tanpa menimpa data yang sudah sama (deteksi duplikat lewat ID, lokasi + nama PC, atau kesamaan isi).</li>
                 <li><strong>Export Rekap</strong> &amp; <strong>Export</strong>: Mendukung format <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF” pada dialog cetak), dan <strong>Word (.docx)</strong>.</li>
               </ul>
             </div>
@@ -1356,6 +1383,46 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
           <p class="export-hint">PDF akan membuka dialog cetak; pilih “Simpan sebagai PDF” untuk menyimpan berkas.</p>
         </section>
       </div>
+
+      <div class="modal-backdrop" id="importProgressModal" hidden>
+        <section class="card import-progress-modal" role="dialog" aria-modal="true" aria-labelledby="importProgressWindowTitle" tabindex="-1">
+          <div class="mac-window-bar">
+            <div class="mac-traffic-lights" aria-hidden="true">
+              <span class="mac-dot is-red"></span>
+              <span class="mac-dot is-yellow"></span>
+              <span class="mac-dot is-green"></span>
+            </div>
+            <span class="mac-window-title" id="importProgressWindowTitle">Impor Data CSV</span>
+            <button class="modal-close" id="closeImportProgressIcon" type="button" aria-label="Tutup jendela impor" disabled>&times;</button>
+          </div>
+          <div class="import-progress-body">
+            <div class="import-file-row">
+              <div class="import-file-badge" id="importFileBadge" aria-hidden="true">CSV</div>
+              <div class="import-file-info">
+                <h2 id="importProgressFileName">Menyiapkan berkas...</h2>
+                <p id="importProgressFileMeta">0 KB</p>
+              </div>
+              <div class="import-percent-readout" id="importProgressPercent">0%</div>
+            </div>
+            <div class="import-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="importProgressTrack">
+              <div class="import-progress-fill is-active" id="importProgressBar"></div>
+            </div>
+            <div class="import-progress-meta">
+              <span id="importProgressStatus">Membaca berkas CSV...</span>
+              <span id="importProgressPhase">Tahap 1/3</span>
+            </div>
+            <div class="import-progress-summary" id="importProgressSummary" hidden>
+              <div class="import-stat is-added"><span>Ditambahkan</span><strong id="importAddedCount">0</strong></div>
+              <div class="import-stat is-skipped"><span>Sudah Sama</span><strong id="importSkippedCount">0</strong></div>
+              <div class="import-stat"><span>Total Data</span><strong id="importTotalCount">0</strong></div>
+            </div>
+            <div class="import-progress-error" id="importProgressError" hidden></div>
+            <div class="import-progress-actions">
+              <button class="btn btn-primary" id="closeImportProgressButton" type="button" style="flex:0 0 auto; min-width:110px;" disabled>Memproses...</button>
+            </div>
+          </div>
+        </section>
+      </div>
     </section>
   </main>
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
@@ -1376,6 +1443,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const detailModal = document.getElementById("detailModal");
   const manualBookModal = document.getElementById("manualBookModal");
   const exportModal = document.getElementById("exportModal");
+  const importProgressModal = document.getElementById("importProgressModal");
   const heroDetectSpecsButton = document.getElementById("heroDetectSpecsButton");
   const hardwareStatus = document.getElementById("hardwareStatus");
   const serverUrlPill = document.getElementById("serverUrlPill");
@@ -3078,6 +3146,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       detectedPcSpecs = currentSpecs;
       hardwareStatus.dataset.state = "ready";
       hardwareStatus.textContent = "Nama PC, spesifikasi, dan monitor terdeteksi.";
+      updateFormSpecsBanner();
       const editId = document.getElementById("editId").value;
       if (applyToForm && !formModal.hidden && (!onlyNewItem || !editId)) {
         applyPcSpecs(currentSpecs, overwrite);
@@ -3099,6 +3168,77 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   if (heroDetectSpecsButton) {
     heroDetectSpecsButton.addEventListener("click", function () { detectPcSpecs(true, true, false, true); });
   }
+  if (serverUrlPill) {
+    serverUrlPill.addEventListener("click", async function () {
+      const targetUrl = serverUrlPill.dataset.copyUrl || (serverLanUrl ? serverLanUrl + "/" : window.location.origin + "/");
+      const ok = await copyTextToClipboard(targetUrl);
+      showNotice(ok ? ("Alamat server disalin: " + targetUrl) : ("Alamat server: " + targetUrl));
+    });
+  }
+  if (quickSyncBtn) {
+    quickSyncBtn.addEventListener("click", function () {
+      loadItems(true, false, true);
+    });
+  }
+  if (recapSearchEl) {
+    recapSearchEl.addEventListener("input", renderRoomRecapTable);
+  }
+  if (roomRecapRowsEl) {
+    roomRecapRowsEl.addEventListener("click", function (event) {
+      const rowEl = event.target.closest("tr[data-recap-building]");
+      if (!rowEl) return;
+      const bld = rowEl.dataset.recapBuilding === "Belum diisi" ? "" : rowEl.dataset.recapBuilding;
+      const rm = rowEl.dataset.recapRoom === "Belum diisi" ? "" : rowEl.dataset.recapRoom;
+      buildingFilterEl.value = bld;
+      render();
+      if (rm) roomFilterEl.value = rm;
+      render();
+      document.getElementById("inventory").scrollIntoView({ behavior: "smooth", block: "start" });
+      showNotice("Menampilkan aset untuk " + [rowEl.dataset.recapBuilding, rowEl.dataset.recapRoom].filter(Boolean).join(" · "));
+    });
+  }
+  if (resetBuildingBtn) {
+    resetBuildingBtn.addEventListener("click", function () {
+      search.value = "";
+      buildingFilterEl.value = "";
+      roomFilterEl.value = "";
+      conditionFilterEl.value = "";
+      render();
+    });
+  }
+  document.querySelectorAll("[data-condition-card]").forEach(function (card) {
+    card.addEventListener("click", function () {
+      const targetCond = card.dataset.conditionCard || "";
+      conditionFilterEl.value = (targetCond && conditionFilterEl.value === targetCond) ? "" : targetCond;
+      render();
+      document.getElementById("inventory").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  if (activeFiltersBar) {
+    activeFiltersBar.addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-clear-filter]");
+      if (!btn) return;
+      const kind = btn.dataset.clearFilter;
+      if (kind === "search" || kind === "all") search.value = "";
+      if (kind === "building" || kind === "all") { buildingFilterEl.value = ""; roomFilterEl.value = ""; }
+      if (kind === "room" || kind === "all") roomFilterEl.value = "";
+      if (kind === "condition" || kind === "all") conditionFilterEl.value = "";
+      render();
+    });
+  }
+  document.querySelectorAll("button.th-sort[data-sort-key]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const nextKey = btn.dataset.sortKey;
+      if (sortKey === nextKey) {
+        sortDir = sortDir === "asc" ? "desc" : "asc";
+      } else {
+        sortKey = nextKey;
+        sortDir = "asc";
+      }
+      currentPage = 1;
+      render();
+    });
+  });
 
   function openDeleteConfirm(item, trigger) {
     pendingDeleteItem = item;
@@ -3186,51 +3326,150 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   });
 
+  let detailCurrentItem = null;
+  let detailReturnFocus = null;
+
+  function openEditForm(item) {
+    document.getElementById("editId").value = item.id;
+    populateBuildingFields(item.building, item.room);
+    const pcDetails = parsePcSpecification(item.pcModel, item.pcSpecification);
+    document.getElementById("pcName").value = pcDetails.name;
+    document.getElementById("pcModel").value = pcDetails.model;
+    document.getElementById("pcProcessor").value = pcDetails.processor;
+    document.getElementById("pcRam").value = pcDetails.ram;
+    document.getElementById("pcStorage").value = pcDetails.storage;
+    document.getElementById("legacyPcSpecification").value = pcDetails.legacy.join("; ");
+    ["pcYear", "monitorModel", "monitorYear", "condition", "notes"].forEach(function (key) {
+      const value = item[key];
+      document.getElementById(key).value = value == null || value === 0 ? "" : value;
+    });
+    const printers = Array.isArray(item.printers) ? item.printers : [];
+    document.getElementById("hasPrinters").value = printers.length > 0 ? "ya" : "tidak";
+    document.getElementById("printerCount").value = String(Math.max(1, Math.min(5, printers.length)));
+    updatePrinterFields([]);
+    printers.forEach(function (printer, index) {
+      const number = index + 1;
+      document.getElementById("printerModel" + number).value = printer.model || "";
+      document.getElementById("printerYear" + number).value = printer.year || "";
+      document.getElementById("printerCondition" + number).value = printer.condition || "Belum diisi";
+    });
+    const scanners = Array.isArray(item.scanners) ? item.scanners : (item.scannerModel ? [{ model: item.scannerModel, year: item.scannerYear, condition: "Belum diisi" }] : []);
+    document.getElementById("hasScanners").value = scanners.length > 0 ? "ya" : "tidak";
+    document.getElementById("scannerCount").value = String(Math.max(1, Math.min(5, scanners.length)));
+    updateScannerFields([]);
+    scanners.forEach(function (scanner, index) {
+      const number = index + 1;
+      document.getElementById("scannerModel" + number).value = scanner.model || "";
+      document.getElementById("scannerYear" + number).value = scanner.year || "";
+      document.getElementById("scannerCondition" + number).value = scanner.condition || "Belum diisi";
+    });
+    validateInventoryYearFields();
+    document.getElementById("formTitle").textContent = "Edit data inventaris";
+    document.getElementById("submitButton").textContent = "Simpan perubahan";
+    document.getElementById("cancelEdit").hidden = false;
+    openFormModal();
+  }
+
+  function closeDetailModal() {
+    if (!detailModal || detailModal.hidden) return;
+    detailModal.hidden = true;
+    document.body.style.overflow = "";
+    detailCurrentItem = null;
+    const rf = detailReturnFocus;
+    detailReturnFocus = null;
+    if (rf && document.contains(rf)) rf.focus();
+  }
+
+  function openDetailModal(item, trigger) {
+    if (!detailModal) return;
+    detailCurrentItem = item;
+    detailReturnFocus = trigger || null;
+    const pc = parsePcSpecification(item.pcModel, item.pcSpecification);
+    const p = getItemPeripherals(item);
+    const location = [item.building, item.room].filter(Boolean).join(" · ") || "-";
+    document.getElementById("detailTitle").textContent = pc.name || pc.model || "Detail aset perangkat";
+    document.getElementById("detailSubtitle").textContent = "No. " + (item.no || "-") + " · " + location;
+
+    function peripheralDetailRows(list, label) {
+      if (!list.length) return '<div class="detail-v" style="color:var(--muted)">Tidak ada</div>';
+      return list.map(function (dev, idx) {
+        const meta = [dev.year ? "Tahun " + dev.year : "", dev.condition ? "Kondisi " + dev.condition : ""].filter(Boolean).join(" · ");
+        return '<div style="margin-bottom:6px"><strong>' + label + " " + (idx + 1) + ":</strong> " + safeText(dev.model || "Belum diisi") +
+          (meta ? '<br><small style="color:var(--muted)">' + safeText(meta) + "</small>" : "") + "</div>";
+      }).join("");
+    }
+
+    document.getElementById("detailBody").innerHTML =
+      '<div class="detail-badges">' +
+        '<span class="spec-chip"><strong>Gedung:</strong> ' + safeText(item.building || "-") + "</span>" +
+        '<span class="spec-chip"><strong>Ruangan:</strong> ' + safeText(item.room || "-") + "</span>" +
+        '<span class="condition" data-condition="' + safeText(item.condition) + '">' + safeText(item.condition || "Belum diisi") + "</span>" +
+      "</div>" +
+      '<div class="detail-grid">' +
+        '<div class="detail-box"><h3>Komputer (PC)</h3><div class="detail-kv">' +
+          '<span class="detail-k">Nama PC</span><span class="detail-v">' + safeText(pc.name || "-") + "</span>" +
+          '<span class="detail-k">Merk / Model</span><span class="detail-v">' + safeText(pc.model || "-") + "</span>" +
+          '<span class="detail-k">Tahun</span><span class="detail-v">' + safeText(item.pcYear || "-") + "</span>" +
+          '<span class="detail-k">Processor</span><span class="detail-v">' + safeText(pc.processor || "-") + "</span>" +
+          '<span class="detail-k">RAM</span><span class="detail-v">' + safeText(pc.ram || "-") + "</span>" +
+          '<span class="detail-k">Storage</span><span class="detail-v">' + safeText(pc.storage || "-") + "</span>" +
+        "</div></div>" +
+        '<div class="detail-box"><h3>Monitor &amp; Catatan</h3><div class="detail-kv">' +
+          '<span class="detail-k">Monitor</span><span class="detail-v">' + safeText(item.monitorModel || "-") + "</span>" +
+          '<span class="detail-k">Tahun Monitor</span><span class="detail-v">' + safeText(item.monitorYear || "-") + "</span>" +
+          '<span class="detail-k">Catatan</span><span class="detail-v">' + safeText(item.notes || "-") + "</span>" +
+        "</div></div>" +
+        '<div class="detail-box"><h3>Printer (' + p.printers.length + ")</h3>" + peripheralDetailRows(p.printers, "Printer") + "</div>" +
+        '<div class="detail-box"><h3>Scanner (' + p.scanners.length + ")</h3>" + peripheralDetailRows(p.scanners, "Scanner") + "</div>" +
+      "</div>";
+
+    detailModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    document.getElementById("closeDetailModalButton").focus();
+  }
+
+  if (detailModal) {
+    document.getElementById("closeDetailModalButton").addEventListener("click", closeDetailModal);
+    detailModal.addEventListener("click", function (event) {
+      if (event.target === detailModal) closeDetailModal();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (!detailModal.hidden && event.key === "Escape") closeDetailModal();
+    });
+    document.getElementById("detailCopyBtn").addEventListener("click", async function () {
+      if (!detailCurrentItem) return;
+      const ok = await copyTextToClipboard(buildQrText(detailCurrentItem));
+      showNotice(ok ? "Ringkasan perangkat berhasil disalin." : "Gagal menyalin ringkasan.");
+    });
+    document.getElementById("detailQrBtn").addEventListener("click", function () {
+      if (!detailCurrentItem) return;
+      const targetItem = detailCurrentItem;
+      closeDetailModal();
+      openQrModal(targetItem, null);
+    });
+    document.getElementById("detailEditBtn").addEventListener("click", function () {
+      if (!detailCurrentItem) return;
+      const targetItem = detailCurrentItem;
+      closeDetailModal();
+      openEditForm(targetItem);
+    });
+    document.getElementById("detailDeleteBtn").addEventListener("click", function () {
+      if (!detailCurrentItem) return;
+      const targetItem = detailCurrentItem;
+      closeDetailModal();
+      openDeleteConfirm(targetItem, null);
+    });
+  }
+
   rows.addEventListener("click", function (event) {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
     const item = items.find(function (entry) { return entry.id === button.dataset.id; });
     if (!item) return;
-    if (button.dataset.action === "edit") {
-      document.getElementById("editId").value = item.id;
-      populateBuildingFields(item.building, item.room);
-      const pcDetails = parsePcSpecification(item.pcModel, item.pcSpecification);
-      document.getElementById("pcName").value = pcDetails.name;
-      document.getElementById("pcModel").value = pcDetails.model;
-      document.getElementById("pcProcessor").value = pcDetails.processor;
-      document.getElementById("pcRam").value = pcDetails.ram;
-      document.getElementById("pcStorage").value = pcDetails.storage;
-      document.getElementById("legacyPcSpecification").value = pcDetails.legacy.join("; ");
-      ["pcYear", "monitorModel", "monitorYear",
-        "condition", "notes"].forEach(function (key) {
-        const value = item[key];
-        document.getElementById(key).value = value == null || value === 0 ? "" : value;
-      });
-      const printers = Array.isArray(item.printers) ? item.printers : [];
-      document.getElementById("hasPrinters").value = printers.length > 0 ? "ya" : "tidak";
-      document.getElementById("printerCount").value = String(Math.max(1, Math.min(5, printers.length)));
-      updatePrinterFields([]);
-      printers.forEach(function (printer, index) {
-        const number = index + 1;
-        document.getElementById("printerModel" + number).value = printer.model || "";
-        document.getElementById("printerYear" + number).value = printer.year || "";
-        document.getElementById("printerCondition" + number).value = printer.condition || "Belum diisi";
-      });
-      const scanners = Array.isArray(item.scanners) ? item.scanners : (item.scannerModel ? [{ model: item.scannerModel, year: item.scannerYear, condition: "Belum diisi" }] : []);
-      document.getElementById("hasScanners").value = scanners.length > 0 ? "ya" : "tidak";
-      document.getElementById("scannerCount").value = String(Math.max(1, Math.min(5, scanners.length)));
-      updateScannerFields([]);
-      scanners.forEach(function (scanner, index) {
-        const number = index + 1;
-        document.getElementById("scannerModel" + number).value = scanner.model || "";
-        document.getElementById("scannerYear" + number).value = scanner.year || "";
-        document.getElementById("scannerCondition" + number).value = scanner.condition || "Belum diisi";
-      });
-      validateInventoryYearFields();
-      document.getElementById("formTitle").textContent = "Edit data inventaris";
-      document.getElementById("submitButton").textContent = "Simpan perubahan";
-      document.getElementById("cancelEdit").hidden = false;
-      openFormModal();
+    if (button.dataset.action === "detail") {
+      openDetailModal(item, button);
+    } else if (button.dataset.action === "edit") {
+      openEditForm(item);
     } else if (button.dataset.action === "delete") {
       openDeleteConfirm(item, button);
     } else if (button.dataset.action === "qr") {
@@ -4057,6 +4296,254 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   const importCsvButton = document.getElementById("importCsvButton");
   const importCsvInput = document.getElementById("importCsvInput");
+  let importProgressBusy = false;
+
+  function formatCsvFileSize(bytes) {
+    const size = Number(bytes) || 0;
+    if (size < 1024) return size + " B";
+    if (size < 1024 * 1024) return (size / 1024).toFixed(1).replace(/\.0$/, "") + " KB";
+    return (size / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function closeImportProgressModal() {
+    if (!importProgressModal || importProgressBusy) return;
+    importProgressModal.hidden = true;
+    document.body.style.overflow = "";
+    if (importCsvButton) importCsvButton.focus();
+  }
+
+  (function setupImportProgressModal() {
+    if (!importProgressModal) return;
+    const closeBtn = document.getElementById("closeImportProgressButton");
+    const closeIcon = document.getElementById("closeImportProgressIcon");
+    if (closeBtn) closeBtn.addEventListener("click", closeImportProgressModal);
+    if (closeIcon) closeIcon.addEventListener("click", closeImportProgressModal);
+    importProgressModal.addEventListener("click", function (event) {
+      if (event.target === importProgressModal) closeImportProgressModal();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (!importProgressModal.hidden && !importProgressBusy && event.key === "Escape") {
+        closeImportProgressModal();
+      }
+    });
+  })();
+
+  function createImportProgressController(file) {
+    const badgeEl = document.getElementById("importFileBadge");
+    const nameEl = document.getElementById("importProgressFileName");
+    const metaEl = document.getElementById("importProgressFileMeta");
+    const percentEl = document.getElementById("importProgressPercent");
+    const trackEl = document.getElementById("importProgressTrack");
+    const barEl = document.getElementById("importProgressBar");
+    const statusEl = document.getElementById("importProgressStatus");
+    const phaseEl = document.getElementById("importProgressPhase");
+    const summaryEl = document.getElementById("importProgressSummary");
+    const addedEl = document.getElementById("importAddedCount");
+    const skippedEl = document.getElementById("importSkippedCount");
+    const totalEl = document.getElementById("importTotalCount");
+    const errorEl = document.getElementById("importProgressError");
+    const closeBtn = document.getElementById("closeImportProgressButton");
+    const closeIcon = document.getElementById("closeImportProgressIcon");
+
+    let displayed = 0;
+    let target = 0;
+    let rafId = 0;
+    let trickleTimer = 0;
+    let settleResolvers = [];
+
+    function renderVisual(val) {
+      const clamped = Math.max(0, Math.min(100, val));
+      const rounded = Math.round(clamped);
+      barEl.style.width = clamped.toFixed(1) + "%";
+      percentEl.textContent = rounded + "%";
+      trackEl.setAttribute("aria-valuenow", String(rounded));
+    }
+
+    function stepAnimation() {
+      const diff = target - displayed;
+      if (Math.abs(diff) <= 0.35 || document.hidden) {
+        displayed = target;
+        renderVisual(displayed);
+        rafId = 0;
+        const listeners = settleResolvers.slice();
+        settleResolvers = [];
+        listeners.forEach(function (fn) { fn(); });
+        return;
+      }
+      displayed += Math.max(diff * 0.22, 1.4);
+      if (displayed > target) displayed = target;
+      renderVisual(displayed);
+      rafId = window.requestAnimationFrame(stepAnimation);
+    }
+
+    function setProgress(nextTarget, statusText, phaseText) {
+      target = Math.max(target, Math.max(0, Math.min(100, nextTarget)));
+      if (statusText) statusEl.textContent = statusText;
+      if (phaseText) phaseEl.textContent = phaseText;
+      if (!rafId) rafId = window.requestAnimationFrame(stepAnimation);
+    }
+
+    function waitSettled() {
+      if (Math.abs(target - displayed) <= 0.35 && !rafId) {
+        return Promise.resolve();
+      }
+      return new Promise(function (resolve) {
+        settleResolvers.push(resolve);
+      });
+    }
+
+    function stopTrickle() {
+      if (trickleTimer) {
+        window.clearInterval(trickleTimer);
+        trickleTimer = 0;
+      }
+    }
+
+    function startServerTrickle() {
+      stopTrickle();
+      trickleTimer = window.setInterval(function () {
+        if (target < 95) {
+          setProgress(Math.min(95, target + (target < 88 ? 2.4 : 0.8)));
+        }
+      }, 110);
+    }
+
+    importProgressBusy = true;
+    badgeEl.className = "import-file-badge";
+    badgeEl.textContent = "CSV";
+    nameEl.textContent = file.name || "berkas.csv";
+    metaEl.textContent = formatCsvFileSize(file.size) + " • Siap diimpor";
+    percentEl.className = "import-percent-readout";
+    barEl.className = "import-progress-fill is-active";
+    summaryEl.hidden = true;
+    errorEl.hidden = true;
+    errorEl.textContent = "";
+    closeBtn.disabled = true;
+    closeBtn.textContent = "Memproses...";
+    closeIcon.disabled = true;
+    renderVisual(0);
+    setProgress(8, "Membaca berkas CSV...", "Tahap 1/3");
+
+    importProgressModal.hidden = false;
+    document.body.style.overflow = "hidden";
+
+    return {
+      setProgress: setProgress,
+      startServerTrickle: startServerTrickle,
+      complete: async function (added, skipped, total) {
+        stopTrickle();
+        setProgress(100, "Memvalidasi & menyinkronkan database...", "Selesai");
+        await waitSettled();
+        importProgressBusy = false;
+        badgeEl.className = "import-file-badge is-done";
+        badgeEl.textContent = "✓";
+        percentEl.className = "import-percent-readout is-done";
+        barEl.className = "import-progress-fill is-done";
+        statusEl.textContent = added > 0
+          ? "Impor selesai · " + added + " data baru ditambahkan"
+          : (skipped > 0 ? "Selesai · Semua data sudah ada di database" : "Selesai · Tidak ada data baru");
+        phaseEl.textContent = "100% Selesai";
+        metaEl.textContent = formatCsvFileSize(file.size) + " • Sinkronisasi berhasil";
+        addedEl.textContent = String(added);
+        skippedEl.textContent = String(skipped);
+        totalEl.textContent = String(total);
+        summaryEl.hidden = false;
+        closeBtn.disabled = false;
+        closeBtn.textContent = "Selesai";
+        closeIcon.disabled = false;
+        closeBtn.focus();
+      },
+      fail: function (message) {
+        stopTrickle();
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        importProgressBusy = false;
+        badgeEl.className = "import-file-badge is-error";
+        badgeEl.textContent = "!";
+        percentEl.className = "import-percent-readout is-error";
+        barEl.className = "import-progress-fill is-error";
+        statusEl.textContent = "Impor CSV terhenti";
+        phaseEl.textContent = "Gagal";
+        metaEl.textContent = formatCsvFileSize(file.size) + " • Gagal memproses";
+        errorEl.textContent = message || "Terjadi kesalahan saat mengimpor berkas CSV.";
+        errorEl.hidden = false;
+        closeBtn.disabled = false;
+        closeBtn.textContent = "Tutup";
+        closeIcon.disabled = false;
+        closeBtn.focus();
+      }
+    };
+  }
+
+  function readCsvFileWithProgress(file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onprogress = function (event) {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(8 + Math.round((event.loaded / event.total) * 18));
+        }
+      };
+      reader.onload = function () {
+        onProgress(28);
+        resolve(String(reader.result || ""));
+      };
+      reader.onerror = function () {
+        reject(new Error("Gagal membaca berkas CSV."));
+      };
+      reader.readAsText(file, "UTF-8");
+    });
+  }
+
+  function uploadCsvWithProgress(csvText, onUploadProgress, onProcessing) {
+    return new Promise(function (resolve, reject) {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/import", true);
+      xhr.setRequestHeader("Content-Type", "text/csv; charset=utf-8");
+
+      if (xhr.upload) {
+        xhr.upload.onprogress = function (event) {
+          if (event.lengthComputable && event.total > 0) {
+            onUploadProgress(28 + Math.round((event.loaded / event.total) * 52));
+          }
+        };
+        xhr.upload.onload = function () {
+          onProcessing();
+        };
+      }
+
+      xhr.onload = function () {
+        let payload = {};
+        try {
+          payload = JSON.parse(xhr.responseText || "{}");
+        } catch (err) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            reject(new Error("Respons server tidak berisi JSON yang valid."));
+            return;
+          }
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(new Error(payload.error || "Server mengembalikan status " + xhr.status + "."));
+          return;
+        }
+        const etag = xhr.getResponseHeader("ETag") || "";
+        if (payload && typeof payload === "object" && etag) {
+          Object.defineProperty(payload, "_etag", { value: etag, enumerable: false });
+        }
+        resolve(payload);
+      };
+
+      xhr.onerror = function () {
+        reject(new Error("Koneksi ke server terputus saat mengunggah CSV."));
+      };
+      xhr.onabort = function () {
+        reject(new Error("Proses impor CSV dibatalkan."));
+      };
+      xhr.send(csvText);
+    });
+  }
+
   if (importCsvButton && importCsvInput) {
     importCsvButton.addEventListener("click", function () {
       importCsvInput.value = "";
@@ -4085,25 +4572,29 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const originalLabel = importCsvButton.textContent;
       importCsvButton.disabled = true;
       importCsvButton.textContent = "Mengimpor...";
+      const progressUi = createImportProgressController(file);
       try {
-        const csvText = typeof file.text === "function"
-          ? await file.text()
-          : await new Promise(function (resolve, reject) {
-              const reader = new FileReader();
-              reader.onload = function () { resolve(String(reader.result || "")); };
-              reader.onerror = function () { reject(new Error("Gagal membaca berkas CSV.")); };
-              reader.readAsText(file, "UTF-8");
-            });
-
-        const result = await apiRequest("/api/import", {
-          method: "POST",
-          headers: { "Content-Type": "text/csv; charset=utf-8" },
-          body: csvText
+        const csvText = await readCsvFileWithProgress(file, function (pct) {
+          progressUi.setProgress(pct, "Membaca berkas CSV...", "Tahap 1/3");
         });
+
+        progressUi.setProgress(30, "Mengunggah data ke server...", "Tahap 2/3");
+        const result = await uploadCsvWithProgress(
+          csvText,
+          function (pct) {
+            progressUi.setProgress(pct, "Mengunggah data ke server...", "Tahap 2/3");
+          },
+          function () {
+            progressUi.setProgress(82, "Menyimpan & mengecek duplikat...", "Tahap 3/3");
+            progressUi.startServerTrickle();
+          }
+        );
+
         applyServerItems(result.items, result._etag);
         render();
         const added = Number(result.added) || 0;
         const skipped = Number(result.skipped) || 0;
+        await progressUi.complete(added, skipped, items.length);
         if (added > 0 && skipped > 0) {
           showNotice("Import CSV berhasil: " + added + " data baru ditambahkan (" + skipped + " data lainnya sudah sama).");
         } else if (added > 0) {
@@ -4115,7 +4606,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
       } catch (error) {
         console.error("Gagal mengimpor CSV:", error);
-        showNotice("Gagal mengimpor CSV. " + error.message);
+        progressUi.fail(error && error.message ? error.message : "Gagal memproses berkas CSV.");
+        showNotice("Gagal mengimpor CSV. " + (error && error.message ? error.message : ""));
       } finally {
         importCsvButton.disabled = false;
         importCsvButton.textContent = originalLabel;
@@ -4163,9 +4655,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
 
   function getClientScanCommandText() {
-    const baseUrl = (window.location.origin && window.location.origin !== "null")
-      ? window.location.origin
-      : "http://192.168.24.140:8765";
+    const baseUrl = serverLanUrl
+      ? serverLanUrl
+      : ((window.location.origin && window.location.origin !== "null")
+        ? window.location.origin
+        : "http://127.0.0.1:8765");
     return 'powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString(\'' + baseUrl + '/api/scan\')|iex"';
   }
 
@@ -4196,6 +4690,31 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return copied;
   }
 
+  function setManualBookTab(tabName) {
+    document.querySelectorAll("#manualBookTabs [data-manual-tab]").forEach(function (btn) {
+      const active = btn.dataset.manualTab === tabName;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll("#clientManualContent [data-manual-panel]").forEach(function (panel) {
+      panel.hidden = panel.dataset.manualPanel !== tabName;
+    });
+  }
+
+  function closeManualBookModal() {
+    manualBookModal.hidden = true;
+    document.body.style.overflow = "";
+    document.getElementById("manualBookButton").focus();
+  }
+
+  const manualBookTabsEl = document.getElementById("manualBookTabs");
+  if (manualBookTabsEl) {
+    manualBookTabsEl.addEventListener("click", function (event) {
+      const tabBtn = event.target.closest("[data-manual-tab]");
+      if (tabBtn) setManualBookTab(tabBtn.dataset.manualTab);
+    });
+  }
+
   let copyResetTimer = 0;
   manualBookModal.addEventListener("click", async function (event) {
     const button = event.target.closest("button.copy-cmd-button[data-copy-target]");
@@ -4207,10 +4726,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (targetId === "clientScanCmd") targetEl.textContent = text;
     const ok = await copyTextToClipboard(text);
     if (ok) {
+      const prevLabel = button.dataset.originalLabel || button.textContent;
+      button.dataset.originalLabel = prevLabel;
       button.textContent = "Tersalin ✓";
       window.clearTimeout(copyResetTimer);
       copyResetTimer = window.setTimeout(function () {
-        button.textContent = "Salin Perintah";
+        button.textContent = prevLabel;
       }, 2000);
       showNotice(button.dataset.copyNotice || "Perintah berhasil disalin.");
     } else {
@@ -4221,21 +4742,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.getElementById("manualBookButton").addEventListener("click", function () {
     const scanCmdEl = document.getElementById("clientScanCmd");
     if (scanCmdEl) scanCmdEl.textContent = getClientScanCommandText();
+    const lanUrlEl = document.getElementById("manualServerLanUrl");
+    if (lanUrlEl) lanUrlEl.textContent = (serverLanUrl || window.location.origin || "http://127.0.0.1:8765") + "/";
     manualBookModal.querySelectorAll("button.copy-cmd-button").forEach(function (btn) {
-      btn.textContent = "Salin Perintah";
+      if (btn.dataset.originalLabel) btn.textContent = btn.dataset.originalLabel;
     });
     manualBookModal.hidden = false;
+    document.body.style.overflow = "hidden";
     document.getElementById("closeManualBookButton").focus();
   });
-  document.getElementById("closeManualBookButton").addEventListener("click", function () {
-    manualBookModal.hidden = true;
-    document.getElementById("manualBookButton").focus();
-  });
+  document.getElementById("closeManualBookButton").addEventListener("click", closeManualBookModal);
   manualBookModal.addEventListener("click", function (event) {
-    if (event.target === manualBookModal) {
-      manualBookModal.hidden = true;
-      document.getElementById("manualBookButton").focus();
-    }
+    if (event.target === manualBookModal) closeManualBookModal();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (!manualBookModal.hidden && event.key === "Escape") closeManualBookModal();
   });
 
   document.getElementById("today").textContent = new Intl.DateTimeFormat("id-ID", {
@@ -4298,7 +4819,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       search.select();
     } else if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const tag = document.activeElement && document.activeElement.tagName;
-      if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && formModal.hidden && deleteConfirmModal.hidden && manualBookModal.hidden && exportModal.hidden) {
+      if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && formModal.hidden && deleteConfirmModal.hidden && (!detailModal || detailModal.hidden) && manualBookModal.hidden && exportModal.hidden && (!importProgressModal || importProgressModal.hidden) && qrModal.hidden) {
         event.preventDefault();
         search.focus();
       }
@@ -4309,6 +4830,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function startApp() {
     if (appStarted) return;
     appStarted = true;
+    loadServerInfo();
     loadItems(true).finally(function () {
       const runDetect = function () { detectPcSpecs(false, true, true, false); };
       if (typeof window.requestIdleCallback === "function") {
@@ -4321,7 +4843,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // dan langsung cek ulang ketika tab dibuka kembali atau koneksi pulih.
     const AUTO_REFRESH_MS = 10000;
     function hasOpenModal() {
-      return !formModal.hidden || !deleteConfirmModal.hidden || !manualBookModal.hidden || !exportModal.hidden || !qrModal.hidden;
+      return !formModal.hidden || !deleteConfirmModal.hidden || (detailModal && !detailModal.hidden) || !manualBookModal.hidden || !exportModal.hidden || (importProgressModal && !importProgressModal.hidden) || !qrModal.hidden;
     }
     window.setInterval(function () {
       if (!document.hidden && !hasOpenModal()) loadItems(false, true);

@@ -1,27 +1,27 @@
 # 💻 Inventaris Tim IT — Catatan Aset Versi Web
 
 Halo, bestie IT! 👋✨  
-Selamat datang di **Aplikasi Pencatatan Inventaris Tim IT** — web app ringan bergaya **macOS Liquid Glass** (nuansa **Orange & Biru** yang clean & cozy) buat nyatet, mantau, dan ngerapiin semua aset perangkat kantor dari satu tempat.
+Selamat datang di **Aplikasi Pencatatan Inventaris Tim IT** — web app ringan bergaya **macOS Liquid Glass** (tersedia mode **Terang & Gelap** bernuansa **Orange & Biru** yang clean & interaktif) untuk mencatat, memantau, dan merapikan seluruh aset perangkat kantor dari satu tempat.
 
-Nggak perlu install macem-macem, nggak perlu download file client tambahan lagi — **tinggal buka di browser, masukin kode akses, beres!** 🚀
+Tidak perlu install runtime tambahan, tidak perlu download file client lagi — **cukup jalankan server, buka di browser, masukkan kode akses, selesai!** 🚀
 
 ---
 
 ## 📦 Download Aplikasi di Sini
 
-Ambil langsung versi terbaru dari repository resmi [`Lukman08/pencatataninventaris`](https://github.com/Lukman08/pencatataninventaris.git):
+Ambil langsung versi terbaru dari repository [`Lukman08/pencatataninventaris`](https://github.com/Lukman08/pencatataninventaris.git):
 
 - 🌐 **Download Langsung (Browser):**  
-  👉 **[Download Aplikasi — `pencatatinventaris.zip`](https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip)**  
-  *(Jika browser menyimpan sebagai `pencatataninventaris-master.zip`, cukup ekstrak atau ubah namanya menjadi `pencatatinventaris.zip`.)*
+  👉 **[Download Aplikasi — `pencatataninventaris.zip`](https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip)**  
+  *(Jika browser menyimpan sebagai `pencatataninventaris-master.zip`, ekstrak langsung ke folder kerja Anda.)*
 
-- ⚡ **Download Otomatis Langsung Jadi `pencatatinventaris.zip` (PowerShell / CMD):**
+- ⚡ **Download Otomatis Langsung Jadi `pencatataninventaris.zip` (PowerShell / CMD):**
   ```powershell
-  powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatatinventaris.zip"
+  powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatataninventaris.zip"
   ```
   atau via `curl`:
   ```bash
-  curl -L -o pencatatinventaris.zip https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip
+  curl -L -o pencatataninventaris.zip https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip
   ```
 
 - 🧑‍💻 **Via Git Clone:**
@@ -31,62 +31,65 @@ Ambil langsung versi terbaru dari repository resmi [`Lukman08/pencatataninventar
 
 ---
 
-## ✨ Vibe & Fitur Utama
+## ✨ Fitur Utama & Peningkatan Terbaru
 
-- 🪟 **macOS Glass UI + Bottom Dock**  
-  Tampilan kaca frosted yang ringan & smooth, lengkap dengan macOS Dock di bawah (`01 Home`, `02 Rekap ruangan`, `03 Ringkasan kondisi`, `04 Data inventaris`) biar pindah section tinggal klik.
+- 🪟 **macOS Liquid Glass UI (Mode Terang & Gelap) + Bottom Dock**  
+  Tampilan kaca frosted modern dengan tombol **🌙 Gelap / ☀ Terang** di pojok kanan atas serta **macOS Dock** di bawah (`01 Home`, `02 Rekap ruangan`, `03 Ringkasan kondisi`, `04 Data inventaris`).
 - 🔐 **Access Gate (Kode Akses)**  
-  Aplikasi aman di jaringan intranet karena dilindungi layar kunci kode akses saat tab baru dibuka. *(Hubungi **Team IT** untuk kode aksesnya, ya!)*
-- ⚡ **Deteksi Perangkat Langsung & Lengkap (Windows 7 – Windows 11)**  
-  Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — otomatis kebaca lewat browser/WinRM jaringan. Butuh deteksi lengkap **Nama PC, Merk/Model, Processor, RAM (beserta DDR), Hardisk/SSD, & Monitor (inch)** di PC client Windows 7 hingga Windows 11 tanpa download `.bat`? Tinggal salin 1 baris perintah dari **Manual Book** (`Salin Perintah`) ke **Command Prompt (CMD) / PowerShell**!
-- 📊 **Rekap Otomatis per Gedung & Ruangan**  
-  Jumlah PC, Monitor, Printer, dan Scanner otomatis ke-rekap rapi per gedung & ruangan, lengkap dengan tombol **Export Rekap** (**CSV**, **PDF**, & **Word `.docx`**).
-- 🏢 **Filter Gedung & Ringkasan Kondisi**  
-  Cek total PC (`Baik`, `Rusak Ringan`, `Rusak Berat`) dalam sekali lihat. Klik kartu nama gedung buat langsung filter, klik lagi buat reset!
+  Aplikasi aman di jaringan intranet karena dilindungi layar kunci kode akses setiap tab baru dibuka. *(Hubungi **Team IT** untuk mendapatkan kode akses.)*
+- ⚡ **Deteksi Perangkat Langsung & Lengkap (Support Windows 7 – Windows 11)**  
+  Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — otomatis terbaca lewat browser/WinRM jaringan. Untuk deteksi lengkap **Nama PC, Merk/Model, Processor, RAM (beserta tipe DDR), Hardisk/SSD, & Monitor (inch)** di PC client workgroup **Windows 7 (PowerShell 2.0) hingga Windows 11** tanpa download `.bat`, tinggal salin 1 baris perintah dari **Manual Book** (`Salin Perintah`) ke **Command Prompt (CMD) / PowerShell**!
+- 📊 **Rekap Ruangan Interaktif**  
+  Jumlah PC, Monitor, Printer, dan Scanner otomatis dijumlahkan per gedung & ruangan dengan total keseluruhan di bagian bawah tabel, kolom pencarian cepat, tombol **Export Rekap** (**CSV**, **PDF**, **Word `.docx`**), serta **klik baris ruangan** untuk langsung memfilter daftar perangkat!
+- 🏢 **Proporsi Kesehatan PC, Filter Gedung & Kondisi Interaktif**  
+  Grafik bar kesehatan PC real-time serta kartu **Total PC**, **Kondisi Baik**, **Perlu Perbaikan (Rusak Ringan)**, dan **Rusak (Rusak Berat)** yang bisa **langsung diklik untuk memfilter data** — lengkap dengan **Filter Chips** aktif dan **1-klik Reset Filter**.
+- 👁️ **Detail Aset, Sorting & Pilihan Baris per Halaman**  
+  Klik nama lokasi atau ikon **👁** untuk melihat kartu detail lengkap perangkat, klik judul kolom (**No**, **Lokasi**, **Kondisi**) untuk mengurutkan data, serta pilih tampilan **5 / 10 / 25 / 50 data per halaman**.
 - 🔎 **Spotlight Search Shortcut**  
-  Tekan **`Ctrl + K`** (atau **`/`**) kapan aja buat langsung loncat ke kolom pencarian.
+  Tekan **`Ctrl + K`** (atau **`/`**) kapan saja untuk langsung fokus ke kolom pencarian, dan **`Esc`** untuk menutup modal apa pun.
 - 🏷️ **QR Code & Cetak Label**  
-  Generate QR Code untuk tiap unit perangkat, tinggal unduh PNG atau langsung cetak labelnya.
-- 📥 **Import & Multi-Format Export**  
-  Impor berkas **`.csv`** dengan aman *(hanya data baru yang ditambahkan tanpa me-replace data yang sudah sama)*, serta download laporan kapan aja dalam format **CSV (`.csv`)**, **PDF**, atau **Word (`.docx`)**.
-- 🚀 **Super Ringan & Fast Sync**  
-  Sudah di-optimize pakai **Gzip compression**, **ETag / 304 cache**, dan sinkronisasi otomatis tiap 10 detik tanpa reload halaman.
+  Generate QR Code untuk tiap unit perangkat, unduh sebagai PNG, atau langsung cetak label stiker.
+- 📥 **Import CSV Anti-Duplikat (Popup Progres macOS) & Multi-Format Export**  
+  Impor berkas **`.csv`** dengan popup persentase progres ala macOS secara real-time *(aman, hanya menambahkan data baru tanpa menimpa data yang sudah sama)*, serta ekspor laporan dalam format **CSV (`.csv`)**, **PDF**, atau **Word (`.docx`)**.
+- 🚀 **Super Ringan, Multi-Klien & Fast Sync**  
+  Server mendukung koneksi paralel (`RunspacePool`), pembacaan/penulisan CSV cepat (`TextFieldParser` + `StringBuilder`), serialisasi JSON cepat (`JavaScriptSerializer`), pre-warm cache spesifikasi server, kompresi **Gzip**, **ETag + `304 Not Modified`**, dan snapshot cache browser lokal sehingga akses data sangat ringan dan responsif!
 
 ---
 
-## 🛠️ Yang Perlu Disiapkan (No Ribet!)
+## 🛠️ Yang Perlu Disiapkan
 
-1. 💻 **1 Komputer Server Windows** sebagai host server & penyimpan database CSV.
-2. 📊 **Database CSV** di `database\datainventarisit2026.csv` *(bisa langsung dibuka di Excel / Notepad / VS Code)*.
+1. 💻 **1 Komputer Server Windows** (Windows 7 / 10 / 11) sebagai host server & penyimpan database CSV.
+2. 📊 **Database CSV** di `database\datainventarisit2026.csv` *(format UTF-8 BOM, langsung bisa dibuka di Excel / Notepad / VS Code)*.
 3. 🌐 **Jaringan LAN / Wi-Fi** yang terhubung antar komputer kantor.
-4. 🔥 **Windows Firewall** izinkan port TCP `8765` untuk jaringan lokal tepercaya.
+4. 🔥 **Windows Firewall** izinkan port TCP `8765` untuk jaringan lokal:
+   Jalankan di **PowerShell / CMD (Run as Administrator)** pada komputer server:
+   ```cmd
+   netsh advfirewall firewall add rule name="Inventaris Tim IT (TCP 8765)" dir=in action=allow protocol=TCP localport=8765
+   ```
 
-> 💡 Nggak butuh Node.js, nggak butuh Python, nggak butuh database server eksternal — pure PowerShell bawaan Windows + browser modern!
+> 💡 Tidak membutuhkan Node.js, Python, atau database server eksternal — murni PowerShell bawaan Windows + browser modern!
 
 ---
 
-## 🚀 Cara Menjalankan (Di Komputer Server)
+## 🚀 Cara Menjalankan & Menghentikan Server
 
-1. Pastikan folder `database` dan file CSV sudah tersedia (otomatis dibuat jika belum ada):
-   ```text
-   database\datainventarisit2026.csv
-   ```
+### ▶️ Menjalankan Server (Di Komputer Server)
+1. Pastikan folder `database` dan file `database\datainventarisit2026.csv` tersedia *(otomatis dibuat/diperbaiki jika belum ada atau kosong)*.
 2. Klik dua kali:
    ```text
    start-inventaris.bat
    ```
-3. Browser akan terbuka otomatis ke alamat server, misalnya:
-   ```text
-   http://localhost:8765/
-   ```
-   atau alamat IP lokal server seperti `http://192.168.x.x:8765/`.
+   - Jika server belum berjalan, server otomatis menyala di latar belakang tanpa jendela terminal dan browser terbuka otomatis ke alamat server (mis. `http://192.168.x.x:8765/` atau `http://localhost:8765/`).
+   - Jika server sudah berjalan, klik ulang `start-inventaris.bat` akan langsung membuka browser ke server yang aktif tanpa error duplikat.
+   - Jika port utama `8765` diblokir/dipakai sistem lain (mis. Hyper-V/WSL), server otomatis beralih ke port cadangan yang tersedia (`8780`, `8767`, dst.).
+   - Jika terjadi error startup, pesan detail otomatis muncul di jendela popup dan tercatat di `%TEMP%\inventaris-server-error.log`.
 
-### 🛑 Cara Menghentikan Server
+### 🛑 Menghentikan Server
 Klik dua kali file:
 ```text
 end-inventaris.bat
 ```
-*(Pastikan nggak ada rekan tim lain yang lagi input data sebelum server dimatikan, ya!)*
+*(Pastikan tidak ada rekan tim lain yang sedang menyimpan data sebelum server dimatikan.)*
 
 ---
 
@@ -94,52 +97,51 @@ end-inventaris.bat
 
 1. Pastikan komputer server sedang menjalankan `start-inventaris.bat`.
 2. Hubungkan PC/laptop/HP ke jaringan LAN atau Wi-Fi kantor yang sama.
-3. Buka Chrome / Edge / Safari / Firefox, lalu ketik alamat IP server:
+3. Buka Chrome / Edge / Safari / Firefox, lalu ketik alamat IP server *(bisa disalin langsung dengan mengklik pill **Server aktif** di kanan atas aplikasi)*:
    ```text
    http://<IP-KOMPUTER-SERVER>:8765/
    ```
-   Contoh: `http://192.168.20.128:8765/`
-4. Masukkan kode akses dari **Team IT**, dan aplikasi langsung siap dipakai bareng-bareng secara real-time! ✨
+4. Masukkan kode akses dari **Team IT**, dan aplikasi siap dipakai bersama secara real-time! ✨
 
-### ⚡ Tips Biar Deteksi PC Client Lengkap (Support Windows 7 – Windows 11)
-- Jika jaringan sudah mengizinkan remote WinRM/WMI, semua spesifikasi PC client langsung terisi otomatis saat dibuka.
-- Jika belum aktif (PC workgroup biasa, berlaku untuk **Windows 7, 8, 10, sampai Windows 11**), tinggal lakukan 3 langkah kilat ini tanpa download `.bat`:
-  1. Buka tombol **▤ Manual Book** di aplikasi, lalu klik **Salin Perintah**.
-  2. Buka **Command Prompt (CMD)** atau **PowerShell** di PC client, lalu tempel (**`Ctrl + V`**) dan tekan **Enter** (perintahnya seperti di bawah ini, otomatis menyesuaikan IP server):
+### ⚡ Tips Deteksi PC Client Lengkap (Support Windows 7 – Windows 11)
+- Jika jaringan sudah mengizinkan remote WinRM/WMI, spesifikasi PC client terbaca otomatis saat dibuka.
+- Jika belum aktif (PC workgroup biasa, berlaku untuk **Windows 7 hingga Windows 11**), lakukan 3 langkah cepat ini tanpa download `.bat`:
+  1. Buka tombol **▤ Manual Book** di aplikasi → tab **🖥️ Deteksi PC (Win 7–11)** → klik **Salin Perintah**.
+  2. Buka **Command Prompt (CMD)** atau **PowerShell** di PC client, tempel (**`Ctrl + V`**), lalu tekan **Enter** *(IP server otomatis terisi sesuai server aktif)*:
      ```text
      powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
      ```
-  3. Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — semua spesifikasi langsung muncul lengkap persis seperti di server! 🚀
+  3. Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — semua spesifikasi langsung terdeteksi lengkap! 🚀
 
 ---
 
-## 📁 Struktur Folder Sekarang
-
-Simpel dan bersih banget — cuma ini isinya:
+## 📁 Struktur Folder
 
 ```text
 .
 ├── database/
-│   └── datainventarisit2026.csv    # Penyimpanan utama data inventaris (CSV, mudah dibuka langsung)
-├── index.html                      # Tampilan web all-in-one (HTML, CSS macOS Glass, & JS)
-├── server.ps1                      # HTTP server ringan (Gzip + ETag cache + API CSV)
-├── start-inventaris.bat            # Menjalankan server (background)
-├── start-inventaris.vbs            # Launcher senyap tanpa jendela terminal
+│   └── datainventarisit2026.csv    # Penyimpanan utama data inventaris (CSV UTF-8 BOM)
+├── index.html                      # Web app all-in-one (HTML, CSS Liquid Glass Light/Dark, JS, QR, Export DOCX/PDF/CSV)
+├── server.ps1                      # HTTP server paralel (RunspacePool + Gzip + ETag/304 + Fast CSV/JSON + API)
+├── start-inventaris.bat            # Menjalankan server secara senyap
+├── start-inventaris.vbs            # Launcher pintar (cek duplikat, port fallback, & dialog error jika gagal)
 ├── end-inventaris.bat              # Menghentikan server
-├── end-inventaris.ps1              # Script penghenti proses server
-└── README.md                       # Panduan ini
+├── end-inventaris.ps1              # Script penghenti proses server (CIM / WMI / netstat fallback)
+└── README.md                       # Panduan lengkap ini
 ```
 
 ---
 
-## ❓ Troubleshooting Singkat
+## ❓ Troubleshooting
 
-| Kendala | Solusi Santai |
+| Kendala | Solusi |
 |---|---|
-| Tampilan lama masih muncul setelah update | Tekan **`Ctrl + F5`** (hard refresh) di browser & restart server (`end-inventaris.bat` -> `start-inventaris.bat`). |
-| Komputer lain nggak bisa akses | Cek koneksi LAN/Wi-Fi, pastikan IP benar, dan izinkan port `8765` di Windows Firewall server. |
-| Gagal simpan ke database CSV | Tutup dulu file `datainventarisit2026.csv` jika sedang dibuka atau dikunci Excel/aplikasi lain, lalu coba simpan lagi. |
-| Lupa kode akses | Langsung colek **Team IT** biar dikasih kodenya. 😉 |
+| `start-inventaris.bat` gagal dijalankan | Lihat pesan error di dialog popup atau cek `%TEMP%\inventaris-server-error.log`. Pastikan PowerShell tidak diblokir antivirus/policy. |
+| Tampilan lama masih muncul setelah update | Tekan **`Ctrl + F5`** (hard refresh) di browser & restart server (`end-inventaris.bat` → `start-inventaris.bat`). |
+| Komputer lain tidak bisa akses server | Pastikan satu jaringan LAN/Wi-Fi, IP & port benar (cek badge **Server aktif** di topbar), dan izinkan TCP `8765` di Windows Firewall server. |
+| Gagal simpan ke database CSV | Tutup file `database\datainventarisit2026.csv` jika sedang dibuka atau dikunci oleh Excel/aplikasi lain, lalu coba simpan lagi. |
+| Deteksi PC klien belum lengkap | Jalankan perintah satu baris dari **Manual Book → Deteksi PC (Win 7–11)** di CMD/PowerShell PC klien, lalu klik ulang **Deteksi spesifikasi PC ini**. |
+| Lupa kode akses | Hubungi **Team IT** untuk mendapatkan kode akses. 😉 |
 
 ---
 

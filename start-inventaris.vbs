@@ -1,6 +1,6 @@
 Option Explicit
 
-Dim shell, fso, folder, serverPath, tempFolder, errorLogPath
+Dim shell, fso, folder, serverPath, tempFolder, errorLogPath, activeFilePath
 Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 
@@ -8,6 +8,7 @@ folder = fso.GetParentFolderName(WScript.ScriptFullName)
 serverPath = fso.BuildPath(folder, "server.ps1")
 tempFolder = shell.ExpandEnvironmentStrings("%TEMP%")
 errorLogPath = fso.BuildPath(tempFolder, "inventaris-server-error.log")
+activeFilePath = fso.BuildPath(tempFolder, "inventaris-server-active.txt")
 
 Function HttpGetText(url, timeoutMs)
     On Error Resume Next
@@ -62,9 +63,48 @@ Function IsInventoryServerResponse(text)
     End If
 End Function
 
+Function ReadSmallTextFile(path)
+    On Error Resume Next
+    Dim stream, txt
+    If Not fso.FileExists(path) Then
+        ReadSmallTextFile = ""
+        Exit Function
+    End If
+    Set stream = fso.OpenTextFile(path, 1, False)
+    If Err.Number <> 0 Then
+        Err.Clear
+        ReadSmallTextFile = ""
+        Exit Function
+    End If
+    txt = ""
+    If Not stream.AtEndOfStream Then txt = stream.ReadAll()
+    stream.Close
+    ReadSmallTextFile = Trim(txt)
+End Function
+
+Function ProbeActiveInventoryServer(timeoutMs)
+    Dim recordedPort, infoText
+    recordedPort = ReadSmallTextFile(activeFilePath)
+    If IsNumeric(recordedPort) Then
+        infoText = HttpGetText("http://127.0.0.1:" & recordedPort & "/api/server-info", timeoutMs)
+        If IsInventoryServerResponse(infoText) Then
+            ProbeActiveInventoryServer = infoText
+            Exit Function
+        End If
+    End If
+    infoText = HttpGetText("http://127.0.0.1:8765/api/server-info", timeoutMs)
+    If IsInventoryServerResponse(infoText) Then
+        ProbeActiveInventoryServer = infoText
+        Exit Function
+    End If
+    ProbeActiveInventoryServer = ""
+End Function
+
 Function ResolveBrowserTarget(infoJson)
-    Dim lanUrl, healthCheck
+    Dim lanUrl, localUrl, healthCheck
     lanUrl = ExtractJsonStringField(infoJson, "lanUrl")
+    localUrl = ExtractJsonStringField(infoJson, "localUrl")
+    If Len(localUrl) = 0 Then localUrl = "http://localhost:8765"
     If Len(lanUrl) > 0 And InStr(1, lanUrl, "127.0.0.1", vbBinaryCompare) = 0 Then
         healthCheck = HttpGetText(lanUrl & "/api/health", 350)
         If IsInventoryServerResponse(healthCheck) Then
@@ -72,34 +112,15 @@ Function ResolveBrowserTarget(infoJson)
             Exit Function
         End If
     End If
-    ResolveBrowserTarget = "http://localhost:8765/"
+    ResolveBrowserTarget = localUrl & "/"
 End Function
 
 Sub OpenUrl(targetUrl)
     shell.Run """" & targetUrl & """", 1, False
 End Sub
 
-Function ReadErrorLogText(path)
-    On Error Resume Next
-    Dim stream, txt
-    If Not fso.FileExists(path) Then
-        ReadErrorLogText = ""
-        Exit Function
-    End If
-    Set stream = fso.OpenTextFile(path, 1, False)
-    If Err.Number <> 0 Then
-        Err.Clear
-        ReadErrorLogText = ""
-        Exit Function
-    End If
-    txt = ""
-    If Not stream.AtEndOfStream Then txt = stream.ReadAll()
-    stream.Close
-    ReadErrorLogText = Trim(txt)
-End Function
-
 Dim existingInfo
-existingInfo = HttpGetText("http://127.0.0.1:8765/api/server-info", 400)
+existingInfo = ProbeActiveInventoryServer(350)
 If IsInventoryServerResponse(existingInfo) Then
     OpenUrl ResolveBrowserTarget(existingInfo)
     WScript.Quit 0
@@ -112,6 +133,7 @@ End If
 
 On Error Resume Next
 If fso.FileExists(errorLogPath) Then fso.DeleteFile errorLogPath, True
+If fso.FileExists(activeFilePath) Then fso.DeleteFile activeFilePath, True
 Err.Clear
 On Error GoTo 0
 
@@ -126,23 +148,23 @@ shell.Run launchCmd, 0, False
 Dim attempt, infoResp, errText
 For attempt = 1 To 40
     WScript.Sleep 200
-    errText = ReadErrorLogText(errorLogPath)
+    errText = ReadSmallTextFile(errorLogPath)
     If Len(errText) > 0 Then
         MsgBox "Server inventaris gagal dijalankan:" & vbCrLf & vbCrLf & errText, vbCritical, "Aplikasi Inventaris"
         WScript.Quit 1
     End If
-    infoResp = HttpGetText("http://127.0.0.1:8765/api/server-info", 350)
+    infoResp = ProbeActiveInventoryServer(350)
     If IsInventoryServerResponse(infoResp) Then
         OpenUrl ResolveBrowserTarget(infoResp)
         WScript.Quit 0
     End If
 Next
 
-errText = ReadErrorLogText(errorLogPath)
+errText = ReadSmallTextFile(errorLogPath)
 If Len(errText) > 0 Then
     MsgBox "Server inventaris gagal dijalankan:" & vbCrLf & vbCrLf & errText, vbCritical, "Aplikasi Inventaris"
 Else
-    MsgBox "Server inventaris belum merespons pada port 8765." & vbCrLf & _
-           "Pastikan port 8765 tidak dipakai aplikasi lain, atau jalankan server.ps1 untuk melihat detail.", vbExclamation, "Aplikasi Inventaris"
+    MsgBox "Server inventaris belum merespons." & vbCrLf & _
+           "Pastikan PowerShell diizinkan berjalan, atau jalankan server.ps1 untuk melihat detail.", vbExclamation, "Aplikasi Inventaris"
 End If
 WScript.Quit 1

@@ -51,6 +51,10 @@ $startupErrorLog = Join-Path $env:TEMP "inventaris-server-error.log"
 if (Test-Path -LiteralPath $startupErrorLog -PathType Leaf) {
     Remove-Item -LiteralPath $startupErrorLog -Force -ErrorAction SilentlyContinue
 }
+$activeServerFile = Join-Path $env:TEMP "inventaris-server-active.txt"
+if (Test-Path -LiteralPath $activeServerFile -PathType Leaf) {
+    Remove-Item -LiteralPath $activeServerFile -Force -ErrorAction SilentlyContinue
+}
 
 if ($stopped.Count -gt 0) {
     Write-Host ("Server inventaris telah dihentikan (PID: " + ($stopped -join ", ") + ").")

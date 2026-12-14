@@ -703,11 +703,15 @@ function Initialize-LocalIpSet {
     $set = New-Object "System.Collections.Generic.HashSet[string]" ([System.StringComparer]::OrdinalIgnoreCase)
     [void]$set.Add("127.0.0.1")
     [void]$set.Add("::1")
-    if (-not [string]::IsNullOrWhiteSpace($ServerIp)) { [void]$set.Add($ServerIp) }
+    if (-not [string]::IsNullOrWhiteSpace($ServerIp) -and $ServerIp -ne "0.0.0.0") { [void]$set.Add($ServerIp) }
     try {
         foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
             foreach ($uni in $nic.GetIPProperties().UnicastAddresses) {
-                if ($null -ne $uni.Address) { [void]$set.Add($uni.Address.ToString()) }
+                if ($null -ne $uni.Address) {
+                    $addr = $uni.Address
+                    if ($addr.Equals([System.Net.IPAddress]::Any) -or $addr.Equals([System.Net.IPAddress]::IPv6Any)) { continue }
+                    [void]$set.Add($addr.ToString())
+                }
             }
         }
     } catch {}
@@ -1612,6 +1616,8 @@ function Resolve-AssetFilePath {
 function Test-IsLocalServerAddress {
     param([System.Net.IPAddress]$Address)
     if ($null -eq $Address) { return $false }
+    if ($Address.IsIPv4MappedToIPv6) { $Address = $Address.MapToIPv4() }
+    if ($Address.Equals([System.Net.IPAddress]::Any) -or $Address.Equals([System.Net.IPAddress]::IPv6Any)) { return $false }
     if ([System.Net.IPAddress]::IsLoopback($Address)) { return $true }
     $target = $Address.ToString()
     if ($target -eq $SyncState.ServerIp) { return $true }
@@ -1746,6 +1752,8 @@ function Invoke-HttpClient {
         } elseif ($isGetOrHead -and ($path -eq "/" -or $path -eq "/index.html")) {
             $cacheEntry = Get-IndexCacheEntry
             Send-CachedPayloadResponse -Stream $stream -Request $request -ContentType "text/html; charset=utf-8" -CacheEntry $cacheEntry -HeadOnly:$isHead
+        } elseif ($isGetOrHead -and $path -eq "/favicon.ico") {
+            Send-HttpResponse -Stream $stream -StatusCode 204 -StatusText "No Content" -ContentType "" -Body ([byte[]]@()) -CacheControl "public, max-age=86400" -HeadOnly
         } elseif ($isGetOrHead -and $path.StartsWith("/assets/", [System.StringComparison]::Ordinal)) {
             $assetPath = Resolve-AssetFilePath -RequestPath $path
             if ($null -eq $assetPath) {
@@ -1759,12 +1767,16 @@ function Invoke-HttpClient {
         } elseif (($path -eq "/api/health" -or $path -eq "/api/server-info") -and $isGetOrHead) {
             $sIp = $SyncState.ServerIp
             $sPort = $SyncState.Port
+            $isServerHost = Test-IsLocalServerAddress -Address $remoteAddress
+            $hostUrl = if (-not [string]::IsNullOrWhiteSpace($env:COMPUTERNAME)) { "http://$($env:COMPUTERNAME):$sPort" } else { "http://localhost:$sPort" }
             $info = @{
                 ok = $true
                 app = "inventaris"
                 serverIp = $sIp
                 port = $sPort
+                isServerHost = $isServerHost
                 lanUrl = "http://${sIp}:$sPort"
+                hostUrl = $hostUrl
                 localUrl = "http://localhost:$sPort"
             }
             Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $info -Request $request -HeadOnly:$isHead
@@ -1798,6 +1810,7 @@ function Invoke-HttpClient {
                 Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
             }
         } elseif ($path -eq "/api/specs" -and $isGetOrHead) {
+            $fastMode = $request.Query -match '(?:^|[?&])mode=fast(?:&|$)'
             try {
                 if (Test-IsLocalServerAddress -Address $remoteAddress) {
                     $nowTicks = [DateTime]::UtcNow.Ticks
@@ -1811,16 +1824,21 @@ function Invoke-HttpClient {
                     }
                 } else {
                     $remoteIpText = $remoteAddress.ToString()
-                    $fastMode = $request.Query -match '(?:^|[?&])mode=fast(?:&|$)'
                     $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode
                     if ($null -ne $remoteSpecs) {
                         Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request -HeadOnly:$isHead
+                    } elseif ($fastMode) {
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ available = $false } -Request $request -HeadOnly:$isHead
                     } else {
                         Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "PC klien tidak mengizinkan deteksi jarak jauh (WinRM/WMI). Gunakan deteksi browser atau perintah Manual Book." } -HeadOnly:$isHead
                     }
                 }
             } catch {
-                Send-JsonResponse -Stream $stream -StatusCode 503 -StatusText "Service Unavailable" -Value @{ error = "Deteksi hardware tidak tersedia: $($_.Exception.Message)" } -HeadOnly:$isHead
+                if ($fastMode) {
+                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ available = $false } -Request $request -HeadOnly:$isHead
+                } else {
+                    Send-JsonResponse -Stream $stream -StatusCode 503 -StatusText "Service Unavailable" -Value @{ error = "Deteksi hardware tidak tersedia: $($_.Exception.Message)" } -HeadOnly:$isHead
+                }
             }
         } elseif ($path -eq "/api/import" -and $method -eq "POST") {
             try {
@@ -2008,7 +2026,7 @@ foreach ($fnName in $exportFunctions) {
 }
 [void]$iss.Variables.Add((New-Object System.Management.Automation.Runspaces.SessionStateVariableEntry("SyncState", $SyncState, $null)))
 
-$pool = [runspacefactory]::CreateRunspacePool(1, 8, $iss, $Host)
+$pool = [runspacefactory]::CreateRunspacePool(2, 12, $iss, $Host)
 $pool.Open()
 
 $url = if ($serverIp -and $serverIp -ne "127.0.0.1") { "http://${serverIp}:$port/" } else { "http://localhost:$port/" }
@@ -2040,7 +2058,7 @@ if (-not $NoBrowser) {
 try {
     $acceptTask = $listener.AcceptTcpClientAsync()
     while ($true) {
-        if ($acceptTask.Wait(200)) {
+        if ($acceptTask.Wait(1000)) {
             $client = $acceptTask.GetAwaiter().GetResult()
             $acceptTask = $listener.AcceptTcpClientAsync()
 

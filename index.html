@@ -24,8 +24,8 @@
   --paper: rgba(255, 255, 255, .74);
   --glass-strong: rgba(255, 255, 255, .88);
   --glass-border: rgba(255, 255, 255, .90);
-  --glass-rim: inset 0 1.5px 0 rgba(255, 255, 255, .98), inset 0 0 0 1px rgba(255, 255, 255, .36);
-  --glass-blur: blur(12px) saturate(165%);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .96), inset 0 0 0 1px rgba(255, 255, 255, .34);
+  --glass-blur: blur(10px) saturate(150%);
   --canvas: #eaf1fb;
   --surface-card: linear-gradient(145deg, rgba(255, 255, 255, .84) 0%, rgba(244, 249, 255, .68) 100%);
   --surface-soft: rgba(255, 255, 255, .58);
@@ -108,19 +108,15 @@ body::before {
   pointer-events: none;
   content: "";
   background:
-    radial-gradient(circle at 12% 10%, rgba(56, 148, 255, .36), transparent 36rem),
-    radial-gradient(circle at 88% 16%, rgba(255, 146, 54, .32), transparent 34rem),
-    radial-gradient(circle at 82% 84%, rgba(45, 136, 255, .24), transparent 32rem),
-    radial-gradient(circle at 16% 84%, rgba(255, 160, 74, .22), transparent 32rem),
+    radial-gradient(circle at 12% 10%, rgba(56, 148, 255, .34), transparent 36rem),
+    radial-gradient(circle at 88% 16%, rgba(255, 146, 54, .30), transparent 34rem),
     linear-gradient(155deg, #eef4fd 0%, #e4eefb 50%, #f5efe9 100%);
   transform: translateZ(0);
 }
 :root[data-theme="dark"] body::before {
   background:
-    radial-gradient(circle at 14% 12%, rgba(45, 132, 255, .22), transparent 38rem),
-    radial-gradient(circle at 86% 18%, rgba(255, 142, 46, .16), transparent 36rem),
-    radial-gradient(circle at 80% 82%, rgba(36, 118, 240, .16), transparent 34rem),
-    radial-gradient(circle at 18% 82%, rgba(235, 132, 48, .12), transparent 32rem),
+    radial-gradient(circle at 14% 12%, rgba(45, 132, 255, .20), transparent 38rem),
+    radial-gradient(circle at 86% 18%, rgba(255, 142, 46, .15), transparent 36rem),
     linear-gradient(155deg, #09101d 0%, #0d172b 52%, #131b2c 100%);
 }
 
@@ -130,9 +126,10 @@ button { cursor: pointer; }
 
 .shell { max-width: 1260px; margin: 0 auto; padding: 28px 28px 168px; }
 .topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
-  margin-bottom: 22px; padding: 12px 18px;
-  border: 1px solid var(--glass-border); border-radius: 22px;
+  contain: layout style;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  margin-bottom: 20px; padding: 11px 18px;
+  border: 1px solid var(--glass-border); border-radius: 20px;
   background: var(--surface-card);
   box-shadow: var(--shadow);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -162,33 +159,36 @@ button { cursor: pointer; }
 .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
 .topbar-status {
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 4px 11px; border: 1px solid rgba(0, 122, 255, .24); border-radius: 999px;
-  background: var(--blue-soft); color: var(--blue-dark); font-size: 11px; font-weight: 650;
+  padding: 5px 12px; border: 1px solid rgba(0, 122, 255, .24); border-radius: 999px;
+  background: var(--blue-soft); color: var(--blue-dark); font-size: 11px; font-weight: 680;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
   transition: transform .15s ease, background .15s ease, border-color .15s ease;
 }
-.topbar-status:hover { transform: translateY(-1px); border-color: rgba(0, 122, 255, .45); }
-.topbar-status::before { width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, #ff9234, #007aff); box-shadow: 0 0 0 3px rgba(0, 122, 255, .14); animation: status-pulse 2.6s ease-in-out infinite; content: ""; }
+.topbar-status:hover { transform: translateY(-1px); border-color: rgba(0, 122, 255, .48); background: var(--glass-strong); }
+.topbar-status::before { width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, #28c840, #007aff); box-shadow: 0 0 0 2.5px rgba(40, 200, 64, .18); content: ""; }
 .topbar-chip-btn {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface-soft); color: var(--ink); font-size: 11px; font-weight: 650;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .36);
   transition: transform .15s ease, border-color .15s ease, background .15s ease, color .15s ease;
 }
 .topbar-chip-btn:hover { transform: translateY(-1px); border-color: var(--blue); color: var(--blue-dark); background: var(--glass-strong); }
+.topbar-chip-btn.is-sleep-armed { border-color: rgba(232, 119, 26, .34); background: var(--orange-soft); color: var(--orange-dark); }
+.topbar-chip-btn.is-sleep-armed:hover { border-color: var(--orange); background: var(--glass-strong); }
 .topbar-chip-btn.is-syncing .sync-icon { display: inline-block; animation: spin-sync .7s linear infinite; }
 @keyframes spin-sync { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes status-pulse { 0%, 100% { box-shadow: 0 0 0 2px rgba(0, 122, 255, .16); } 50% { box-shadow: 0 0 0 5px rgba(255, 146, 52, .22); } }
-@media (prefers-reduced-motion: reduce) { .topbar-status::before, .topbar-chip-btn.is-syncing .sync-icon { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .topbar-chip-btn.is-syncing .sync-icon { animation: none; } }
 
 .section-nav {
   position: fixed; left: 50%; bottom: 16px; z-index: 20; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: stretch;
-  width: min(860px, calc(100vw - 28px)); gap: 6px; margin: 0; padding: 9px 14px 8px;
-  border: 1px solid var(--glass-border); border-radius: 26px;
+  width: min(860px, calc(100vw - 28px)); gap: 6px; margin: 0; padding: 8px 14px 7px;
+  border: 1px solid var(--glass-border); border-radius: 24px;
   background: var(--surface-card);
-  box-shadow: 0 22px 50px rgba(18, 40, 76, .20), var(--glass-rim);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: 0 18px 42px rgba(18, 40, 76, .17), var(--glass-rim);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   transition: opacity .2s ease;
 }
 .dock-items {
@@ -284,7 +284,7 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .spec-chip strong { color: var(--blue-dark); font-weight: 750; }
 
 .stats {
-  margin-bottom: 22px; padding: 20px; overflow: hidden; contain: style;
+  margin-bottom: 22px; padding: 20px; overflow: hidden; contain: layout style; content-visibility: auto; contain-intrinsic-size: 280px;
   border: 1px solid var(--glass-border); border-radius: 22px;
   background: var(--surface-card);
   box-shadow: var(--shadow);
@@ -359,7 +359,7 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 }
 .building-mini-bar span { height: 100%; }
 
-.room-recap-card { margin-bottom: 22px; overflow: hidden; contain: layout style; }
+.room-recap-card { margin-bottom: 22px; overflow: hidden; contain: layout style; content-visibility: auto; contain-intrinsic-size: 360px; }
 .room-recap-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 16px 18px; }
 .room-recap-header h2 { margin: 0; font-size: 15px; }
 .room-recap-header p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
@@ -367,7 +367,7 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .room-recap-search { width: 210px; min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: 12px; }
 .room-recap-table-wrap { width: 100%; max-height: 360px; overflow: auto; border-top: 1px solid var(--line); }
 .room-recap-table { min-width: 820px; }
-.room-recap-table thead th { position: sticky; top: 0; z-index: 2; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.room-recap-table thead th { position: sticky; top: 0; z-index: 2; background: var(--glass-strong); }
 .room-recap-table th { text-transform: none; letter-spacing: 0; }
 .room-recap-table td:not(:nth-child(-n+3)) { text-align: center; font-weight: 650; }
 .room-recap-table tbody tr { cursor: pointer; }
@@ -375,16 +375,15 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .room-recap-table tbody tr:hover { background: var(--table-hover); }
 .room-recap-table tfoot td {
   position: sticky; bottom: 0; z-index: 2;
-  padding: 11px 15px; background: var(--table-head); color: var(--blue-dark);
+  padding: 11px 15px; background: var(--glass-strong); color: var(--blue-dark);
   font-size: 12px; font-weight: 800; border-top: 2px solid var(--line);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .room-recap-table tfoot td:not(:first-child) { text-align: center; }
 .room-recap-empty { padding: 24px; color: var(--muted); text-align: center; cursor: default; }
 
 .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .card {
-  contain: style;
+  contain: layout style;
   border: 1px solid var(--glass-border); border-radius: 22px;
   background: var(--surface-card);
   box-shadow: var(--shadow);
@@ -392,25 +391,25 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .form-card { padding: 22px; }
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-  background: rgba(12, 22, 40, .42);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+  background: rgba(12, 22, 40, .40);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 @keyframes mac-sheet-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
-.modal-backdrop:not([hidden]) > section { animation: mac-sheet-in .18s cubic-bezier(.22, 1.15, .36, 1) both; }
+.modal-backdrop:not([hidden]) > section { animation: mac-sheet-in .16s cubic-bezier(.22, 1.15, .36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .modal-backdrop:not([hidden]) > section { animation: none; } }
-.modal-card {
-  width: min(820px, 100%); max-height: min(92vh, 900px); overflow-y: auto; overscroll-behavior: contain;
+.modal-backdrop > .card {
+  max-height: min(92vh, 900px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--glass-strong);
   border: 1px solid var(--glass-border);
-  box-shadow: 0 26px 64px rgba(12, 28, 56, .30), var(--glass-rim);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
-  backdrop-filter: blur(14px) saturate(165%);
+  box-shadow: 0 24px 56px rgba(12, 28, 56, .28), var(--glass-rim);
 }
-.modal-heading { align-items: flex-start; }
-.modal-close { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--muted); font-size: 19px; line-height: 1; transition: background .15s, color .15s; }
+.modal-card { width: min(820px, 100%); }
+.modal-close { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 18px; line-height: 1; transition: background .15s, color .15s, border-color .15s; }
 .modal-close:hover { background: var(--red-soft); color: var(--red); border-color: var(--red); }
 .card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.modal-heading { position: relative; align-items: flex-start; padding-top: 22px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.modal-heading::before { position: absolute; top: 2px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; box-shadow: 18px 0 0 #febc2e, 36px 0 0 #28c840; content: ""; pointer-events: none; }
 .card-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
 .card-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
@@ -494,7 +493,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
 .btn-accent:hover { border-color: #bd5308; background: linear-gradient(180deg, #f58a2c 0%, #cf5f0d 100%); box-shadow: 0 7px 18px rgba(224, 107, 18, .32); transform: translateY(-1px); }
 .btn-danger { border-color: rgba(209, 59, 71, .35); background: var(--red-soft); color: var(--red); }
 .btn-danger:hover { border-color: var(--red); }
-.delete-confirm-modal { width: min(440px, 100%); border: 1px solid rgba(209, 59, 71, .35); background: var(--glass-strong); box-shadow: 0 24px 64px rgba(90, 34, 39, .24), var(--glass-rim); -webkit-backdrop-filter: blur(14px) saturate(165%); backdrop-filter: blur(14px) saturate(165%); text-align: center; }
+.delete-confirm-modal { width: min(440px, 100%); border: 1px solid rgba(209, 59, 71, .35); background: var(--glass-strong); box-shadow: 0 22px 54px rgba(90, 34, 39, .24), var(--glass-rim); text-align: center; }
 .delete-confirm-icon { display: grid; width: 52px; height: 52px; margin: 0 auto 13px; place-items: center; border: 1px solid rgba(209, 59, 71, .35); border-radius: 17px; background: var(--red-soft); color: var(--red); font-size: 25px; font-weight: 800; }
 .delete-confirm-modal h2 { margin: 0; font-size: 19px; }
 .delete-confirm-description { margin: 8px 0 14px; color: var(--muted); font-size: 13px; }
@@ -505,7 +504,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
 .delete-confirm-actions .btn-danger { border-color: #bf3543; background: #c94350; color: #fff; }
 .delete-confirm-actions .btn-danger:hover { border-color: #a92c39; background: #b53240; }
 
-.list-card { min-width: 0; overflow: hidden; contain: layout style; }
+.list-card { min-width: 0; overflow: hidden; contain: layout style; content-visibility: auto; contain-intrinsic-size: 480px; }
 .list-header { padding: 20px 21px 15px; }
 .list-header .card-heading { margin-bottom: 16px; }
 .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 9px; }
@@ -524,23 +523,23 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
   border-color: rgba(209, 59, 71, .32); background: var(--red-soft); color: var(--red);
 }
 
-.manual-book-bubble { position: fixed; right: 20px; bottom: 26px; z-index: 25; display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px 8px 9px; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--surface-card); box-shadow: 0 14px 32px rgba(18, 44, 88, .20), var(--glass-rim); -webkit-backdrop-filter: blur(12px) saturate(165%); backdrop-filter: blur(12px) saturate(165%); color: var(--ink); font-size: 13px; font-weight: 700; letter-spacing: -.01em; cursor: pointer; user-select: none; transition: transform .22s cubic-bezier(.22, 1.25, .36, 1), box-shadow .18s, border-color .18s, background .18s, color .18s, opacity .2s ease; }
+.manual-book-bubble { position: fixed; right: 20px; bottom: 26px; z-index: 25; display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px 8px 9px; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--surface-card); box-shadow: 0 12px 28px rgba(18, 44, 88, .18), var(--glass-rim); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); color: var(--ink); font-size: 13px; font-weight: 700; letter-spacing: -.01em; cursor: pointer; user-select: none; transition: transform .22s cubic-bezier(.22, 1.25, .36, 1), box-shadow .18s, border-color .18s, background .18s, color .18s, opacity .2s ease; }
 .manual-book-bubble-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: linear-gradient(135deg, #ff9638 0%, #007aff 100%); box-shadow: 0 4px 12px rgba(0, 122, 255, .28), 0 1px 0 rgba(255, 255, 255, .42) inset; color: #fff; font-size: 13px; font-weight: 800; line-height: 1; transition: transform .22s cubic-bezier(.22, 1.25, .36, 1); }
 .manual-book-bubble:hover .manual-book-bubble-icon { transform: rotate(-6deg) scale(1.08); }
 .manual-book-bubble:hover { transform: translateY(-4px) scale(1.03); border-color: var(--blue); background: var(--glass-strong); box-shadow: 0 20px 38px rgba(0, 102, 224, .22), var(--glass-rim); color: var(--blue-dark); }
 .manual-book-bubble:active { transform: translateY(-1px) scale(.98); }
 
 .manual-content-modal { width: min(860px, 100%); }
-.manual-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.manual-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-input); }
 .manual-tab-btn {
-  padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface-soft); color: var(--muted); font-size: 12px; font-weight: 700;
-  transition: all .15s ease;
+  padding: 6px 12px; border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.manual-tab-btn:hover { color: var(--ink); border-color: var(--blue); }
+.manual-tab-btn:hover { color: var(--ink); background: var(--surface-soft); }
 .manual-tab-btn.is-active {
-  border-color: var(--blue); background: var(--blue); color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 122, 255, .26);
+  border-color: rgba(0, 107, 230, .25); background: linear-gradient(180deg, #2b8eff 0%, #006be6 100%); color: #fff;
+  box-shadow: 0 3px 10px rgba(0, 107, 230, .26), inset 0 1px 0 rgba(255, 255, 255, .28);
 }
 .manual-panel[hidden] { display: none; }
 .manual-callout {
@@ -715,19 +714,75 @@ tbody tr:hover { background: var(--table-hover); }
 
 body.locked { height: 100vh; overflow: hidden; }
 body.locked .shell { opacity: .35; pointer-events: none; user-select: none; }
+body.locked.is-sleeping .shell { opacity: .04; }
+body.locked.is-sleeping .shell * { animation-play-state: paused !important; }
 body.locked .topbar,
 body.locked .section-nav,
 body.locked .manual-book-bubble { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.locked .section-nav,
 body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
-.access-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(14, 24, 44, .34); -webkit-backdrop-filter: blur(12px) saturate(145%); backdrop-filter: blur(12px) saturate(145%); }
+.access-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(14, 24, 44, .34); -webkit-backdrop-filter: blur(10px) saturate(145%); backdrop-filter: blur(10px) saturate(145%); transition: background .3s ease; }
+body.is-sleeping .access-gate {
+  background:
+    radial-gradient(circle at 20% 18%, rgba(30, 124, 255, .36), transparent 34rem),
+    radial-gradient(circle at 82% 80%, rgba(255, 138, 44, .24), transparent 32rem),
+    linear-gradient(160deg, rgba(6, 12, 26, .92) 0%, rgba(11, 22, 46, .94) 52%, rgba(16, 20, 38, .94) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(145%);
+}
+.sleep-clock-wrap { display: none; text-align: center; margin-bottom: 18px; color: #f4f8ff; animation: access-enter .34s cubic-bezier(.2, .8, .2, 1) both; }
+body.is-sleeping .sleep-clock-wrap { display: block; }
+.sleep-clock-date { margin: 0 0 2px; font-size: 13.5px; font-weight: 650; color: rgba(210, 226, 255, .82); letter-spacing: .01em; }
+.sleep-clock-time {
+  margin: 0; font-size: clamp(46px, 8vw, 66px); font-weight: 780; line-height: 1.04; letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 28%, rgba(198, 224, 255, .78) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .42));
+}
+.access-sleep-badge { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 12px; padding: 5px 12px; border: 1px solid rgba(255, 162, 68, .45); border-radius: 999px; background: rgba(255, 146, 52, .16); color: #ffc078; font-size: 11.5px; font-weight: 750; letter-spacing: .01em; }
 .access-gate::before, .access-gate::after { position: absolute; z-index: -1; border-radius: 50%; content: ""; pointer-events: none; }
 .access-gate::before { top: 12%; left: 50%; width: 340px; height: 340px; margin-left: -320px; background: radial-gradient(circle at 35% 35%, rgba(74, 144, 226, .42), rgba(74, 144, 226, 0) 70%); }
 .access-gate::after { bottom: 12%; left: 50%; width: 300px; height: 300px; margin-left: 20px; background: radial-gradient(circle at 60% 60%, rgba(207, 136, 64, .34), rgba(207, 136, 64, 0) 70%); }
 .access-float { width: min(420px, 100%); animation: access-enter .28s cubic-bezier(.2, .8, .2, 1) both; }
-.access-card { width: 100%; padding: 30px 28px 24px; border: 1px solid var(--glass-border); border-radius: 24px; background: var(--glass-strong); -webkit-backdrop-filter: blur(14px) saturate(165%); backdrop-filter: blur(14px) saturate(165%); box-shadow: 0 24px 56px rgba(12, 26, 52, .24), var(--glass-rim); text-align: center; }
-.access-logo { display: grid; width: 54px; height: 54px; margin: 0 auto 14px; place-items: center; border-radius: 16px; background: linear-gradient(155deg, #5bc4ff 0%, #007aff 55%, #0051c8 100%); color: #fff; font-size: 24px; box-shadow: 0 10px 24px rgba(0, 112, 243, .30), 0 1px 0 rgba(255, 255, 255, .52) inset; }
+.access-card { position: relative; width: 100%; padding: 30px 28px 24px; border: 1px solid var(--glass-border); border-radius: 24px; background: var(--glass-strong); box-shadow: 0 24px 56px rgba(12, 26, 52, .24), var(--glass-rim); text-align: center; transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+body.is-sleeping .access-card {
+  background: linear-gradient(155deg, rgba(22, 34, 60, .82) 0%, rgba(12, 20, 38, .78) 100%);
+  border: 1px solid rgba(255, 255, 255, .22);
+  box-shadow: 0 32px 76px rgba(0, 0, 0, .58), inset 0 1.5px 0 rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .05);
+  color: #f2f7ff;
+}
+.access-logo { display: grid; width: 54px; height: 54px; margin: 0 auto 14px; place-items: center; border-radius: 16px; background: linear-gradient(155deg, #5bc4ff 0%, #007aff 55%, #0051c8 100%); color: #fff; font-size: 24px; box-shadow: 0 10px 24px rgba(0, 112, 243, .30), 0 1px 0 rgba(255, 255, 255, .52) inset; transition: transform .25s ease, background .25s ease, box-shadow .25s ease; }
+body.is-sleeping .access-logo {
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #3c8cff 0%, #143a7a 62%, #0c1f47 100%);
+  box-shadow: 0 0 0 5px rgba(77, 168, 255, .14), 0 14px 34px rgba(0, 112, 243, .42), inset 0 1.5px 0 rgba(255, 255, 255, .38);
+}
 .access-logo svg { width: 28px; height: 28px; display: block; }
+body.is-sleeping .access-card h1 { color: #ffffff; }
+body.is-sleeping .access-card .access-desc { color: #b7cae6; }
+body.is-sleeping .access-field label { color: #c7d8f2; }
+body.is-sleeping .access-field input {
+  border-color: rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .10);
+  color: #ffffff;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .25);
+}
+body.is-sleeping .access-field input::placeholder { color: rgba(212, 228, 252, .56); }
+body.is-sleeping .access-field input:focus {
+  border-color: rgba(96, 178, 255, .82);
+  background: rgba(255, 255, 255, .15);
+  box-shadow: 0 0 0 3px rgba(56, 148, 255, .26);
+}
+body.is-sleeping .access-toggle { color: #84c5ff; }
+body.is-sleeping .access-toggle:hover { background: rgba(77, 168, 255, .18); }
+body.is-sleeping .access-submit {
+  border-color: rgba(255, 255, 255, .18);
+  background: linear-gradient(135deg, #2d95ff 0%, #006be6 62%, #ff8c2e 165%);
+  box-shadow: 0 10px 24px rgba(0, 112, 243, .38), inset 0 1px 0 rgba(255, 255, 255, .32);
+}
+body.is-sleeping .access-help { border-top-color: rgba(255, 255, 255, .12); color: #9cb4d6; }
+body.is-sleeping .access-help strong { color: #ffffff; }
 .access-card h1 { margin: 0; font-size: 21px; }
 .access-card .access-desc { margin: 6px 0 18px; color: var(--muted); font-size: 13px; }
 .access-field { position: relative; text-align: left; }
@@ -758,12 +813,11 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
 .pagination-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pagination-info { color: var(--muted); font-size: 11.5px; font-weight: 600; }
 .page-size-select { width: auto; min-height: 32px; padding: 4px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 650; }
-.pagination-tabs { display: inline-flex; flex-wrap: nowrap; align-items: stretch; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-input); box-shadow: 0 4px 12px rgba(20, 44, 82, .06); }
+.pagination-tabs { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-input); box-shadow: inset 0 1px 2px rgba(20, 44, 82, .05); }
 .pagination-tabs::-webkit-scrollbar { display: none; }
-.page-tab { display: inline-flex; min-width: 34px; height: 32px; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0 11px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--blue-dark); font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s; }
-.page-tab:last-child { border-right: 0; }
+.page-tab { display: inline-flex; min-width: 30px; height: 28px; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--blue-dark); font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
 .page-tab:hover:not(:disabled):not(.is-active) { background: var(--blue-soft); color: var(--blue); }
-.page-tab.is-active { background: linear-gradient(135deg, #2b8eff 0%, #0066e0 100%); color: #fff; }
+.page-tab.is-active { background: linear-gradient(180deg, #2b8eff 0%, #006be6 100%); color: #fff; box-shadow: 0 2px 6px rgba(0, 107, 230, .28), inset 0 1px 0 rgba(255, 255, 255, .28); }
 .page-tab.is-ellipsis { cursor: default; color: var(--muted); }
 .page-tab:focus-visible { outline: 2px solid rgba(0, 122, 255, .45); outline-offset: -2px; }
 .page-tab:disabled { opacity: .42; color: var(--muted); cursor: not-allowed; }
@@ -773,7 +827,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
 .credit-signature .love { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--orange-soft); color: var(--orange-dark); font-size: 12px; }
 .credit-year { padding: 2px 7px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-dark); font-size: 10px; font-weight: 800; }
 @media (max-width: 560px) { .dock-credit .credit-signature { gap: 5px; font-size: 9.5px; flex-wrap: wrap; justify-content: center; text-align: center; } }
-.notice { position: fixed; right: 20px; bottom: 86px; z-index: 60; max-width: min(370px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid rgba(255, 255, 255, .20); border-radius: 14px; background: rgba(18, 28, 46, .92); -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%); box-shadow: 0 12px 28px rgba(10, 20, 40, .32); color: white; font-size: 13px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+.notice { position: fixed; right: 20px; bottom: 86px; z-index: 60; max-width: min(370px, calc(100vw - 32px)); padding: 11px 16px; border: 1px solid rgba(255, 255, 255, .20); border-radius: 14px; background: rgba(18, 28, 46, .94); box-shadow: 0 12px 28px rgba(10, 20, 40, .30); color: white; font-size: 13px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s, transform .18s; }
 .notice.show { opacity: 1; transform: translateY(0); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
@@ -833,12 +887,19 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
 <body class="locked">
   <div class="access-gate" id="accessGate" role="dialog" aria-modal="true" aria-labelledby="accessTitle">
     <div class="access-float">
-    <div class="access-card" id="accessCard">
-      <div class="access-logo" aria-hidden="true">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 27L32 10l24 17h-6v25h-7V33H21v19h-7V27z" fill="#ffffff"/><rect x="24" y="42.5" width="7.2" height="7.2" rx="1.6" fill="#ff9b3d"/><rect x="32.8" y="42.5" width="7.2" height="7.2" rx="1.6" fill="#ff9b3d"/><rect x="28.4" y="34" width="7.2" height="7.2" rx="1.6" fill="#ff9b3d"/></svg>
+      <div class="sleep-clock-wrap" id="sleepClockWrap" aria-hidden="true">
+        <p class="sleep-clock-date" id="sleepClockDate"></p>
+        <p class="sleep-clock-time" id="sleepClockTime">--:--</p>
       </div>
+    <div class="access-card" id="accessCard">
+      <div class="mac-lights" aria-hidden="true" style="position:absolute;top:16px;left:18px;"><span></span><span></span><span></span></div>
+      <div class="access-logo" id="accessLogo" aria-hidden="true">
+        <svg id="accessLogoHomeSvg" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 27L32 10l24 17h-6v25h-7V33H21v19h-7V27z" fill="#ffffff"/><rect x="24" y="42.5" width="7.2" height="7.2" rx="1.6" fill="#ff9b3d"/><rect x="32.8" y="42.5" width="7.2" height="7.2" rx="1.6" fill="#ff9b3d"/><rect x="28.4" y="34" width="7.2" height="7.2" rx="1.6" fill="#ff9b3d"/></svg>
+        <svg id="accessLogoMoonSvg" viewBox="0 0 64 64" aria-hidden="true" hidden><path d="M40.5 41.8A16.5 16.5 0 0 1 25 14.5a16.8 16.8 0 1 0 22.8 22.4 16.3 16.3 0 0 1-7.3 4.9z" fill="#ffffff"/><circle cx="44" cy="19" r="3.2" fill="#ffb05c"/><circle cx="50" cy="28" r="2" fill="#7cc4ff"/></svg>
+      </div>
+      <div class="access-sleep-badge" id="accessSleepBadge" hidden>☾ Mode Sleep · PC Server</div>
       <h1 id="accessTitle">Inventaris Tim IT</h1>
-      <p class="access-desc">Masukkan kode akses untuk membuka aplikasi.</p>
+      <p class="access-desc" id="accessDesc">Masukkan kode akses untuk membuka aplikasi.</p>
       <form id="accessForm" autocomplete="off" novalidate>
         <div class="access-field">
           <label for="accessCode">Kode akses</label>
@@ -867,7 +928,8 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
       <div class="topbar-right">
         <div class="today" id="today"></div>
         <div class="topbar-controls">
-          <button class="topbar-status" id="serverUrlPill" type="button" title="Klik untuk menyalin alamat server intranet">Server intranet aktif</button>
+          <button class="topbar-status" id="serverUrlPill" type="button" title="Klik untuk menyalin alamat server intranet">Server aktif</button>
+          <button class="topbar-chip-btn is-sleep-armed" id="serverSleepBtn" type="button" hidden title="Mode sleep otomatis setelah 10 menit tidak aktif khusus PC Server. Klik untuk sleep sekarang.">💤 Sleep 10m</button>
           <button class="topbar-chip-btn" id="quickSyncBtn" type="button" title="Sinkronkan ulang data dari server"><span class="sync-icon" aria-hidden="true">⟳</span><span>Sync</span></button>
           <button class="topbar-chip-btn" id="themeToggleBtn" type="button" aria-pressed="false" title="Ubah tema tampilan (Terang / Gelap)">🌙 Gelap</button>
         </div>
@@ -1222,7 +1284,7 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
           <div class="card-heading modal-heading">
             <div>
               <h2 id="manualBookTitle">Manual Book Inventaris Tim IT</h2>
-              <p>Panduan lengkap penggunaan web app, deteksi PC Win 7–11, kelola data, dan manajemen server.</p>
+              <p id="manualBookSubtitle">Panduan khusus PC Klien — akses intranet, deteksi spesifikasi Win 7–11, kelola data, filter &amp; ekspor.</p>
             </div>
             <button class="modal-close" id="closeManualBookButton" type="button" aria-label="Tutup">&times;</button>
           </div>
@@ -1230,14 +1292,14 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
             <button class="manual-tab-btn is-active" type="button" role="tab" aria-selected="true" data-manual-tab="quick">⚡ Mulai Cepat</button>
             <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="detect">🖥️ Deteksi PC (Win 7–11)</button>
             <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="data">📊 Data, Filter &amp; Ekspor</button>
-            <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="server">🛠️ Server &amp; Troubleshooting</button>
+            <button class="manual-tab-btn" id="manualServerTabBtn" type="button" role="tab" aria-selected="false" data-manual-tab="server" hidden>🛠️ Server &amp; Mode Sleep</button>
           </div>
           <div class="manual-content" id="clientManualContent" role="document">
             <div class="manual-panel" data-manual-panel="quick">
-              <h3>1. Akses Aplikasi di Jaringan Intranet</h3>
+              <h3>1. Akses Mudah Aplikasi di Jaringan Kantor</h3>
               <ol>
-                <li>Pastikan komputer server sudah menjalankan <code>start-inventaris.bat</code> dan terhubung ke LAN / Wi-Fi kantor yang sama.</li>
-                <li>Buka alamat IP server lewat Chrome, Edge, Firefox, atau Safari pada PC/laptop/HP klien:
+                <li>Pastikan PC Server sudah aktif dan komputer / perangkat Anda terhubung ke jaringan LAN / Wi-Fi kantor yang sama.</li>
+                <li>Klik pill <strong>Server aktif</strong> di pojok kanan atas untuk menyalin URL langsung, atau buka alamat berikut di browser:
                   <div class="manual-cmd-box">
                     <code id="manualServerLanUrl">http://127.0.0.1:8765/</code>
                     <button class="btn btn-secondary copy-cmd-button" type="button" data-copy-target="manualServerLanUrl" data-copy-notice="Alamat URL server intranet berhasil disalin.">Salin URL</button>
@@ -1246,22 +1308,24 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
                 <li>Masukkan kode akses pada layar kunci (Access Gate). <em>Hubungi <strong>Team IT</strong> bila belum memiliki kode akses.</em></li>
               </ol>
               <div class="manual-callout">
-                <strong>Sinkronisasi Ringan &amp; Instan:</strong> Aplikasi memakai kompresi <strong>Gzip</strong>, validasi cache <strong>ETag / 304 Not Modified</strong>, serta cache lokal agar akses data tetap ringan meski digunakan banyak pengguna bersamaan. Klik <strong>⟳ Sync</strong> di kanan atas kapan saja untuk menyegarkan paksa.
+                <strong>Sinkronisasi Instan &amp; Super Ringan:</strong> Aplikasi memanfaatkan kompresi <strong>Gzip</strong>, validasi cache <strong>ETag / 304 Not Modified</strong>, prefetch latar belakang, dan snapshot cache browser lokal agar tetap sangat ringan saat dibuka banyak klien sekaligus.
               </div>
-              <h3>2. Pintasan &amp; Fitur Antarmuka</h3>
+              <h3>2. Pintasan &amp; Keamanan Antarmuka</h3>
               <ul>
                 <li><strong>Ctrl + K</strong> atau tombol <strong>/</strong>: Langsung fokus ke kolom pencarian cepat.</li>
-                <li><strong>Esc</strong>: Menutup modal formulir, detail, QR Code, ekspor, atau Manual Book.</li>
-                <li><strong>🌙 Gelap / ☀ Terang</strong> (kanan atas): Mengganti tema macOS Liquid Glass sesuai preferensi ruangan.</li>
+                <li><strong>⟳ Sync</strong> (kanan atas): Menyinkronkan ulang data terbaru dari server dengan notifikasi status langsung.</li>
+                <li><strong>Esc</strong>: Menutup modal detail, QR Code, ekspor, progres impor, atau Manual Book <em>(formulir Tambah / Edit data sengaja tidak tertutup lewat klik luar atau Esc — hanya lewat tombol <strong>×</strong> / <strong>Batal</strong> agar isian Anda tetap aman)</em>.</li>
+                <li><strong>🌙 Gelap / ☀ Terang</strong> (kanan atas): Mengubah tema macOS Liquid Glass sesuai kenyamanan mata.</li>
                 <li><strong>Dock Bawah</strong> (<strong>01 Home</strong> – <strong>04 Data inventaris</strong>): Lompat cepat antar bagian halaman.</li>
+                <li><strong>Ctrl + F5</strong>: Memuat ulang halaman secara penuh bila pembaruan tampilan belum muncul di browser.</li>
               </ul>
             </div>
 
             <div class="manual-panel" data-manual-panel="detect" hidden>
-              <h3>1. Deteksi Otomatis dari Halaman Depan</h3>
+              <h3>1. Deteksi Otomatis &amp; Konversi Kapasitas Storage</h3>
               <ol>
-                <li>Saat membuka formulir <strong>＋ Tambah data</strong> atau menekan <strong>⌕ Deteksi spesifikasi PC ini</strong>, aplikasi membaca informasi perangkat langsung melalui server (jika dibuka di server / WinRM aktif) atau browser.</li>
-                <li>Jika PC telah terdeteksi, indikator status perangkat berubah hijau dan banner <strong>Terapkan ke Form</strong> otomatis tersedia di dalam formulir tambah data.</li>
+                <li>Saat membuka formulir <strong>＋ Tambah data</strong> atau menekan <strong>⌕ Deteksi spesifikasi PC ini</strong>, aplikasi membaca informasi perangkat secara non-blocking lewat server / browser.</li>
+                <li>Kapasitas <strong>Hardisk/SSD</strong> yang terbaca OS (mis. <code>~111 GB</code>, <code>~238 GB</code>, <code>~465 GB</code>, <code>~476 GB</code>, <code>~931 GB</code>) otomatis dikonversi menjadi ukuran komersial mulai <strong>120 GB hingga TB</strong> dalam format <strong><code>Merk (Size)</code></strong> (contoh: <code>V-GEN (512 GB); WD (1 TB)</code>), serta tipe <strong>RAM DDR</strong> otomatis terdeteksi.</li>
               </ol>
               <h3>2. Deteksi Lengkap PC Klien (Support Windows 7 – Windows 11)</h3>
               <p>Jika PC klien berstatus workgroup dan belum mengaktifkan WinRM/WMI jarak jauh, cukup jalankan <strong>1 baris perintah</strong> berikut tanpa mengunduh file <code>.bat</code> apa pun:</p>
@@ -1273,60 +1337,64 @@ body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
                   </div>
                 </li>
                 <li>Buka <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong> di PC klien, tempel (<strong>Ctrl + V</strong>), lalu tekan <strong>Enter</strong>.</li>
-                <li>Kembali ke browser dan klik <strong>⌕ Deteksi spesifikasi PC ini</strong>. Nama PC, Merk/Model PC, Processor, RAM (+ tipe DDR), Hardisk/SSD, dan Monitor (inch) akan terisi lengkap!</li>
+                <li>Kembali ke browser dan klik <strong>⌕ Deteksi spesifikasi PC ini</strong>. Nama PC, Merk/Model PC, Processor, RAM (+ DDR), Hardisk/SSD, dan Monitor (inch) akan terisi lengkap!</li>
               </ol>
               <div class="manual-callout warn">
-                <strong>Catatan Windows 7:</strong> Script <code>/api/scan</code> telah kompatibel dengan PowerShell 2.0 bawaan Windows 7 hingga PowerShell 5.1/7 di Windows 11.
+                <strong>Catatan Windows 7:</strong> Script <code>/api/scan</code> kompatibel penuh dengan PowerShell 2.0 bawaan Windows 7 hingga PowerShell terbaru di Windows 11.
               </div>
             </div>
 
             <div class="manual-panel" data-manual-panel="data" hidden>
-              <h3>1. Tambah, Detail, Edit &amp; Hapus</h3>
+              <h3>1. Tambah, Detail, Edit &amp; Hapus (Anti-Tertutup Tidak Sengaja)</h3>
               <ol>
-                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong>, <strong>Ruangan</strong> yang otomatis menyesuaikan gedung, <strong>Identitas &amp; Spesifikasi PC</strong>, dan <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
-                <li>Bagian <strong>Printer</strong> (maks. 5), <strong>Scanner</strong> (maks. 5), dan <strong>Catatan</strong> bersifat opsional.</li>
-                <li>Klik nama lokasi pada baris tabel (atau ikon <strong>👁</strong>) untuk membuka <strong>Detail Aset</strong> lengkap, ikon <strong>QR</strong> untuk mengunduh/mencetak label stiker, ikon <strong>✎</strong> untuk edit, dan <strong>×</strong> untuk menghapus.</li>
+                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>RUANG RAWAT INAP: GINCU 1–4, NICU, ICU 1, ICU 2, dll.</strong>, <strong>Identitas &amp; Spesifikasi PC</strong>, serta <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
+                <li>Saat sedang mengisi formulir, jendela modal hanya tertutup jika Anda mengeklik tombol <strong>×</strong> (atau <strong>Batal</strong> / selesai menyimpan) sehingga tidak hilang akibat klik tidak sengaja di luar kotak formulir.</li>
+                <li>Bagian <strong>Printer</strong> (maks. 5), <strong>Scanner</strong> (maks. 5), dan <strong>Catatan</strong> bersifat opsional. Klik nama lokasi atau ikon <strong>👁</strong> untuk melihat detail lengkap aset, ikon <strong>QR</strong> untuk cetak stiker, <strong>✎</strong> untuk edit, dan <strong>×</strong> untuk hapus.</li>
               </ol>
               <h3>2. Filter Interaktif, Rekap &amp; Pengurutan</h3>
               <ul>
                 <li><strong>Klik Baris Rekap Ruangan</strong>: Langsung menyaring tabel ke gedung &amp; ruangan tersebut. Gunakan kolom cari di kanan atas tabel Rekap untuk mencari ruangan tertentu.</li>
                 <li><strong>Klik Kartu Gedung / Status Kondisi</strong>: Menyaring data berdasarkan gedung atau kondisi (<strong>Baik</strong>, <strong>Perlu Perbaikan / Rusak Ringan</strong>, <strong>Rusak / Rusak Berat</strong>). Chip filter aktif dapat dihapus satu per satu atau lewat <strong>✕ Reset Filter</strong>.</li>
-                <li><strong>Sorting &amp; Pagination</strong>: Klik judul kolom <strong>No</strong>, <strong>Lokasi</strong>, atau <strong>Kondisi</strong> untuk mengurutkan data. Atur jumlah baris per halaman (<strong>5 / 10 / 25 / 50</strong>) di bilah halaman bawah tabel.</li>
+                <li><strong>Sorting &amp; Pagination</strong>: Klik judul kolom <strong>No</strong>, <strong>Lokasi</strong>, atau <strong>Kondisi</strong> untuk mengurutkan data. Atur jumlah baris per halaman (<strong>5 / 10 / 25 / 50</strong>) di bilah bawah tabel.</li>
               </ul>
               <h3>3. Import CSV &amp; Multi-Format Ekspor</h3>
               <ul>
-                <li><strong>↑ Import CSV</strong>: Menambahkan data baru dari file <code>.csv</code> dengan popup progres persentase ala macOS secara aman tanpa menimpa data yang sudah sama (deteksi duplikat lewat ID, lokasi + nama PC, atau kesamaan isi).</li>
+                <li><strong>↑ Import CSV</strong>: Menambahkan data baru dari berkas <code>.csv</code> dengan popup progres persentase ala macOS secara aman tanpa menimpa data lama; bila seluruh baris sama akan tampil pemberitahuan bahwa datanya sudah sama semua.</li>
                 <li><strong>Export Rekap</strong> &amp; <strong>Export</strong>: Mendukung format <strong>CSV (.csv)</strong>, <strong>PDF</strong> (pilih “Simpan sebagai PDF” pada dialog cetak), dan <strong>Word (.docx)</strong>.</li>
               </ul>
             </div>
 
-            <div class="manual-panel" data-manual-panel="server" hidden>
-              <h3>1. Menjalankan &amp; Menghentikan Server (Komputer Server)</h3>
+            <div class="manual-panel" id="manualServerPanel" data-manual-panel="server" hidden>
+              <h3>1. Mode Sleep Khusus PC Server (10 Menit)</h3>
+              <div class="manual-callout warn">
+                <strong>Proteksi Otomatis Komputer Server:</strong> Khusus pada <strong>PC Server</strong>, jika website terbuka tanpa aktivitas selama <strong>10 menit</strong>, aplikasi otomatis masuk ke <strong>Mode Sleep</strong> (mengunci layar &amp; menghentikan polling latar belakang) dan meminta kembali <strong>konfirmasi sandi / kode akses</strong> saat akan digunakan kembali. Anda juga dapat menekan tombol <strong>💤 Sleep 10m</strong> di kanan atas untuk langsung mengunci. PC klien di jaringan tidak terkena mode sleep ini.
+              </div>
+              <h3>2. Menjalankan &amp; Menghentikan Server</h3>
               <ol>
-                <li><strong>Menjalankan:</strong> Klik dua kali <code>start-inventaris.bat</code>. Jika server sudah aktif, browser langsung terbuka tanpa error duplikat. Jika port <code>8765</code> sedang diblokir/dipakai sistem lain, server otomatis beralih ke port cadangan yang tersedia.</li>
+                <li><strong>Menjalankan:</strong> Klik dua kali <code>start-inventaris.bat</code>. Server berjalan secara paralel (<code>RunspacePool</code>) di latar belakang; jika port <code>8765</code> terpakai, server otomatis memilih port cadangan yang tersedia.</li>
                 <li><strong>Menghentikan:</strong> Pastikan tidak ada rekan tim yang sedang menyimpan data, lalu klik dua kali <code>end-inventaris.bat</code>.</li>
-                <li><strong>Database:</strong> Seluruh data tersimpan langsung di <code>database/datainventarisit2026.csv</code> (UTF-8 BOM, siap dibuka di Excel).</li>
+                <li><strong>Database:</strong> Seluruh data tersimpan langsung di <code>database/datainventarisit2026.csv</code> (UTF-8 BOM, langsung bisa dibuka di Excel).</li>
               </ol>
-              <h3>2. Buka Port Firewall Server (Agar Bisa Diakses PC Lain)</h3>
-              <p>Jalankan perintah PowerShell berikut sebagai <strong>Administrator</strong> di komputer server bila klien di jaringan LAN belum bisa mengakses:</p>
+              <h3>3. Buka Port Firewall Server (Agar Mudah Diakses PC Klien)</h3>
+              <p>Jalankan perintah berikut sebagai <strong>Administrator</strong> di komputer server bila klien di jaringan LAN belum bisa terhubung:</p>
               <div class="manual-cmd-box">
                 <code id="firewallCmd">netsh advfirewall firewall add rule name="Inventaris Tim IT (TCP 8765)" dir=in action=allow protocol=TCP localport=8765</code>
                 <button class="btn btn-secondary copy-cmd-button" id="copyFirewallCmdBtn" type="button" data-copy-target="firewallCmd" data-copy-notice="Perintah buka Firewall TCP 8765 disalin. Jalankan di CMD/PowerShell Administrator pada server.">Salin Perintah</button>
               </div>
-              <h3>3. Download Paket Aplikasi Terbaru</h3>
+              <h3>4. Download Paket Aplikasi Terbaru</h3>
               <p>Unduh versi terbaru dari repository <a href="https://github.com/Lukman08/pencatataninventaris.git" target="_blank" rel="noopener noreferrer">GitHub Lukman08/pencatataninventaris</a> (<a href="https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip" target="_blank" rel="noopener noreferrer">Download ZIP</a>), atau jalankan di PowerShell:</p>
               <div class="manual-cmd-box">
                 <code id="repoDownloadCmd">powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatataninventaris.zip"</code>
                 <button class="btn btn-secondary copy-cmd-button" id="copyDownloadCmdButton" type="button" data-copy-target="repoDownloadCmd" data-copy-notice="Perintah download pencatataninventaris.zip disalin.">Salin Perintah</button>
               </div>
-              <h3>4. Troubleshooting Cepat</h3>
+              <h3>5. Troubleshooting Cepat</h3>
               <table class="manual-mini-table">
                 <thead><tr><th>Kendala</th><th>Solusi</th></tr></thead>
                 <tbody>
                   <tr><td><code>start-inventaris.bat</code> tidak membuka browser</td><td>Periksa pesan dialog error atau file log <code>%TEMP%\inventaris-server-error.log</code>; pastikan tidak ada aplikasi lain memblokir port dan jalankan ulang.</td></tr>
                   <tr><td>Tampilan lama masih muncul setelah update</td><td>Tekan <strong>Ctrl + F5</strong> di browser dan restart server (<code>end-inventaris.bat</code> lalu <code>start-inventaris.bat</code>).</td></tr>
                   <tr><td>Gagal simpan ke database CSV</td><td>Tutup file <code>database\datainventarisit2026.csv</code> jika sedang dibuka di Microsoft Excel atau aplikasi lain.</td></tr>
-                  <tr><td>PC lain tidak bisa akses IP server</td><td>Pastikan satu jaringan LAN/Wi-Fi dan jalankan rule Firewall TCP <code>8765</code> di komputer server.</td></tr>
+                  <tr><td>PC lain tidak bisa akses server</td><td>Pastikan satu jaringan LAN/Wi-Fi, klik pill <strong>Server aktif</strong> di kanan atas untuk menyalin URL server, dan jalankan rule Firewall TCP <code>8765</code> di PC server.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1447,6 +1515,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const heroDetectSpecsButton = document.getElementById("heroDetectSpecsButton");
   const hardwareStatus = document.getElementById("hardwareStatus");
   const serverUrlPill = document.getElementById("serverUrlPill");
+  const serverSleepBtn = document.getElementById("serverSleepBtn");
   const quickSyncBtn = document.getElementById("quickSyncBtn");
   const themeToggleBtn = document.getElementById("themeToggleBtn");
   let items = [];
@@ -1456,6 +1525,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let deleteReturnFocus = null;
   let deleteInProgress = false;
   let serverLanUrl = "";
+  const HOSTNAME_NOW = String(window.location.hostname || "").toLowerCase();
+  let isServerPcHost = HOSTNAME_NOW === "localhost" || HOSTNAME_NOW === "127.0.0.1" || HOSTNAME_NOW === "::1" || HOSTNAME_NOW === "[::1]";
 
   // ===== Theme Switcher (Terang / Gelap) =====
   const THEME_STORAGE_KEY = "inventarisTheme";
@@ -1504,15 +1575,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let prefetchedItemsPromise = null;
   let prefetchedAt = 0;
   let overviewDirty = true;
+  let memSnapshot = null;
   const ITEMS_CACHE_KEY = "inventarisItemsCache_v1";
 
   function readLocalItemsSnapshot() {
+    if (memSnapshot) return memSnapshot;
     try {
       const raw = localStorage.getItem(ITEMS_CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed.etag === "string" && Array.isArray(parsed.items)) {
-        return parsed;
+        memSnapshot = parsed;
+        return memSnapshot;
       }
     } catch (e) {}
     return null;
@@ -1520,8 +1594,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function writeLocalItemsSnapshot(etag, rawItems) {
     if (!etag || !Array.isArray(rawItems)) return;
+    memSnapshot = { etag: etag, items: rawItems };
     try {
-      const payload = JSON.stringify({ etag: etag, items: rawItems });
+      const payload = JSON.stringify(memSnapshot);
       if (payload.length <= 2 * 1024 * 1024) {
         localStorage.setItem(ITEMS_CACHE_KEY, payload);
       }
@@ -1532,11 +1607,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (window.location.protocol === "file:") return;
     try {
       const info = await apiRequest("/api/server-info");
+      if (info && typeof info.isServerHost === "boolean") {
+        isServerPcHost = Boolean(info.isServerHost);
+        syncServerSleepState();
+      }
       if (info && info.lanUrl) {
         serverLanUrl = String(info.lanUrl).replace(/\/+$/, "");
         if (serverUrlPill) {
-          const shortHost = info.serverIp && info.port ? (info.serverIp + ":" + info.port) : serverLanUrl;
-          serverUrlPill.textContent = "Server aktif · " + shortHost;
+          serverUrlPill.textContent = "Server aktif";
           serverUrlPill.dataset.copyUrl = serverLanUrl + "/";
         }
         const lanBox = document.getElementById("manualServerLanUrl");
@@ -1684,10 +1762,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   // Memuat data dari database CSV server dengan ETag / 304 short-circuit, cache lokal & prefetch.
   async function loadItems(showError, silent, force) {
-    if (itemsRequestInFlight) return;
+    const isManualSync = Boolean(force && !silent);
+    if (itemsRequestInFlight) {
+      if (isManualSync) showNotice("Sedang menyinkronkan data dengan server...");
+      return;
+    }
     if (!force && silent && itemsLoadedOnce && (Date.now() - lastItemsCheckAt) < 3000) return;
-    if (silent && typeof navigator !== "undefined" && navigator.onLine === false) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      if (isManualSync) showNotice("Koneksi terputus. Tidak dapat menyinkronkan data dengan server.");
+      return;
+    }
     itemsRequestInFlight = true;
+    let dataUpdated = false;
     if (quickSyncBtn && !silent) quickSyncBtn.classList.add("is-syncing");
     const status = document.getElementById("storageStatus");
     try {
@@ -1705,7 +1791,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       let fetched = null;
       let shouldRevalidateBehind = false;
-      if (prefetchedItemsPromise) {
+      if (!force && prefetchedItemsPromise) {
         const pending = prefetchedItemsPromise;
         const ageMs = Date.now() - prefetchedAt;
         prefetchedItemsPromise = null;
@@ -1732,8 +1818,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             items = normalizeItemsList(rawList);
             writeLocalItemsSnapshot(nextEtag, rawList);
             render();
-            if (changed && !firstLoad && silent && !fetched.fromSnapshot) {
-              showNotice("Data diperbarui otomatis dari database CSV.");
+            if (changed && !firstLoad) {
+              dataUpdated = true;
+              if (silent && !fetched.fromSnapshot) {
+                showNotice("Data diperbarui otomatis dari database CSV.");
+              }
             }
           }
         }
@@ -1742,6 +1831,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       const time = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       status.textContent = "Database CSV (datainventarisit2026.csv) · sinkron " + time;
+      if (isManualSync) {
+        showNotice(dataUpdated
+          ? ("Sinkronisasi selesai · " + items.length + " data diperbarui dari server (" + time + ").")
+          : ("Data sudah sinkron dengan server (" + items.length + " data · " + time + ")."));
+      }
       if (shouldRevalidateBehind) {
         window.setTimeout(function () { loadItems(false, true, false); }, 50);
       }
@@ -1932,6 +2026,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let lastFilterKey = "";
   let sortKey = "no";
   let sortDir = "asc";
+  let lastSortSig = "";
+  const conditionCardEls = Array.from(document.querySelectorAll("[data-condition-card]"));
+  const sortIndicatorEls = Array.from(document.querySelectorAll("[data-sort-indicator]"));
   const buildingFilterEl = document.getElementById("buildingFilter");
   const roomFilterEl = document.getElementById("roomFilter");
   const conditionFilterEl = document.getElementById("conditionFilter");
@@ -2180,10 +2277,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function updateSortIndicators() {
-    document.querySelectorAll("[data-sort-indicator]").forEach(function (el) {
+    const sortSig = sortKey + ":" + sortDir;
+    if (sortSig === lastSortSig) return;
+    lastSortSig = sortSig;
+    for (let i = 0; i < sortIndicatorEls.length; i++) {
+      const el = sortIndicatorEls[i];
       const key = el.dataset.sortIndicator;
       el.textContent = key === sortKey ? (sortDir === "asc" ? "▲" : "▼") : "↕";
-    });
+    }
   }
 
   function render() {
@@ -2222,16 +2323,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (filterKey !== lastFilterKey) {
       currentPage = 1;
       lastFilterKey = filterKey;
+      for (let i = 0; i < conditionCardEls.length; i++) {
+        const card = conditionCardEls[i];
+        const targetCond = card.dataset.conditionCard;
+        card.classList.toggle("is-active", targetCond === "" ? !selectedConditionFilter : selectedConditionFilter === targetCond);
+      }
+      renderActiveFilterChips(rawQuery, selectedBuildingFilter, selectedRoomFilter, selectedConditionFilter);
     }
-
-    document.querySelectorAll("[data-condition-card]").forEach(function (card) {
-      const targetCond = card.dataset.conditionCard;
-      const isAct = targetCond === ""
-        ? !selectedConditionFilter
-        : selectedConditionFilter === targetCond;
-      card.classList.toggle("is-active", isAct);
-    });
-    renderActiveFilterChips(rawQuery, selectedBuildingFilter, selectedRoomFilter, selectedConditionFilter);
     updateSortIndicators();
 
     const visibleItems = [];
@@ -2432,10 +2530,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   document.addEventListener("keydown", function (event) {
     if (formModal.hidden) return;
-    if (event.key === "Escape") {
-      closeFormModal();
-      return;
-    }
     if (event.key === "Tab") {
       const focusable = Array.from(formModal.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])"))
         .filter(function (element) { return !element.closest("[hidden]"); });
@@ -2459,7 +2553,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "HEMODIALISA", "TB RO", "IGD"
     ],
     "RUANG RAWAT INAP": [
-      "GINCU 1", "GINCU 2", "GINCU 3", "GINCU 4", "NICU", "MANALAGI 1", "MANALAGI 2",
+      "GINCU 1", "GINCU 2", "GINCU 3", "GINCU 4", "NICU", "ICU 1", "ICU 2", "MANALAGI 1", "MANALAGI 2",
       "CENGKIR 1", "CENGKIR 2", "CENGKIR 3", "ARUMANIS", "KK1", "KK2", "KK3", "GOLEK"
     ],
     "FARMASI": [
@@ -3113,7 +3207,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           const serverResponse = await fetch(endpoint, { cache: "no-store" });
           if (serverResponse.ok) {
             const serverSpecs = await serverResponse.json();
-            if (serverSpecs) {
+            if (serverSpecs && serverSpecs.available === false) {
+              serverSpecsUnavailable = true;
+            } else if (serverSpecs) {
               specs = serverSpecs;
               serverSpecsUnavailable = false;
             }
@@ -3172,7 +3268,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     serverUrlPill.addEventListener("click", async function () {
       const targetUrl = serverUrlPill.dataset.copyUrl || (serverLanUrl ? serverLanUrl + "/" : window.location.origin + "/");
       const ok = await copyTextToClipboard(targetUrl);
-      showNotice(ok ? ("Alamat server disalin: " + targetUrl) : ("Alamat server: " + targetUrl));
+      showNotice(ok ? "Alamat server berhasil disalin ke clipboard." : "Gagal menyalin alamat server.");
     });
   }
   if (quickSyncBtn) {
@@ -3180,8 +3276,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       loadItems(true, false, true);
     });
   }
+  let recapDebounceTimer = 0;
   if (recapSearchEl) {
-    recapSearchEl.addEventListener("input", renderRoomRecapTable);
+    recapSearchEl.addEventListener("input", function () {
+      window.clearTimeout(recapDebounceTimer);
+      recapDebounceTimer = window.setTimeout(renderRoomRecapTable, 80);
+    });
   }
   if (roomRecapRowsEl) {
     roomRecapRowsEl.addEventListener("click", function (event) {
@@ -4441,7 +4541,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         barEl.className = "import-progress-fill is-done";
         statusEl.textContent = added > 0
           ? "Impor selesai · " + added + " data baru ditambahkan"
-          : (skipped > 0 ? "Selesai · Semua data sudah ada di database" : "Selesai · Tidak ada data baru");
+          : (skipped > 0 ? "Selesai · Datanya sudah sama semua" : "Selesai · Tidak ada data baru");
         phaseEl.textContent = "100% Selesai";
         metaEl.textContent = formatCsvFileSize(file.size) + " • Sinkronisasi berhasil";
         addedEl.textContent = String(added);
@@ -4691,6 +4791,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function setManualBookTab(tabName) {
+    if (tabName === "server" && !isServerPcHost) tabName = "quick";
     document.querySelectorAll("#manualBookTabs [data-manual-tab]").forEach(function (btn) {
       const active = btn.dataset.manualTab === tabName;
       btn.classList.toggle("is-active", active);
@@ -4700,6 +4801,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       panel.hidden = panel.dataset.manualPanel !== tabName;
     });
   }
+
+  function syncManualBookRole() {
+    const serverTabBtn = document.getElementById("manualServerTabBtn");
+    const serverPanel = document.getElementById("manualServerPanel");
+    const subtitleEl = document.getElementById("manualBookSubtitle");
+    if (serverTabBtn) serverTabBtn.hidden = !isServerPcHost;
+    if (subtitleEl) {
+      subtitleEl.textContent = isServerPcHost
+        ? "Panduan lengkap web app, deteksi PC Win 7–11, kelola data, dan Mode Sleep PC Server."
+        : "Panduan khusus PC Klien — akses intranet, deteksi spesifikasi Win 7–11, kelola data, filter & ekspor.";
+    }
+    if (!isServerPcHost) {
+      if (serverPanel) serverPanel.hidden = true;
+      const activeBtn = document.querySelector("#manualBookTabs .manual-tab-btn.is-active");
+      if (activeBtn && activeBtn.dataset.manualTab === "server") {
+        setManualBookTab("quick");
+      }
+    }
+  }
+  syncManualBookRole();
 
   function closeManualBookModal() {
     manualBookModal.hidden = true;
@@ -4740,6 +4861,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
 
   document.getElementById("manualBookButton").addEventListener("click", function () {
+    syncManualBookRole();
     const scanCmdEl = document.getElementById("clientScanCmd");
     if (scanCmdEl) scanCmdEl.textContent = getClientScanCommandText();
     const lanUrlEl = document.getElementById("manualServerLanUrl");
@@ -4827,6 +4949,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
 
   let appStarted = false;
+  function hasAnyOpenModal() {
+    return !formModal.hidden || !deleteConfirmModal.hidden || (detailModal && !detailModal.hidden) || !manualBookModal.hidden || !exportModal.hidden || (importProgressModal && !importProgressModal.hidden) || !qrModal.hidden;
+  }
+
   function startApp() {
     if (appStarted) return;
     appStarted = true;
@@ -4839,20 +4965,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         window.setTimeout(runDetect, 80);
       }
     });
-    // Pembaruan otomatis tanpa reload: cek server tiap 10 detik saat tab aktif,
-    // dan langsung cek ulang ketika tab dibuka kembali atau koneksi pulih.
+    // Pembaruan otomatis tanpa reload: hanya aktif saat tidak terkunci/sleep & tanpa modal terbuka.
     const AUTO_REFRESH_MS = 10000;
-    function hasOpenModal() {
-      return !formModal.hidden || !deleteConfirmModal.hidden || (detailModal && !detailModal.hidden) || !manualBookModal.hidden || !exportModal.hidden || (importProgressModal && !importProgressModal.hidden) || !qrModal.hidden;
-    }
     window.setInterval(function () {
-      if (!document.hidden && !hasOpenModal()) loadItems(false, true);
+      if (accessUnlocked && !document.hidden && !hasAnyOpenModal()) loadItems(false, true);
     }, AUTO_REFRESH_MS);
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden && !hasOpenModal()) loadItems(false, true);
+      if (accessUnlocked && !document.hidden && !hasAnyOpenModal()) loadItems(false, true);
     });
-    window.addEventListener("focus", function () { if (!hasOpenModal()) loadItems(false, true); });
-    window.addEventListener("online", function () { loadItems(false, true); });
+    window.addEventListener("focus", function () { if (accessUnlocked && !hasAnyOpenModal()) loadItems(false, true); });
+    window.addEventListener("online", function () { if (accessUnlocked) loadItems(false, true); });
   }
 
   // ===== Kode akses =====
@@ -4862,12 +4984,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // ulang tab, atau duplikat tab selalu meminta kode lagi. Hanya muat ulang (F5) yang dimaafkan,
   // lewat penanda singkat yang ditulis saat halaman akan ditinggalkan.
   const ACCESS_RELOAD_KEY = "inventarisAccessReload";
+  const SERVER_SLEEP_STORAGE_KEY = "inventarisServerSleeping";
   const ACCESS_RELOAD_GRACE_MS = 5000;
+  const SERVER_SLEEP_IDLE_MS = 10 * 60 * 1000;
   let accessUnlocked = false;
   const ACCESS_MAX_ATTEMPTS = 5;
   const ACCESS_LOCK_SECONDS = 30;
   const accessGate = document.getElementById("accessGate");
   const accessCard = document.getElementById("accessCard");
+  const accessSleepBadge = document.getElementById("accessSleepBadge");
+  const accessLogoHomeSvg = document.getElementById("accessLogoHomeSvg");
+  const accessLogoMoonSvg = document.getElementById("accessLogoMoonSvg");
+  const sleepClockDateEl = document.getElementById("sleepClockDate");
+  const sleepClockTimeEl = document.getElementById("sleepClockTime");
+  const accessTitleEl = document.getElementById("accessTitle");
+  const accessDescEl = document.getElementById("accessDesc");
   const accessForm = document.getElementById("accessForm");
   const accessInput = document.getElementById("accessCode");
   const accessError = document.getElementById("accessError");
@@ -4875,6 +5006,144 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const accessToggle = document.getElementById("accessToggle");
   let accessFailures = 0;
   let accessLockTimer = null;
+  let serverSleepTimer = 0;
+  let sleepClockTimer = 0;
+  let lastServerActivityAt = Date.now();
+  let lastMousePingAt = 0;
+  let serverActivityListenersAttached = false;
+
+  function updateSleepClock() {
+    if (!sleepClockTimeEl || !sleepClockDateEl) return;
+    const now = new Date();
+    sleepClockTimeEl.textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":");
+    sleepClockDateEl.textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function stopSleepClock() {
+    if (sleepClockTimer) {
+      window.clearInterval(sleepClockTimer);
+      sleepClockTimer = 0;
+    }
+  }
+
+  function applyAccessGateSleepVisual(sleeping, reasonText) {
+    const isSleep = Boolean(sleeping);
+    document.body.classList.toggle("is-sleeping", isSleep);
+    if (accessSleepBadge) accessSleepBadge.hidden = !isSleep;
+    if (accessLogoHomeSvg) accessLogoHomeSvg.hidden = isSleep;
+    if (accessLogoMoonSvg) accessLogoMoonSvg.hidden = !isSleep;
+    if (isSleep) {
+      updateSleepClock();
+      if (!sleepClockTimer) sleepClockTimer = window.setInterval(updateSleepClock, 15000);
+    } else {
+      stopSleepClock();
+    }
+    if (accessTitleEl) accessTitleEl.textContent = isSleep ? "PC Server Sedang Sleep" : "Inventaris Tim IT";
+    if (accessDescEl) {
+      accessDescEl.textContent = isSleep
+        ? (reasonText || "Mode Sleep aktif. Masukkan kembali kode akses untuk membangunkan sesi.")
+        : "Masukkan kode akses untuk membuka aplikasi.";
+    }
+    if (!accessLockTimer && accessSubmit) {
+      accessSubmit.textContent = isSleep ? "Bangunkan & Masuk" : "Masuk";
+    }
+  }
+
+  function clearServerSleepTimer() {
+    if (serverSleepTimer) {
+      window.clearTimeout(serverSleepTimer);
+      serverSleepTimer = 0;
+    }
+  }
+
+  function enterServerSleepMode(isManual) {
+    if (!accessUnlocked || !isServerPcHost) return;
+    accessUnlocked = false;
+    clearServerSleepTimer();
+    try {
+      sessionStorage.removeItem(ACCESS_RELOAD_KEY);
+      sessionStorage.setItem(SERVER_SLEEP_STORAGE_KEY, "1");
+    } catch (e) {}
+    const shell = document.getElementById("appShell");
+    shell.inert = true;
+    shell.setAttribute("aria-hidden", "true");
+    document.body.classList.add("locked");
+    const msg = isManual
+      ? "Mode sleep diaktifkan pada PC server. Masukkan kembali sandi / kode akses untuk melanjutkan."
+      : "Website pada PC server memasuki mode sleep setelah 10 menit terbuka tanpa aktivitas. Masukkan kembali sandi / kode akses.";
+    applyAccessGateSleepVisual(true, msg);
+    accessInput.value = "";
+    if (!accessLockTimer) {
+      accessError.hidden = true;
+      accessSubmit.disabled = false;
+      accessInput.disabled = false;
+    }
+    accessGate.hidden = false;
+    if (!document.hidden) accessInput.focus();
+  }
+
+  function scheduleServerSleepCheck() {
+    clearServerSleepTimer();
+    if (!accessUnlocked || !isServerPcHost) return;
+    const elapsed = Date.now() - lastServerActivityAt;
+    if (elapsed >= SERVER_SLEEP_IDLE_MS) {
+      enterServerSleepMode(false);
+      return;
+    }
+    const remaining = SERVER_SLEEP_IDLE_MS - elapsed;
+    const delay = Math.max(500, Math.min(remaining, 30000));
+    serverSleepTimer = window.setTimeout(scheduleServerSleepCheck, delay);
+  }
+
+  function markServerUserActivity(fromMouseMove) {
+    if (!accessUnlocked || !isServerPcHost) return;
+    const now = Date.now();
+    if ((now - lastServerActivityAt) >= SERVER_SLEEP_IDLE_MS) {
+      enterServerSleepMode(false);
+      return;
+    }
+    if (fromMouseMove && (now - lastMousePingAt) < 2000) return;
+    if (fromMouseMove) lastMousePingAt = now;
+    lastServerActivityAt = now;
+  }
+
+  function attachServerSleepListeners() {
+    if (serverActivityListenersAttached) return;
+    serverActivityListenersAttached = true;
+    ["pointerdown", "keydown", "wheel", "touchstart", "input"].forEach(function (evtName) {
+      window.addEventListener(evtName, function () { markServerUserActivity(false); }, { passive: true, capture: true });
+    });
+    window.addEventListener("mousemove", function () { markServerUserActivity(true); }, { passive: true });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && accessUnlocked && isServerPcHost && (Date.now() - lastServerActivityAt) >= SERVER_SLEEP_IDLE_MS) {
+        enterServerSleepMode(false);
+      }
+    });
+    window.addEventListener("focus", function () {
+      if (accessUnlocked && isServerPcHost && (Date.now() - lastServerActivityAt) >= SERVER_SLEEP_IDLE_MS) {
+        enterServerSleepMode(false);
+      }
+    });
+    if (serverSleepBtn) {
+      serverSleepBtn.addEventListener("click", function () {
+        if (accessUnlocked && isServerPcHost) enterServerSleepMode(true);
+      });
+    }
+  }
+
+  function syncServerSleepState() {
+    if (serverSleepBtn) serverSleepBtn.hidden = !isServerPcHost;
+    syncManualBookRole();
+    if (isServerPcHost && accessUnlocked) {
+      attachServerSleepListeners();
+      scheduleServerSleepCheck();
+    } else {
+      clearServerSleepTimer();
+      if (!isServerPcHost) {
+        try { sessionStorage.removeItem(SERVER_SLEEP_STORAGE_KEY); } catch (e) {}
+      }
+    }
+  }
 
   // SHA-256 murni JavaScript, karena crypto.subtle tidak tersedia pada http:// di jaringan intranet.
   function sha256Hex(message) {
@@ -4926,15 +5195,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function unlockApp() {
+    const wasStarted = appStarted;
     accessUnlocked = true;
+    lastServerActivityAt = Date.now();
+    try { sessionStorage.removeItem(SERVER_SLEEP_STORAGE_KEY); } catch (e) {}
     const shell = document.getElementById("appShell");
     shell.inert = false;
     shell.removeAttribute("inert");
     shell.removeAttribute("aria-hidden");
     document.body.classList.remove("locked");
+    applyAccessGateSleepVisual(false);
     accessGate.hidden = true;
     accessInput.value = "";
+    accessError.hidden = true;
+    syncServerSleepState();
     startApp();
+    if (wasStarted) {
+      loadItems(false, true, false);
+    }
   }
 
   function showAccessError(message) {
@@ -4949,10 +5227,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function tick() {
       if (remaining <= 0) {
         window.clearInterval(accessLockTimer);
+        accessLockTimer = null;
         accessFailures = 0;
         accessInput.disabled = false;
         accessSubmit.disabled = false;
-        accessSubmit.textContent = "Masuk";
+        accessSubmit.textContent = document.body.classList.contains("is-sleeping") ? "Bangunkan & Masuk" : "Masuk";
         accessError.hidden = true;
         accessInput.focus();
         return;
@@ -4999,6 +5278,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   });
 
+  accessGate.addEventListener("click", function (event) {
+    if (document.body.classList.contains("is-sleeping") && !event.target.closest("button, input, a")) {
+      accessInput.focus();
+    }
+  });
+
   function isReloadNavigation() {
     try {
       const entry = performance.getEntriesByType("navigation")[0];
@@ -5020,12 +5305,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
 
   let reloadStamp = 0;
+  let wasServerSleeping = false;
   try {
+    wasServerSleeping = sessionStorage.getItem(SERVER_SLEEP_STORAGE_KEY) === "1";
     reloadStamp = Number(sessionStorage.getItem(ACCESS_RELOAD_KEY)) || 0;
     sessionStorage.removeItem(ACCESS_RELOAD_KEY);
   } catch (error) { reloadStamp = 0; }
-  if (isReloadNavigation() && reloadStamp && Date.now() - reloadStamp < ACCESS_RELOAD_GRACE_MS) unlockApp();
-  else {
+  if (wasServerSleeping) {
+    applyAccessGateSleepVisual(true);
+    prefetchItemsInBackground();
+    accessInput.focus();
+  } else if (isReloadNavigation() && reloadStamp && Date.now() - reloadStamp < ACCESS_RELOAD_GRACE_MS) {
+    unlockApp();
+  } else {
     prefetchItemsInBackground();
     accessInput.focus();
   }

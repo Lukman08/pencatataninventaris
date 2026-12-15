@@ -713,43 +713,44 @@ tbody tr:hover { background: var(--table-hover); }
 .icon-button svg { width: 15px; height: 15px; fill: currentColor; }
 
 body.locked { height: 100vh; overflow: hidden; }
-body.locked .shell { opacity: .35; pointer-events: none; user-select: none; }
-body.locked.is-sleeping .shell { opacity: .04; }
+body.locked .shell { opacity: .48; pointer-events: none; user-select: none; }
+body.locked.is-sleeping .shell { opacity: .30; }
 body.locked.is-sleeping .shell * { animation-play-state: paused !important; }
 body.locked .topbar,
 body.locked .section-nav,
 body.locked .manual-book-bubble { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.locked .section-nav,
 body.locked .manual-book-bubble { opacity: 0; pointer-events: none; }
-.access-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(14, 24, 44, .34); -webkit-backdrop-filter: blur(10px) saturate(145%); backdrop-filter: blur(10px) saturate(145%); transition: background .3s ease; }
+.access-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: rgba(14, 24, 44, .34); -webkit-backdrop-filter: blur(14px) saturate(155%); backdrop-filter: blur(14px) saturate(155%); transition: background .28s ease; }
 body.is-sleeping .access-gate {
   background:
-    radial-gradient(circle at 20% 18%, rgba(30, 124, 255, .36), transparent 34rem),
-    radial-gradient(circle at 82% 80%, rgba(255, 138, 44, .24), transparent 32rem),
-    linear-gradient(160deg, rgba(6, 12, 26, .92) 0%, rgba(11, 22, 46, .94) 52%, rgba(16, 20, 38, .94) 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(145%);
-  backdrop-filter: blur(12px) saturate(145%);
+    radial-gradient(circle at 18% 18%, rgba(30, 124, 255, .28), transparent 34rem),
+    radial-gradient(circle at 82% 80%, rgba(255, 138, 44, .20), transparent 32rem),
+    linear-gradient(160deg, rgba(8, 16, 36, .66) 0%, rgba(12, 24, 48, .72) 55%, rgba(16, 22, 42, .74) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
 }
 .sleep-clock-wrap { display: none; text-align: center; margin-bottom: 18px; color: #f4f8ff; animation: access-enter .34s cubic-bezier(.2, .8, .2, 1) both; }
 body.is-sleeping .sleep-clock-wrap { display: block; }
-.sleep-clock-date { margin: 0 0 2px; font-size: 13.5px; font-weight: 650; color: rgba(210, 226, 255, .82); letter-spacing: .01em; }
+.sleep-clock-date { margin: 0 0 2px; font-size: 13.5px; font-weight: 650; color: rgba(210, 226, 255, .86); letter-spacing: .01em; }
 .sleep-clock-time {
   margin: 0; font-size: clamp(46px, 8vw, 66px); font-weight: 780; line-height: 1.04; letter-spacing: -.04em;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #ffffff 28%, rgba(198, 224, 255, .78) 100%);
+  background: linear-gradient(180deg, #ffffff 28%, rgba(198, 224, 255, .82) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .42));
 }
 .access-sleep-badge { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 12px; padding: 5px 12px; border: 1px solid rgba(255, 162, 68, .45); border-radius: 999px; background: rgba(255, 146, 52, .16); color: #ffc078; font-size: 11.5px; font-weight: 750; letter-spacing: .01em; }
 .access-gate::before, .access-gate::after { position: absolute; z-index: -1; border-radius: 50%; content: ""; pointer-events: none; }
-.access-gate::before { top: 12%; left: 50%; width: 340px; height: 340px; margin-left: -320px; background: radial-gradient(circle at 35% 35%, rgba(74, 144, 226, .42), rgba(74, 144, 226, 0) 70%); }
-.access-gate::after { bottom: 12%; left: 50%; width: 300px; height: 300px; margin-left: 20px; background: radial-gradient(circle at 60% 60%, rgba(207, 136, 64, .34), rgba(207, 136, 64, 0) 70%); }
+.access-gate::before { top: 6%; left: 50%; width: 460px; height: 460px; margin-left: -380px; background: radial-gradient(circle at center, rgba(56, 140, 240, .28) 0%, rgba(56, 140, 240, 0) 64%); }
+.access-gate::after { bottom: 6%; left: 50%; width: 420px; height: 420px; margin-left: -20px; background: radial-gradient(circle at center, rgba(232, 138, 56, .24) 0%, rgba(232, 138, 56, 0) 64%); }
 .access-float { width: min(420px, 100%); animation: access-enter .28s cubic-bezier(.2, .8, .2, 1) both; }
-.access-card { position: relative; width: 100%; padding: 30px 28px 24px; border: 1px solid var(--glass-border); border-radius: 24px; background: var(--glass-strong); box-shadow: 0 24px 56px rgba(12, 26, 52, .24), var(--glass-rim); text-align: center; transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.access-card { position: relative; width: 100%; padding: 30px 28px 24px; border: 1px solid var(--glass-border); border-radius: 24px; background: rgba(255, 255, 255, .88); box-shadow: 0 24px 56px rgba(12, 26, 52, .24), var(--glass-rim); text-align: center; transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+:root[data-theme="dark"] .access-card { background: rgba(22, 35, 60, .86); }
 body.is-sleeping .access-card {
-  background: linear-gradient(155deg, rgba(22, 34, 60, .82) 0%, rgba(12, 20, 38, .78) 100%);
-  border: 1px solid rgba(255, 255, 255, .22);
-  box-shadow: 0 32px 76px rgba(0, 0, 0, .58), inset 0 1.5px 0 rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .05);
+  background: linear-gradient(155deg, rgba(22, 34, 60, .78) 0%, rgba(12, 20, 38, .74) 100%);
+  border: 1px solid rgba(255, 255, 255, .24);
+  box-shadow: 0 32px 76px rgba(0, 0, 0, .54), inset 0 1.5px 0 rgba(255, 255, 255, .26), inset 0 0 0 1px rgba(255, 255, 255, .06);
   color: #f2f7ff;
 }
 .access-logo { display: grid; width: 54px; height: 54px; margin: 0 auto 14px; place-items: center; border-radius: 16px; background: linear-gradient(155deg, #5bc4ff 0%, #007aff 55%, #0051c8 100%); color: #fff; font-size: 24px; box-shadow: 0 10px 24px rgba(0, 112, 243, .30), 0 1px 0 rgba(255, 255, 255, .52) inset; transition: transform .25s ease, background .25s ease, box-shadow .25s ease; }
@@ -759,6 +760,8 @@ body.is-sleeping .access-logo {
   box-shadow: 0 0 0 5px rgba(77, 168, 255, .14), 0 14px 34px rgba(0, 112, 243, .42), inset 0 1.5px 0 rgba(255, 255, 255, .38);
 }
 .access-logo svg { width: 28px; height: 28px; display: block; }
+body.is-sleeping #accessLogoHomeSvg { display: none !important; }
+body:not(.is-sleeping) #accessLogoMoonSvg { display: none !important; }
 body.is-sleeping .access-card h1 { color: #ffffff; }
 body.is-sleeping .access-card .access-desc { color: #b7cae6; }
 body.is-sleeping .access-field label { color: #c7d8f2; }
@@ -975,7 +978,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
         <div class="room-recap-actions">
           <label class="sr-only" for="recapSearch">Filter rekap ruangan</label>
           <input class="room-recap-search" id="recapSearch" type="search" placeholder="Cari gedung / ruangan...">
-          <button class="btn btn-accent" id="exportRoomRecapButton" type="button">Export Rekap</button>
+          <button class="btn btn-accent" id="exportRoomRecapButton" type="button" hidden>Export Rekap</button>
         </div>
       </header>
       <div class="room-recap-table-wrap">
@@ -1049,8 +1052,8 @@ body.is-sleeping .access-help strong { color: #ffffff; }
             <div class="header-actions">
               <button class="btn btn-primary" id="openFormButton" type="button">＋ Tambah data</button>
               <input id="importCsvInput" type="file" accept=".csv,text/csv" hidden>
-              <button class="btn btn-secondary" id="importCsvButton" type="button" title="Impor data baru dari berkas .csv (tanpa menimpa data lama)">↑ Import CSV</button>
-              <button class="btn btn-accent" id="exportButton" type="button" title="Pilih format ekspor">Export</button>
+              <button class="btn btn-secondary" id="importCsvButton" type="button" hidden title="Impor data baru dari berkas .csv (tanpa menimpa data lama)">↑ Import CSV</button>
+              <button class="btn btn-accent" id="exportButton" type="button" hidden title="Pilih format ekspor">Export</button>
             </div>
           </div>
           <div class="list-tools">
@@ -1284,70 +1287,53 @@ body.is-sleeping .access-help strong { color: #ffffff; }
           <div class="card-heading modal-heading">
             <div>
               <h2 id="manualBookTitle">Manual Book Inventaris Tim IT</h2>
-              <p id="manualBookSubtitle">Panduan khusus PC Klien — akses intranet, deteksi spesifikasi Win 7–11, kelola data, filter &amp; ekspor.</p>
+              <p id="manualBookSubtitle">Panduan khusus PC Klien — mulai cepat &amp; deteksi otomatis PC Win 7–11.</p>
             </div>
             <button class="modal-close" id="closeManualBookButton" type="button" aria-label="Tutup">&times;</button>
           </div>
-          <div class="manual-tabs" id="manualBookTabs" role="tablist" aria-label="Bagian panduan">
-            <button class="manual-tab-btn is-active" type="button" role="tab" aria-selected="true" data-manual-tab="quick">⚡ Mulai Cepat</button>
-            <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="detect">🖥️ Deteksi PC (Win 7–11)</button>
-            <button class="manual-tab-btn" type="button" role="tab" aria-selected="false" data-manual-tab="data">📊 Data, Filter &amp; Ekspor</button>
+          <div class="manual-tabs" id="manualBookTabs" role="tablist" aria-label="Bagian panduan" hidden>
+            <button class="manual-tab-btn is-active" type="button" role="tab" aria-selected="true" data-manual-tab="quick">⚡ Mulai Cepat &amp; Deteksi Otomatis</button>
+            <button class="manual-tab-btn" id="manualDataTabBtn" type="button" role="tab" aria-selected="false" data-manual-tab="data" hidden>📊 Data, Filter &amp; Ekspor</button>
             <button class="manual-tab-btn" id="manualServerTabBtn" type="button" role="tab" aria-selected="false" data-manual-tab="server" hidden>🛠️ Server &amp; Mode Sleep</button>
           </div>
           <div class="manual-content" id="clientManualContent" role="document">
-            <div class="manual-panel" data-manual-panel="quick">
-              <h3>1. Akses Mudah Aplikasi di Jaringan Kantor</h3>
+            <div class="manual-panel" id="manualQuickPanel" data-manual-panel="quick">
+              <h3>1. Mulai Cepat &amp; Pintasan Aplikasi</h3>
               <ol>
-                <li>Pastikan PC Server sudah aktif dan komputer / perangkat Anda terhubung ke jaringan LAN / Wi-Fi kantor yang sama.</li>
-                <li>Klik pill <strong>Server aktif</strong> di pojok kanan atas untuk menyalin URL langsung, atau buka alamat berikut di browser:
+                <li>Pastikan PC Server aktif dan perangkat Anda terhubung ke jaringan LAN / Wi-Fi kantor. Klik pill <strong>Server aktif</strong> di kanan atas untuk menyalin URL, atau gunakan alamat berikut:
                   <div class="manual-cmd-box">
                     <code id="manualServerLanUrl">http://127.0.0.1:8765/</code>
                     <button class="btn btn-secondary copy-cmd-button" type="button" data-copy-target="manualServerLanUrl" data-copy-notice="Alamat URL server intranet berhasil disalin.">Salin URL</button>
                   </div>
                 </li>
-                <li>Masukkan kode akses pada layar kunci (Access Gate). <em>Hubungi <strong>Team IT</strong> bila belum memiliki kode akses.</em></li>
+                <li>Masukkan kode akses pada layar kunci *(hubungi <strong>Team IT</strong> bila belum memiliki kode akses)*.</li>
+                <li>Klik <strong>＋ Tambah data</strong> untuk mencatat perangkat (kolom <strong>*</strong> wajib diisi; formulir tidak tertutup tidak sengaja saat terklik luar dan hanya tutup via tombol <strong>×</strong> / <strong>Batal</strong>).</li>
               </ol>
-              <div class="manual-callout">
-                <strong>Sinkronisasi Instan &amp; Super Ringan:</strong> Aplikasi memanfaatkan kompresi <strong>Gzip</strong>, validasi cache <strong>ETag / 304 Not Modified</strong>, prefetch latar belakang, dan snapshot cache browser lokal agar tetap sangat ringan saat dibuka banyak klien sekaligus.
-              </div>
-              <h3>2. Pintasan &amp; Keamanan Antarmuka</h3>
               <ul>
-                <li><strong>Ctrl + K</strong> atau tombol <strong>/</strong>: Langsung fokus ke kolom pencarian cepat.</li>
-                <li><strong>⟳ Sync</strong> (kanan atas): Menyinkronkan ulang data terbaru dari server dengan notifikasi status langsung.</li>
-                <li><strong>Esc</strong>: Menutup modal detail, QR Code, ekspor, progres impor, atau Manual Book <em>(formulir Tambah / Edit data sengaja tidak tertutup lewat klik luar atau Esc — hanya lewat tombol <strong>×</strong> / <strong>Batal</strong> agar isian Anda tetap aman)</em>.</li>
-                <li><strong>🌙 Gelap / ☀ Terang</strong> (kanan atas): Mengubah tema macOS Liquid Glass sesuai kenyamanan mata.</li>
-                <li><strong>Dock Bawah</strong> (<strong>01 Home</strong> – <strong>04 Data inventaris</strong>): Lompat cepat antar bagian halaman.</li>
-                <li><strong>Ctrl + F5</strong>: Memuat ulang halaman secara penuh bila pembaruan tampilan belum muncul di browser.</li>
+                <li><strong>Ctrl + K</strong> atau <strong>/</strong>: Fokus cepat ke pencarian; klik baris Rekap Ruangan atau kartu Kondisi untuk memfilter tabel (5 data per halaman).</li>
+                <li><strong>⟳ Sync</strong>: Sinkronkan ulang data dengan notifikasi status; <strong>🌙 Gelap / ☀ Terang</strong>: ubah tema; <strong>Esc</strong>: tutup jendela detail/panduan; <strong>Ctrl + F5</strong>: muat ulang penuh.</li>
               </ul>
-            </div>
 
-            <div class="manual-panel" data-manual-panel="detect" hidden>
-              <h3>1. Deteksi Otomatis &amp; Konversi Kapasitas Storage</h3>
+              <h3>2. Deteksi Otomatis &amp; Perintah PC (Windows 7 – Windows 11)</h3>
               <ol>
-                <li>Saat membuka formulir <strong>＋ Tambah data</strong> atau menekan <strong>⌕ Deteksi spesifikasi PC ini</strong>, aplikasi membaca informasi perangkat secara non-blocking lewat server / browser.</li>
-                <li>Kapasitas <strong>Hardisk/SSD</strong> yang terbaca OS (mis. <code>~111 GB</code>, <code>~238 GB</code>, <code>~465 GB</code>, <code>~476 GB</code>, <code>~931 GB</code>) otomatis dikonversi menjadi ukuran komersial mulai <strong>120 GB hingga TB</strong> dalam format <strong><code>Merk (Size)</code></strong> (contoh: <code>V-GEN (512 GB); WD (1 TB)</code>), serta tipe <strong>RAM DDR</strong> otomatis terdeteksi.</li>
-              </ol>
-              <h3>2. Deteksi Lengkap PC Klien (Support Windows 7 – Windows 11)</h3>
-              <p>Jika PC klien berstatus workgroup dan belum mengaktifkan WinRM/WMI jarak jauh, cukup jalankan <strong>1 baris perintah</strong> berikut tanpa mengunduh file <code>.bat</code> apa pun:</p>
-              <ol>
-                <li>Klik <strong>Salin Perintah</strong> pada kotak di bawah (alamat server otomatis menyesuaikan IP LAN server aktif):
+                <li>Klik <strong>⌕ Deteksi spesifikasi PC ini</strong> (atau langsung buka <strong>＋ Tambah data</strong>) untuk membaca spesifikasi secara otomatis. Kapasitas <strong>Hardisk/SSD</strong> (<code>~111 GB</code>, <code>~238 GB</code>, <code>~465 GB</code>, <code>~476 GB</code>, <code>~931 GB</code>, dst.) otomatis dikonversi ke ukuran komersial <strong>120 GB–TB</strong> format <strong><code>Merk (Size)</code></strong> beserta tipe <strong>RAM DDR</strong>.</li>
+                <li>Bila PC client berstatus workgroup (WinRM/WMI belum aktif), salin <strong>1 baris perintah</strong> berikut (tanpa download <code>.bat</code>), tempel di <strong>CMD</strong> / <strong>PowerShell</strong> lalu tekan <strong>Enter</strong>:
                   <div class="manual-cmd-box">
                     <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan')|iex"</code>
                     <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC (Windows 7–11) disalin. Buka CMD atau PowerShell, tempel lalu Enter.">Salin Perintah</button>
                   </div>
                 </li>
-                <li>Buka <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong> di PC klien, tempel (<strong>Ctrl + V</strong>), lalu tekan <strong>Enter</strong>.</li>
-                <li>Kembali ke browser dan klik <strong>⌕ Deteksi spesifikasi PC ini</strong>. Nama PC, Merk/Model PC, Processor, RAM (+ DDR), Hardisk/SSD, dan Monitor (inch) akan terisi lengkap!</li>
+                <li>Kembali ke browser dan klik ulang <strong>⌕ Deteksi spesifikasi PC ini</strong> agar Nama PC, Merk/Model, Processor, RAM (+ DDR), Hardisk/SSD, dan Monitor (inch) terisi lengkap.</li>
               </ol>
               <div class="manual-callout warn">
                 <strong>Catatan Windows 7:</strong> Script <code>/api/scan</code> kompatibel penuh dengan PowerShell 2.0 bawaan Windows 7 hingga PowerShell terbaru di Windows 11.
               </div>
             </div>
 
-            <div class="manual-panel" data-manual-panel="data" hidden>
+            <div class="manual-panel" id="manualDataPanel" data-manual-panel="data" hidden>
               <h3>1. Tambah, Detail, Edit &amp; Hapus (Anti-Tertutup Tidak Sengaja)</h3>
               <ol>
-                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>RUANG RAWAT INAP: GINCU 1–4, NICU, ICU 1, ICU 2, dll.</strong>, <strong>Identitas &amp; Spesifikasi PC</strong>, serta <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
+                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>POLIKLINIK / Rawat Jalan: termasuk IGD &amp; IGD VK</strong> dan <strong>RUANG RAWAT INAP: GINCU 2–4, NICU, ICU 1, ICU 2, KIDANG MAS, dll.</strong>, <strong>Identitas &amp; Spesifikasi PC</strong>, serta <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
                 <li>Saat sedang mengisi formulir, jendela modal hanya tertutup jika Anda mengeklik tombol <strong>×</strong> (atau <strong>Batal</strong> / selesai menyimpan) sehingga tidak hilang akibat klik tidak sengaja di luar kotak formulir.</li>
                 <li>Bagian <strong>Printer</strong> (maks. 5), <strong>Scanner</strong> (maks. 5), dan <strong>Catatan</strong> bersifat opsional. Klik nama lokasi atau ikon <strong>👁</strong> untuk melihat detail lengkap aset, ikon <strong>QR</strong> untuk cetak stiker, <strong>✎</strong> untuk edit, dan <strong>×</strong> untuk hapus.</li>
               </ol>
@@ -1516,6 +1502,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const hardwareStatus = document.getElementById("hardwareStatus");
   const serverUrlPill = document.getElementById("serverUrlPill");
   const serverSleepBtn = document.getElementById("serverSleepBtn");
+  const exportRoomRecapBtnEl = document.getElementById("exportRoomRecapButton");
+  const exportBtnEl = document.getElementById("exportButton");
   const quickSyncBtn = document.getElementById("quickSyncBtn");
   const themeToggleBtn = document.getElementById("themeToggleBtn");
   let items = [];
@@ -1652,7 +1640,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!trimmed) return "";
     const upper = trimmed.toUpperCase();
     const roomUpper = String(roomValue || "").trim().toUpperCase();
-    if (upper === "POLIKLINIK") return "POLIKLINIK";
+    if (upper === "POLIKLINIK" || upper === "RAWAT JALAN" || upper === "RUANG RAWAT JALAN") return "POLIKLINIK";
     if (upper === "RUANG RAWAT INAP" || upper === "RAWAT INAP") return "RUANG RAWAT INAP";
     if (upper === "FARMASI") return "FARMASI";
     if (upper === "UNIT") return "UNIT";
@@ -1714,6 +1702,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function normalizeItemsList(rawList) {
+    itemsVersion += 1;
     return (Array.isArray(rawList) ? rawList : []).map(prepareIndexedItem);
   }
 
@@ -2016,12 +2005,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const resultCountEl = document.getElementById("resultCount");
   const tablePaginationEl = document.getElementById("tablePagination");
   const activeFiltersBar = document.getElementById("activeFiltersBar");
-  const PAGE_SIZE_KEY = "inventarisPageSize";
-  let pageSize = 10;
+  const healthGoodBarEl = document.getElementById("healthGoodBar");
+  const healthWarnBarEl = document.getElementById("healthWarnBar");
+  const healthBadBarEl = document.getElementById("healthBadBar");
+  const healthSummaryTextEl = document.getElementById("healthSummaryText");
+  const emptyTitleEl = emptyState ? emptyState.querySelector("strong") : null;
+  const emptyDescEl = emptyState ? emptyState.querySelector("p") : null;
+  const PAGE_SIZE_KEY = "inventarisPageSize_v2";
+  let pageSize = 5;
   try {
+    localStorage.removeItem("inventarisPageSize");
     const savedSize = Number(localStorage.getItem(PAGE_SIZE_KEY));
     if ([5, 10, 25, 50].indexOf(savedSize) !== -1) pageSize = savedSize;
   } catch (e) {}
+  let itemsVersion = 0;
+  let lastRenderSig = "";
+  let lastEmptyMode = "";
   let currentPage = 1;
   let lastFilterKey = "";
   let sortKey = "no";
@@ -2188,21 +2187,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const goodPct = totalTracked > 0 ? Math.round((goodCount / totalTracked) * 100) : 0;
     const warnPct = totalTracked > 0 ? Math.round((lightDamageCount / totalTracked) * 100) : 0;
     const badPct = totalTracked > 0 ? Math.max(0, 100 - goodPct - warnPct) : 0;
-    const goodBar = document.getElementById("healthGoodBar");
-    const warnBar = document.getElementById("healthWarnBar");
-    const badBar = document.getElementById("healthBadBar");
-    const healthSummaryText = document.getElementById("healthSummaryText");
-    if (goodBar && warnBar && badBar && healthSummaryText) {
+    if (healthGoodBarEl && healthWarnBarEl && healthBadBarEl && healthSummaryTextEl) {
       if (totalTracked === 0) {
-        goodBar.style.width = "0%";
-        warnBar.style.width = "0%";
-        badBar.style.width = "0%";
-        healthSummaryText.textContent = "Belum ada data PC";
+        healthGoodBarEl.style.width = "0%";
+        healthWarnBarEl.style.width = "0%";
+        healthBadBarEl.style.width = "0%";
+        healthSummaryTextEl.textContent = "Belum ada data PC";
       } else {
-        goodBar.style.width = ((goodCount / totalTracked) * 100).toFixed(1) + "%";
-        warnBar.style.width = ((lightDamageCount / totalTracked) * 100).toFixed(1) + "%";
-        badBar.style.width = ((heavyDamageCount / totalTracked) * 100).toFixed(1) + "%";
-        healthSummaryText.textContent = goodPct + "% Baik · " + warnPct + "% Perlu Perbaikan · " + badPct + "% Rusak";
+        healthGoodBarEl.style.width = ((goodCount / totalTracked) * 100).toFixed(1) + "%";
+        healthWarnBarEl.style.width = ((lightDamageCount / totalTracked) * 100).toFixed(1) + "%";
+        healthBadBarEl.style.width = ((heavyDamageCount / totalTracked) * 100).toFixed(1) + "%";
+        healthSummaryTextEl.textContent = goodPct + "% Baik · " + warnPct + "% Perlu Perbaikan · " + badPct + "% Rusak";
       }
     }
 
@@ -2332,6 +2327,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     updateSortIndicators();
 
+    const renderSig = itemsVersion + "|" + filterKey + "|" + sortKey + ":" + sortDir + "|" + currentPage + ":" + pageSize;
+    if (renderSig === lastRenderSig) return;
+    lastRenderSig = renderSig;
+
     const visibleItems = [];
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
@@ -2418,12 +2417,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tablePaginationEl.hidden = true;
     }
 
+    const emptyMode = items.length === 0 ? "empty" : "filtered";
     emptyState.hidden = visibleItems.length > 0;
     rows.parentElement.hidden = visibleItems.length === 0;
-    emptyState.querySelector("strong").textContent = items.length === 0 ? "Belum ada data inventaris" : "Data tidak ditemukan";
-    emptyState.querySelector("p").textContent = items.length === 0
-      ? "Tambahkan data pertama melalui formulir."
-      : "Coba ubah kata pencarian atau filter gedung, ruangan, dan kondisi.";
+    if (emptyMode !== lastEmptyMode && emptyTitleEl && emptyDescEl) {
+      lastEmptyMode = emptyMode;
+      emptyTitleEl.textContent = emptyMode === "empty" ? "Belum ada data inventaris" : "Data tidak ditemukan";
+      emptyDescEl.textContent = emptyMode === "empty"
+        ? "Tambahkan data pertama melalui formulir."
+        : "Coba ubah kata pencarian atau filter gedung, ruangan, dan kondisi.";
+    }
 
     resultCountEl.textContent = visibleItems.length > 0
       ? "Menampilkan " + (startIndex + 1).toLocaleString("id-ID") + "–" + (startIndex + pageItems.length).toLocaleString("id-ID") + " dari " + visibleItems.length.toLocaleString("id-ID") + " data" + (visibleItems.length !== items.length ? " (" + items.length.toLocaleString("id-ID") + " total)" : "")
@@ -2550,11 +2553,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "MAWAR", "THT", "GIGI", "OBGYN", "BEDAH", "JANTUNG 2", "BEDAH SARAF", "SARAF",
       "ANAK 1", "JANTUNG 1", "DALAM1", "DALAM2", "GERIATRI", "KULIT", "FISIOTERAPI",
       "ANAK 2", "REHAB MEDIK", "ORTHOPEDI", "MELATI", "DOTS", "THALASEMIA",
-      "HEMODIALISA", "TB RO", "IGD"
+      "HEMODIALISA", "TB RO", "IGD", "IGD VK"
     ],
     "RUANG RAWAT INAP": [
-      "GINCU 1", "GINCU 2", "GINCU 3", "GINCU 4", "NICU", "ICU 1", "ICU 2", "MANALAGI 1", "MANALAGI 2",
-      "CENGKIR 1", "CENGKIR 2", "CENGKIR 3", "ARUMANIS", "KK1", "KK2", "KK3", "GOLEK"
+      "GINCU 2", "GINCU 3", "GINCU 4", "NICU", "ICU 1", "ICU 2", "MANALAGI 1", "MANALAGI 2",
+      "CENGKIR 1", "CENGKIR 2", "CENGKIR 3", "ARUMANIS", "KK1", "KK2", "KK3", "GOLEK", "KIDANG MAS"
     ],
     "FARMASI": [
       "DEPO RANAP", "DEPO RAJAL", "DEPO IGD", "DEPO GUDANG", "DEPO IBS"
@@ -2939,13 +2942,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.getElementById("buildingFilter").addEventListener("change", render);
   document.getElementById("roomFilter").addEventListener("change", render);
   document.getElementById("conditionFilter").addEventListener("change", render);
-  document.getElementById("exportRoomRecapButton").addEventListener("click", function () {
-    if (getRoomRecapRows().length === 0) {
-      showNotice("Belum ada data untuk direkap.");
-      return;
-    }
-    openExportModal("recap", this);
-  });
+  if (exportRoomRecapBtnEl) {
+    exportRoomRecapBtnEl.addEventListener("click", function () {
+      if (!isServerPcHost) return;
+      if (getRoomRecapRows().length === 0) {
+        showNotice("Belum ada data untuk direkap.");
+        return;
+      }
+      openExportModal("recap", this);
+    });
+  }
   document.getElementById("buildingSummary").addEventListener("click", function (event) {
     const buildingButton = event.target.closest("[data-building]");
     if (!buildingButton) return;
@@ -4302,6 +4308,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let exportReturnFocus = null;
 
   function openExportModal(mode, triggerEl) {
+    if (!isServerPcHost) return;
     exportMode = mode === "recap" ? "recap" : "inventory";
     exportReturnFocus = triggerEl || document.getElementById("exportButton");
     document.getElementById("exportTitle").textContent = exportMode === "recap"
@@ -4646,11 +4653,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   if (importCsvButton && importCsvInput) {
     importCsvButton.addEventListener("click", function () {
+      if (!isServerPcHost) return;
       importCsvInput.value = "";
       importCsvInput.click();
     });
 
     importCsvInput.addEventListener("change", async function () {
+      if (!isServerPcHost) { importCsvInput.value = ""; return; }
       const file = importCsvInput.files && importCsvInput.files[0];
       if (!file) return;
       if (!/\.csv$/i.test(file.name) && file.type && file.type.indexOf("csv") === -1 && file.type.indexOf("text") === -1) {
@@ -4716,13 +4725,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
   }
 
-  document.getElementById("exportButton").addEventListener("click", function () {
-    if (items.length === 0) {
-      showNotice("Belum ada data untuk diekspor.");
-      return;
-    }
-    openExportModal("inventory", this);
-  });
+  if (exportBtnEl) {
+    exportBtnEl.addEventListener("click", function () {
+      if (!isServerPcHost) return;
+      if (items.length === 0) {
+        showNotice("Belum ada data untuk diekspor.");
+        return;
+      }
+      openExportModal("inventory", this);
+    });
+  }
 
   exportModal.querySelector(".export-options").addEventListener("click", function (event) {
     const option = event.target.closest("[data-export-format]");
@@ -4791,7 +4803,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function setManualBookTab(tabName) {
-    if (tabName === "server" && !isServerPcHost) tabName = "quick";
+    if (!isServerPcHost && (tabName === "server" || tabName === "data")) tabName = "quick";
     document.querySelectorAll("#manualBookTabs [data-manual-tab]").forEach(function (btn) {
       const active = btn.dataset.manualTab === tabName;
       btn.classList.toggle("is-active", active);
@@ -4803,21 +4815,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function syncManualBookRole() {
+    const tabsBar = document.getElementById("manualBookTabs");
+    const dataTabBtn = document.getElementById("manualDataTabBtn");
     const serverTabBtn = document.getElementById("manualServerTabBtn");
+    const dataPanel = document.getElementById("manualDataPanel");
     const serverPanel = document.getElementById("manualServerPanel");
     const subtitleEl = document.getElementById("manualBookSubtitle");
+    if (tabsBar) tabsBar.hidden = !isServerPcHost;
+    if (dataTabBtn) dataTabBtn.hidden = !isServerPcHost;
     if (serverTabBtn) serverTabBtn.hidden = !isServerPcHost;
     if (subtitleEl) {
       subtitleEl.textContent = isServerPcHost
-        ? "Panduan lengkap web app, deteksi PC Win 7–11, kelola data, dan Mode Sleep PC Server."
-        : "Panduan khusus PC Klien — akses intranet, deteksi spesifikasi Win 7–11, kelola data, filter & ekspor.";
+        ? "Panduan lengkap web app, deteksi PC Win 7–11, kelola data, ekspor & Mode Sleep PC Server."
+        : "Panduan khusus PC Klien — mulai cepat, pintasan & deteksi otomatis PC Win 7–11.";
     }
     if (!isServerPcHost) {
+      if (dataPanel) dataPanel.hidden = true;
       if (serverPanel) serverPanel.hidden = true;
-      const activeBtn = document.querySelector("#manualBookTabs .manual-tab-btn.is-active");
-      if (activeBtn && activeBtn.dataset.manualTab === "server") {
-        setManualBookTab("quick");
-      }
+      setManualBookTab("quick");
     }
   }
   syncManualBookRole();
@@ -5131,9 +5146,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   }
 
-  function syncServerSleepState() {
+  function syncServerRoleUi() {
     if (serverSleepBtn) serverSleepBtn.hidden = !isServerPcHost;
+    if (exportRoomRecapBtnEl) exportRoomRecapBtnEl.hidden = !isServerPcHost;
+    if (importCsvButton) importCsvButton.hidden = !isServerPcHost;
+    if (exportBtnEl) exportBtnEl.hidden = !isServerPcHost;
     syncManualBookRole();
+  }
+  syncServerRoleUi();
+
+  function syncServerSleepState() {
+    syncServerRoleUi();
     if (isServerPcHost && accessUnlocked) {
       attachServerSleepListeners();
       scheduleServerSleepCheck();

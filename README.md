@@ -36,23 +36,23 @@ Ambil langsung versi terbaru dari repository [`Lukman08/pencatataninventaris`](h
 - 🪟 **macOS Liquid Glass UI (Mode Terang & Gelap) + Bottom Dock**  
   Tampilan kaca frosted modern dengan tombol **🌙 Gelap / ☀ Terang** di pojok kanan atas serta **macOS Dock** di bawah (`01 Home`, `02 Rekap ruangan`, `03 Ringkasan kondisi`, `04 Data inventaris`).
 - 🔐 **Access Gate (Kode Akses) & Mode Sleep Khusus PC Server (10 Menit)**  
-  Aplikasi aman di jaringan intranet karena dilindungi layar kunci kode akses setiap tab baru dibuka. Khusus di **PC Server** (deteksi IP lokal / `localhost`), apabila website terbuka tanpa aktivitas selama **10 menit**, aplikasi otomatis memasuki **Mode Sleep** ala macOS Lock Screen (mengunci tampilan, menjeda polling latar belakang, dan meminta konfirmasi **sandi / kode akses** kembali saat akan digunakan — tersedia juga tombol cepat **💤 Sleep 10m** di kanan atas, serta tab **🛠️ Server & Mode Sleep** pada **Manual Book** yang tampil **khusus di PC Server** saja sementara PC klien hanya menampilkan panduan khusus klien). PC klien di jaringan tidak terkena mode sleep maupun menu administrasi server. *(Hubungi **Team IT** untuk mendapatkan kode akses.)*
+  Aplikasi aman di jaringan intranet karena dilindungi layar kunci kode akses setiap tab baru dibuka. Khusus di **PC Server** (deteksi IP lokal / `localhost`), apabila website terbuka tanpa aktivitas selama **10 menit**, aplikasi otomatis memasuki **Mode Sleep** ala macOS Lock Screen berlatar kaca blur lembut (mengunci tampilan, menjeda polling latar belakang, dan meminta konfirmasi **sandi / kode akses** kembali saat akan digunakan — tersedia juga tombol cepat **💤 Sleep 10m** di kanan atas). PC klien di jaringan **hanya** menampilkan fitur catatan & deteksi perangkat klien tanpa tombol **Sleep**, **Export Rekap**, **Import CSV**, **Export**, maupun tab administrasi server (**Manual Book** klien hanya menampilkan 1 panduan gabungan **Mulai Cepat & Deteksi Otomatis**). *(Hubungi **Team IT** untuk mendapatkan kode akses.)*
 - ⚡ **Deteksi Perangkat Langsung & Konversi Storage Otomatis (Windows 7 – Windows 11)**  
   Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — otomatis terbaca secara non-blocking lewat server/WinRM maupun browser. Kapasitas **Hardisk/SSD** yang terbaca OS (`~111 GB`, `~238 GB`, `~465 GB`, `~476 GB`, `~931 GB`, dst.) otomatis dikonversi ke ukuran komersial mulai **120 GB hingga TB** dalam format **`Merk (Size)`** (mis. `V-GEN (512 GB); WD (1 TB)`), dilengkapi deteksi tipe **RAM DDR**. Untuk PC client workgroup **Windows 7 (PowerShell 2.0) hingga Windows 11** tanpa download `.bat`, salin 1 baris perintah dari **Manual Book** ke **Command Prompt (CMD) / PowerShell**!
-- 🏥 **Daftar Gedung & Ruangan Lengkap (Termasuk ICU 1 & ICU 2)**  
-  Mendukung seluruh area rumah sakit/kantor, termasuk pembaruan ruangan **ICU 1** & **ICU 2** pada kategori **RUANG RAWAT INAP**. Formulir **Tambah / Edit data** juga dirancang anti-tertutup tidak sengaja *(hanya tertutup lewat tombol **`×`** / **Batal**)* sehingga isian tidak hilang jika terklik di luar kotak atau menekan `Esc`.
+- 🏥 **Daftar Gedung & Ruangan Lengkap (Termasuk ICU 1, ICU 2, KIDANG MAS & IGD VK)**  
+  Mendukung seluruh area rumah sakit/kantor, termasuk **KIDANG MAS** (serta `GINCU 2–4`, `NICU`, `ICU 1`, `ICU 2`, dll.) pada **RUANG RAWAT INAP** dan **IGD VK** pada **POLIKLINIK** (Rawat Jalan). Formulir **Tambah / Edit data** juga dirancang anti-tertutup tidak sengaja *(hanya tertutup lewat tombol **`×`** / **Batal**)* sehingga isian tidak hilang jika terklik di luar kotak atau menekan `Esc`.
 - 📊 **Rekap Ruangan Interaktif**  
   Jumlah PC, Monitor, Printer, dan Scanner otomatis dijumlahkan per gedung & ruangan dengan total keseluruhan di bagian bawah tabel, kolom pencarian cepat, tombol **Export Rekap** (**CSV**, **PDF**, **Word `.docx`**), serta **klik baris ruangan** untuk langsung memfilter daftar perangkat!
 - 🏢 **Proporsi Kesehatan PC, Filter Gedung & Kondisi Interaktif**  
   Grafik bar kesehatan PC real-time serta kartu **Total PC**, **Kondisi Baik**, **Perlu Perbaikan (Rusak Ringan)**, dan **Rusak (Rusak Berat)** yang bisa **langsung diklik untuk memfilter data** — lengkap dengan **Filter Chips** aktif dan **1-klik Reset Filter**.
 - 👁️ **Detail Aset, Sorting & Pilihan Baris per Halaman**  
-  Klik nama lokasi atau ikon **👁** untuk melihat kartu detail lengkap perangkat, klik judul kolom (**No**, **Lokasi**, **Kondisi**) untuk mengurutkan data, serta pilih tampilan **5 / 10 / 25 / 50 data per halaman**.
+  Klik nama lokasi atau ikon **👁** untuk melihat kartu detail lengkap perangkat, klik judul kolom (**No**, **Lokasi**, **Kondisi**) untuk mengurutkan data, serta tampilan default **5 data per halaman** (sisanya pada tab halaman berikutnya; dapat diubah ke **5 / 10 / 25 / 50**).
 - 🔎 **Spotlight Search Shortcut & Notifikasi Sync**  
   Tekan **`Ctrl + K`** (atau **`/`**) kapan saja untuk langsung fokus ke kolom pencarian, klik **⟳ Sync** di kanan atas untuk menyinkronkan ulang data dengan notifikasi status langsung, dan tekan **`Esc`** untuk menutup modal detail, QR Code, ekspor, progres impor, atau Manual Book *(kecuali formulir input yang dikunci agar hanya tertutup lewat **`×`** / **Batal**)*.
 - 🏷️ **QR Code & Cetak Label**  
   Generate QR Code untuk tiap unit perangkat, unduh sebagai PNG, atau langsung cetak label stiker.
-- 📥 **Import CSV Anti-Duplikat (Popup Progres macOS) & Multi-Format Export**  
-  Impor berkas **`.csv`** dengan popup persentase progres ala macOS secara real-time *(aman, hanya menambahkan data baru tanpa menimpa data lama, dan otomatis memberitahu jika **datanya sudah sama semua**)*, serta ekspor laporan dalam format **CSV (`.csv`)**, **PDF**, atau **Word (`.docx`)**.
+- 📥 **Import CSV Anti-Duplikat & Multi-Format Export (Khusus PC Server)**  
+  Khusus di **PC Server**: tombol **Export Rekap**, **↑ Import CSV** *(aman, popup persentase progres ala macOS tanpa menimpa data lama, dan otomatis memberitahu jika datanya sudah sama semua)*, serta **Export** (**CSV**, **PDF**, **Word `.docx`**) tersedia langsung — sementara pada PC klien tombol-tombol ini otomatis disembunyikan.
 - 🚀 **Super Ringan, Multi-Klien & Fast Sync**  
   Server mendukung koneksi paralel (`RunspacePool` 2–12 thread), pembacaan HTTP *chunked buffer*, `/favicon.ico` & `/api/specs?mode=fast` tanpa error log, pembacaan/penulisan CSV cepat (`TextFieldParser` + `StringBuilder`), serialisasi JSON cepat (`JavaScriptSerializer`), pre-warm cache spesifikasi server, kompresi **Gzip**, **ETag + `304 Not Modified`**, tombol pill **Server aktif** 1-klik salin URL, segmented control & traffic lights ala macOS pada seluruh modal, serta rendering GPU/DOM super ringan (tanpa animasi idle, single-pass `backdrop-filter`, `content-visibility`, dan cache elemen filter/sort) agar mulus dibuka dari klien mana pun!
 
@@ -114,7 +114,7 @@ end-inventaris.bat
 ### ⚡ Tips Deteksi PC Client Lengkap (Support Windows 7 – Windows 11)
 - Jika jaringan sudah mengizinkan remote WinRM/WMI, spesifikasi PC client terbaca otomatis saat dibuka.
 - Jika belum aktif (PC workgroup biasa, berlaku untuk **Windows 7 hingga Windows 11**), lakukan 3 langkah cepat ini tanpa download `.bat`:
-  1. Buka **▤ Manual Book → Deteksi PC (Win 7–11)** → klik **Salin Perintah**.
+  1. Buka **▤ Manual Book** (Mulai Cepat & Deteksi Otomatis) → klik **Salin Perintah**.
   2. Buka **Command Prompt (CMD)** atau **PowerShell** di PC client, tempel (**`Ctrl + V`**), lalu tekan **Enter** *(IP server otomatis terisi sesuai server aktif)*:
      ```text
      powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
@@ -148,7 +148,7 @@ end-inventaris.bat
 | Tampilan lama masih muncul setelah update | Tekan **`Ctrl + F5`** (hard refresh) di browser & restart server (`end-inventaris.bat` → `start-inventaris.bat`). |
 | Komputer lain tidak bisa akses server | Pastikan satu jaringan LAN/Wi-Fi, klik pill **Server aktif** di topbar untuk menyalin URL lengkap server, dan izinkan TCP `8765` di Windows Firewall server. |
 | Gagal simpan ke database CSV | Tutup file `database\datainventarisit2026.csv` jika sedang dibuka atau dikunci oleh Excel/aplikasi lain, lalu coba simpan lagi. |
-| Deteksi PC klien belum lengkap | Jalankan perintah satu baris dari **Manual Book → Deteksi PC (Win 7–11)** di CMD/PowerShell PC klien, lalu klik ulang **Deteksi spesifikasi PC ini**. |
+| Deteksi PC klien belum lengkap | Jalankan perintah satu baris dari **▤ Manual Book** (Mulai Cepat & Deteksi Otomatis) di CMD/PowerShell PC klien, lalu klik ulang **Deteksi spesifikasi PC ini**. |
 | Lupa kode akses | Hubungi **Team IT** untuk mendapatkan kode akses. 😉 |
 
 ---

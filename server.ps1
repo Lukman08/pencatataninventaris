@@ -132,6 +132,8 @@ function Resolve-CanonicalBuildingName {
     $upper = $trimmed.ToUpperInvariant()
     switch ($upper) {
         "POLIKLINIK" { return "POLIKLINIK" }
+        "RAWAT JALAN" { return "POLIKLINIK" }
+        "RUANG RAWAT JALAN" { return "POLIKLINIK" }
         "RUANG RAWAT INAP" { return "RUANG RAWAT INAP" }
         "RAWAT INAP" { return "RUANG RAWAT INAP" }
         "FARMASI" { return "FARMASI" }

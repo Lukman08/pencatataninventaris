@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$NoBrowser,
     [int]$Port = 8765
 )
@@ -1241,10 +1241,13 @@ function Get-HardwareSpecsValue {
     }
     # Printer & scanner hanya disertakan jika WMI berhasil dibaca (null = tidak diketahui, form tetap manual).
     try {
-        $printerNames = Get-InstalledPrinterNames -CimSession $CimSession
-        if ($null -ne $printerNames) {
-            $result["printers"] = $printerNames
-            $result["scanners"] = Get-InstalledScannerNames -CimSession $CimSession
+        $allPrinters = @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession)
+        if ($allPrinters.Count -gt 0) {
+            $printerNames = Get-InstalledPrinterNames -CimSession $CimSession -AllPrinters $allPrinters
+            if ($null -ne $printerNames) {
+                $result["printers"] = $printerNames
+                $result["scanners"] = Get-InstalledScannerNames -CimSession $CimSession -AllPrinters $allPrinters
+            }
         }
     } catch {}
     return $result
@@ -1262,6 +1265,7 @@ function Get-ClientScanScriptText {
     $fnPrn = ${function:Get-InstalledPrinterNames}.ToString()
     $fnOff = ${function:Test-PrinterOffline}.ToString()
     $fnKey = ${function:Get-PeripheralNameKey}.ToString()
+    $fnSame = ${function:Test-SamePeripheralModel}.ToString()
     $fnScn = ${function:Get-InstalledScannerNames}.ToString()
     return @"
 `$ErrorActionPreference = 'Stop'
@@ -1295,6 +1299,9 @@ $fnOff
 function Get-PeripheralNameKey {
 $fnKey
 }
+function Test-SamePeripheralModel {
+$fnSame
+}
 function Get-InstalledScannerNames {
 $fnScn
 }
@@ -1325,9 +1332,9 @@ Write-Host 'Yeay, spesifikasi PC kamu udah masuk ke server inventaris. Tinggal b
 }
 
 function Get-InstalledPrinterNames {
-    param($CimSession = $null)
+    param($CimSession = $null, $AllPrinters = $null)
 
-    $all = @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession)
+    $all = if ($null -ne $AllPrinters) { @($AllPrinters) } else { @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession) }
     if ($all.Count -eq 0) { return $null }
     $virtualName = 'PDF|XPS|OneNote|Fax|Snagit|AnyDesk|Document Writer|Print to|Send to|Remote Desktop|Easy Print|WebEx|TeamViewer|Foxit|Nitro|Bullzip|PrimoPDF|FinePrint|Microsoft Shared|Root Print Queue|Software Printer|Virtual|Journal|Save as'
     $virtualPort = '^(FILE|PORTPROMPT|nul|XPSPort|SHRFAX|TS\d+|PDF)'
@@ -1352,18 +1359,24 @@ function Get-InstalledPrinterNames {
 }
 
 function Get-InstalledScannerNames {
-    param($CimSession = $null)
+    param($CimSession = $null, $AllPrinters = $null)
 
     $names = New-Object "System.Collections.Generic.List[string]"
     $seen = @{}
     $imageClassGuid = "{6bdd1fc6-810f-11d0-bec7-08002be2092f}"
-    # Scanner printer multifungsi yang printernya offline ikut dianggap offline.
-    $onlineKeys = New-Object "System.Collections.Generic.List[string]"
-    $offlineKeys = New-Object "System.Collections.Generic.List[string]"
-    foreach ($pr in @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession)) {
-        if ($null -eq $pr -or -not ([string]$pr.Name).Trim()) { continue }
-        $prKey = Get-PeripheralNameKey -Name ([string]$pr.Name)
-        if (Test-PrinterOffline -Printer $pr) { [void]$offlineKeys.Add($prKey) } else { [void]$onlineKeys.Add($prKey) }
+    $virtualName = 'PDF|XPS|OneNote|Fax|Snagit|AnyDesk|Document Writer|Print to|Send to|Remote Desktop|Easy Print|WebEx|TeamViewer|Foxit|Nitro|Bullzip|PrimoPDF|FinePrint|Microsoft Shared|Root Print Queue|Software Printer|Virtual|Journal|Save as'
+    $virtualPort = '^(FILE|PORTPROMPT|nul|XPSPort|SHRFAX|TS\d+|PDF)'
+    $allPrintersList = if ($null -ne $AllPrinters) { @($AllPrinters) } else { @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession) }
+    # Kumpulkan semua printer fisik (online maupun offline):
+    # - Jika printernya online dan merk/model sama dengan scanner, cukup tampilkan printer saja.
+    # - Jika printernya offline, scanner multifungsinya juga ikut dilewati.
+    $printerNames = New-Object "System.Collections.Generic.List[string]"
+    foreach ($pr in $allPrintersList) {
+        if ($null -eq $pr) { continue }
+        $prName = ([string]$pr.Name).Trim()
+        if (-not $prName -or $prName -match $virtualName) { continue }
+        if (([string]$pr.PortName).Trim() -match $virtualPort) { continue }
+        [void]$printerNames.Add($prName)
     }
     foreach ($pnp in @(Get-WmiOrCimInstances -ClassName "Win32_PnPEntity" -Filter "ClassGuid='$imageClassGuid'" -CimSession $CimSession)) {
         if ($null -eq $pnp) { continue }
@@ -1375,12 +1388,14 @@ function Get-InstalledScannerNames {
         try { $errCode = [int]$pnp.ConfigManagerErrorCode } catch {}
         if ($errCode -ne 0) { continue }
         if ($pnp.Present -eq $false) { continue }
-        $scnKey = Get-PeripheralNameKey -Name $name
-        $isOffline = $false
-        $isOnline = $false
-        foreach ($k in $offlineKeys) { if ($scnKey -eq $k -or $scnKey.StartsWith($k) -or $k.StartsWith($scnKey)) { $isOffline = $true; break } }
-        foreach ($k in $onlineKeys) { if ($scnKey -eq $k -or $scnKey.StartsWith($k) -or $k.StartsWith($scnKey)) { $isOnline = $true; break } }
-        if ($isOffline -and -not $isOnline) { continue }
+        $matchesPrinter = $false
+        foreach ($prName in $printerNames) {
+            if (Test-SamePeripheralModel -FirstName $name -SecondName $prName) {
+                $matchesPrinter = $true
+                break
+            }
+        }
+        if ($matchesPrinter) { continue }
         $key = $name.ToUpperInvariant()
         if ($seen.ContainsKey($key)) { continue }
         $seen[$key] = $true
@@ -1408,9 +1423,28 @@ function Test-PrinterOffline {
 function Get-PeripheralNameKey {
     param([string]$Name)
 
-    $key = [regex]::Replace(([string]$Name).Trim(), '\s*\((?:copy|salinan|redirected)\s*\d*\)|\s+series$', '', 'IgnoreCase')
+    $key = ([string]$Name).Trim()
+    if (-not $key) { return "" }
     if ($key.Contains('\')) { $key = $key.Substring($key.LastIndexOf('\') + 1) }
+    $key = [regex]::Replace($key, '^\s*WIA[-\s]+', '', 'IgnoreCase')
+    $key = [regex]::Replace($key, '\s*\((?:copy|salinan|redirected|usb|lan|network|scanner|printer|wia|twain)[^)]*\)', '', 'IgnoreCase')
+    $key = [regex]::Replace($key, '\s*\(from [^)]*\)|\s+in session \d+', '', 'IgnoreCase')
+    $key = [regex]::Replace($key, '\b(?:series|printer|scanner|class driver|wia|twain|lan|usb|network)\b', '', 'IgnoreCase')
+    $key = [regex]::Replace($key, '[^A-Za-z0-9]+', ' ')
     return $key.Trim().ToUpperInvariant()
+}
+
+function Test-SamePeripheralModel {
+    param([string]$FirstName, [string]$SecondName)
+
+    $a = Get-PeripheralNameKey -Name $FirstName
+    $b = Get-PeripheralNameKey -Name $SecondName
+    if (-not $a -or -not $b) { return $false }
+    if ($a -eq $b) { return $true }
+    $short = if ($a.Length -le $b.Length) { $a } else { $b }
+    $long = if ($a.Length -le $b.Length) { $b } else { $a }
+    if ($short.IndexOf(' ') -gt 0 -and $long.StartsWith($short + ' ')) { return $true }
+    return $false
 }
 
 function ConvertFrom-PeripheralCsvText {
@@ -1983,6 +2017,20 @@ function Invoke-HttpClient {
                         $pushedValue[$listKey] = $listNames.ToArray()
                     }
                 }
+                if ($pushedValue.ContainsKey("printers") -and $pushedValue.ContainsKey("scanners")) {
+                    $filteredScanners = New-Object System.Collections.Generic.List[string]
+                    foreach ($scName in @($pushedValue["scanners"])) {
+                        $matchesPrinter = $false
+                        foreach ($prName in @($pushedValue["printers"])) {
+                            if (Test-SamePeripheralModel -FirstName $scName -SecondName $prName) {
+                                $matchesPrinter = $true
+                                break
+                            }
+                        }
+                        if (-not $matchesPrinter) { [void]$filteredScanners.Add($scName) }
+                    }
+                    $pushedValue["scanners"] = $filteredScanners.ToArray()
+                }
                 $remoteIpText = $remoteAddress.ToString()
                 $SyncState.PushedClientSpecs[$remoteIpText] = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $pushedValue }
                 Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ ok = $true }
@@ -2193,7 +2241,7 @@ $exportFunctions = @(
     "ConvertTo-PeripheralCondition", "ConvertTo-InventoryRecord", "Test-TcpPortsOpenParallel",
     "ConvertFrom-MonitorEdidBytes", "Format-MonitorLabel", "Get-WmiOrCimInstances", "Get-MemoryDdrLabel",
     "Get-StorageBrandName", "Format-StorageDriveSpec", "Get-HardwareSpecsValue", "Get-ClientScanScriptText",
-    "Get-InstalledPrinterNames", "Get-InstalledScannerNames", "Test-PrinterOffline", "Get-PeripheralNameKey", "ConvertFrom-PeripheralCsvText",
+    "Get-InstalledPrinterNames", "Get-InstalledScannerNames", "Test-PrinterOffline", "Get-PeripheralNameKey", "Test-SamePeripheralModel", "ConvertFrom-PeripheralCsvText",
     "Get-RemoteClientHardwareSpecs", "Compress-GzipBytes", "Test-AcceptsGzip", "Test-IfNoneMatch",
     "Send-NotModifiedResponse", "Send-HttpResponse", "Send-CachedPayloadResponse",
     "Get-IndexCacheEntry", "Get-AssetCacheEntry", "New-ItemsCacheEntry", "Get-ItemsCacheEntryUnlocked",

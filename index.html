@@ -3236,6 +3236,29 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return list.map(function (name) { return String(name || "").trim(); }).filter(Boolean).slice(0, 5);
   }
 
+  function normalizePeripheralKey(name) {
+    let key = String(name || "").trim();
+    if (!key) return "";
+    const slashIdx = key.lastIndexOf("\\");
+    if (slashIdx !== -1) key = key.slice(slashIdx + 1);
+    key = key.replace(/^\s*WIA[-\s]+/i, "");
+    key = key.replace(/\s*\((?:copy|salinan|redirected|usb|lan|network|scanner|printer|wia|twain)[^)]*\)/gi, "");
+    key = key.replace(/\s*\(from [^)]*\)|\s+in session \d+/gi, "");
+    key = key.replace(/\b(?:series|printer|scanner|class driver|wia|twain|lan|usb|network)\b/gi, "");
+    key = key.replace(/[^A-Za-z0-9]+/g, " ");
+    return key.trim().toUpperCase();
+  }
+
+  function isSamePeripheralModel(firstName, secondName) {
+    const a = normalizePeripheralKey(firstName);
+    const b = normalizePeripheralKey(secondName);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const short = a.length <= b.length ? a : b;
+    const long = a.length <= b.length ? b : a;
+    return short.indexOf(" ") > 0 && long.indexOf(short + " ") === 0;
+  }
+
   async function detectPcSpecs(notify, applyToForm, onlyNewItem, overwrite) {
     setDetectButtonsState(true);
     hardwareStatus.dataset.state = "checking";
@@ -3270,6 +3293,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         specs = await detectBrowserHardwareSpecs(Boolean(notify));
       }
 
+      const detectedPrinters = cleanDeviceNames(specs.printers);
+      const rawScanners = cleanDeviceNames(specs.scanners);
+      const detectedScanners = Array.isArray(detectedPrinters) && Array.isArray(rawScanners)
+        ? rawScanners.filter(function (scannerName) {
+            return !detectedPrinters.some(function (printerName) {
+              return isSamePeripheralModel(scannerName, printerName);
+            });
+          })
+        : rawScanners;
       const currentSpecs = {
         machineName: typeof specs.machineName === "string" ? specs.machineName : "",
         model: typeof specs.model === "string" ? specs.model : "",
@@ -3277,8 +3309,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         hardDisk: typeof specs.hardDisk === "string" ? normalizeStorageCapacityText(specs.hardDisk) : "",
         processor: typeof specs.processor === "string" ? specs.processor : "",
         monitorModel: typeof specs.monitorModel === "string" ? specs.monitorModel : "",
-        printers: cleanDeviceNames(specs.printers),
-        scanners: cleanDeviceNames(specs.scanners)
+        printers: detectedPrinters,
+        scanners: detectedScanners
       };
       const detected = [
         currentSpecs.machineName ? "nama PC" : "",

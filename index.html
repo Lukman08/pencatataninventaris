@@ -438,6 +438,10 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .form-section:nth-of-type(6) { --section-accent: #e06b12; --section-soft: #fff2e4; }
 :root[data-theme="dark"] .form-section:nth-of-type(odd) { --section-accent: #4da8ff; --section-soft: rgba(77, 168, 255, .18); }
 :root[data-theme="dark"] .form-section:nth-of-type(even) { --section-accent: #ff9a3c; --section-soft: rgba(255, 154, 60, .18); }
+.form-section[data-tone="a"] { --section-accent: #007aff; --section-soft: #eaf3ff; }
+.form-section[data-tone="b"] { --section-accent: #e06b12; --section-soft: #fff2e4; }
+:root[data-theme="dark"] .form-section[data-tone="a"] { --section-accent: #4da8ff; --section-soft: rgba(77, 168, 255, .18); }
+:root[data-theme="dark"] .form-section[data-tone="b"] { --section-accent: #ff9a3c; --section-soft: rgba(255, 154, 60, .18); }
 .form-section:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--section-accent) 16%, transparent); }
 .form-section legend { padding: 0 7px; color: var(--section-accent); font-size: 13px; font-weight: 800; }
 .section-number { display: inline-grid; width: 23px; height: 23px; margin-right: 5px; place-items: center; border-radius: 8px; background: var(--section-soft); color: var(--section-accent); font-size: 11px; }
@@ -547,6 +551,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
   border-radius: 12px; background: var(--blue-soft); font-size: 12.5px; color: var(--ink);
 }
 .manual-callout.warn { border-color: rgba(232, 119, 26, .35); border-left-color: var(--orange); background: var(--orange-soft); }
+.manual-cmd-label { margin: 10px 0 0; font-size: 12.5px; }
 .manual-cmd-box { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 12px; border: 1px solid rgba(71, 98, 140, .65); border-radius: 12px; background: linear-gradient(135deg, rgba(13, 21, 36, .96) 0%, rgba(22, 34, 56, .94) 100%); box-shadow: 0 10px 24px rgba(10, 19, 36, .22), 0 1px 0 rgba(255, 255, 255, .08) inset; }
 .manual-cmd-box code { flex: 1 1 0; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: #e8f1ff; white-space: nowrap; overflow-x: auto; scrollbar-width: thin; user-select: all; }
 .copy-cmd-button { min-height: 30px; padding: 5px 12px; border-radius: 9px; border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .12); color: #f4f8ff; font-size: 11.5px; flex: 0 0 auto; }
@@ -1317,10 +1322,16 @@ body.is-sleeping .access-help strong { color: #ffffff; }
               <h3>2. Deteksi Otomatis &amp; Perintah PC (Windows 7 – Windows 11)</h3>
               <ol>
                 <li>Klik <strong>⌕ Deteksi spesifikasi PC ini</strong> (atau langsung buka <strong>＋ Tambah data</strong>) untuk membaca spesifikasi secara otomatis. Kapasitas <strong>Hardisk/SSD</strong> (<code>~111 GB</code>, <code>~238 GB</code>, <code>~465 GB</code>, <code>~476 GB</code>, <code>~931 GB</code>, dst.) otomatis dikonversi ke ukuran komersial <strong>120 GB–TB</strong> format <strong><code>Merk (Size)</code></strong> beserta tipe <strong>RAM DDR</strong>.</li>
-                <li>Bila PC client berstatus workgroup (WinRM/WMI belum aktif), salin <strong>1 baris perintah</strong> berikut (tanpa download <code>.bat</code>), tempel di <strong>CMD</strong> / <strong>PowerShell</strong> lalu tekan <strong>Enter</strong>:
+                <li>Bila PC client berstatus workgroup (WinRM/WMI belum aktif), salin <strong>1 baris perintah</strong> berikut (tanpa download <code>.bat</code>) lalu tekan <strong>Enter</strong>. Deteksi ini juga membaca <strong>printer &amp; scanner</strong> yang terpasang. Pilih sesuai aplikasi yang dibuka:
+                  <p class="manual-cmd-label"><strong>A. Command Prompt (CMD)</strong> — Windows 7 sampai terbaru:</p>
+                  <div class="manual-cmd-box">
+                    <code id="clientScanCmdCmd">%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan') | iex"</code>
+                    <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdCmdButton" type="button" data-copy-target="clientScanCmdCmd" data-copy-notice="Perintah CMD deteksi PC (Windows 7–11) disalin. Buka Command Prompt, tempel lalu Enter.">Salin Perintah CMD</button>
+                  </div>
+                  <p class="manual-cmd-label"><strong>B. PowerShell</strong> (juga bisa dipakai di CMD bila <code>powershell</code> terdaftar di PATH):</p>
                   <div class="manual-cmd-box">
                     <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan')|iex"</code>
-                    <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC (Windows 7–11) disalin. Buka CMD atau PowerShell, tempel lalu Enter.">Salin Perintah</button>
+                    <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC (Windows 7–11) disalin. Buka CMD atau PowerShell, tempel lalu Enter.">Salin Perintah PowerShell</button>
                   </div>
                 </li>
                 <li>Kembali ke browser dan klik ulang <strong>⌕ Deteksi spesifikasi PC ini</strong> agar Nama PC, Merk/Model, Processor, RAM (+ DDR), Hardisk/SSD, dan Monitor (inch) terisi lengkap.</li>
@@ -1609,6 +1620,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (lanBox) lanBox.textContent = serverLanUrl + "/";
         const scanBox = document.getElementById("clientScanCmd");
         if (scanBox) scanBox.textContent = getClientScanCommandText();
+        const scanCmdBox = document.getElementById("clientScanCmdCmd");
+        if (scanCmdBox) scanCmdBox.textContent = getClientScanCommandText("cmd");
         const fwBox = document.getElementById("firewallCmd");
         if (fwBox && info.port) {
           fwBox.textContent = 'netsh advfirewall firewall add rule name="Inventaris Tim IT (TCP ' + info.port + ')" dir=in action=allow protocol=TCP localport=' + info.port;
@@ -2466,7 +2479,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       detectedPcSpecs.machineName,
       detectedPcSpecs.model,
       detectedPcSpecs.ram,
-      detectedPcSpecs.hardDisk
+      detectedPcSpecs.hardDisk,
+      Array.isArray(detectedPcSpecs.printers) ? detectedPcSpecs.printers.length + " printer" : "",
+      Array.isArray(detectedPcSpecs.scanners) ? detectedPcSpecs.scanners.length + " scanner" : ""
     ].filter(Boolean);
     if (parts.length === 0) {
       banner.hidden = true;
@@ -2482,12 +2497,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     populateBuildingFields("", "");
     validateInventoryYearFields();
     document.getElementById("editId").value = "";
-    document.getElementById("printerFieldsContainer").innerHTML = "";
-    document.getElementById("printerFields").hidden = true;
-    document.getElementById("printerCountField").hidden = true;
-    document.getElementById("scannerFieldsContainer").innerHTML = "";
-    document.getElementById("scannerFields").hidden = true;
-    document.getElementById("scannerCountField").hidden = true;
+    Object.keys(PERIPHERALS).forEach(function (kind) {
+      const el = peripheralEls(kind);
+      el.container.innerHTML = "";
+      el.fields.hidden = true;
+      el.countField.hidden = true;
+    });
+    showAllPeripheralSections();
     document.getElementById("formTitle").textContent = "Tambah data inventaris";
     document.getElementById("submitButton").textContent = "＋ Simpan data";
     document.getElementById("cancelEdit").hidden = true;
@@ -2666,113 +2682,132 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }).join("");
   }
 
-  function collectPrinterValues() {
+  // Printer & scanner memakai satu implementasi bersama (konfigurasi per jenis perangkat).
+  const PERIPHERALS = {
+    printer: { label: "Printer", unit: "printer", plural: "printers", has: "hasPrinters", count: "printerCount" },
+    scanner: { label: "Scanner", unit: "scanner", plural: "scanners", has: "hasScanners", count: "scannerCount" }
+  };
+  const PERIPHERAL_MAX = 5;
+
+  function peripheralEls(kind) {
+    const cfg = PERIPHERALS[kind];
+    const has = document.getElementById(cfg.has);
+    return {
+      cfg: cfg,
+      has: has,
+      count: document.getElementById(cfg.count),
+      countField: document.getElementById(kind + "CountField"),
+      fields: document.getElementById(kind + "Fields"),
+      container: document.getElementById(kind + "FieldsContainer"),
+      section: has.closest("fieldset")
+    };
+  }
+
+  function collectPeripheralValues(kind) {
     const values = [];
-    for (let index = 1; index <= 5; index++) {
-      const model = document.getElementById("printerModel" + index);
-      const year = document.getElementById("printerYear" + index);
+    for (let index = 1; index <= PERIPHERAL_MAX; index++) {
+      const model = document.getElementById(kind + "Model" + index);
+      const year = document.getElementById(kind + "Year" + index);
+      const condition = document.getElementById(kind + "Condition" + index);
       values.push({
         model: model ? model.value : "",
         year: year ? year.value : "",
-        condition: document.getElementById("printerCondition" + index)
-          ? document.getElementById("printerCondition" + index).value
-          : ""
+        condition: condition ? condition.value : ""
       });
     }
     return values;
   }
 
-  function updatePrinterFields(previousValues) {
-    const hasPrinters = document.getElementById("hasPrinters").value === "ya";
-    const countField = document.getElementById("printerCountField");
-    const fields = document.getElementById("printerFields");
-    const container = document.getElementById("printerFieldsContainer");
-    countField.hidden = !hasPrinters;
-    fields.hidden = !hasPrinters;
-    if (!hasPrinters) {
-      container.innerHTML = "";
+  function updatePeripheralFields(kind, previousValues) {
+    const el = peripheralEls(kind);
+    const enabled = el.has.value === "ya";
+    el.countField.hidden = !enabled;
+    el.fields.hidden = !enabled;
+    if (!enabled) {
+      el.container.innerHTML = "";
       return;
     }
 
-    const count = Number(document.getElementById("printerCount").value);
-    const values = previousValues || collectPrinterValues();
-    container.innerHTML = Array.from({ length: count }, function (_, index) {
+    const label = el.cfg.label;
+    const unit = el.cfg.unit;
+    const count = Number(el.count.value);
+    const values = previousValues || collectPeripheralValues(kind);
+    el.container.innerHTML = Array.from({ length: count }, function (_, index) {
       const number = index + 1;
-      const printer = values[index] || {};
-      const year = printer.year || "";
-      return '<section class="device-entry" aria-labelledby="printerTitle' + number + '">' +
-        '<h3 id="printerTitle' + number + '">Printer ' + number + '</h3>' +
-        '<div class="field"><label for="printerModel' + number + '">Model</label>' +
-          '<input id="printerModel' + number + '" name="printerModel' + number + '" maxlength="120" placeholder="Model printer ' + number + '" value="' + safeText(printer.model || "") + '"></div>' +
-        '<div class="field"><label for="printerYear' + number + '">Tahun inventaris</label>' +
-          '<input id="printerYear' + number + '" name="printerYear' + number + '" type="number" min="2005" max="9999" step="1" placeholder="2026" value="' + safeText(year) + '"></div>' +
-        '<div class="field full"><label for="printerCondition' + number + '">Kondisi barang</label>' +
-          '<select id="printerCondition' + number + '" name="printerCondition' + number + '">' +
-            peripheralConditionOptions(printer.condition || "") + "</select></div>" +
+      const entry = values[index] || {};
+      return '<section class="device-entry" aria-labelledby="' + kind + 'Title' + number + '">' +
+        '<h3 id="' + kind + 'Title' + number + '">' + label + " " + number + "</h3>" +
+        '<div class="field"><label for="' + kind + "Model" + number + '">Model</label>' +
+          '<input id="' + kind + "Model" + number + '" name="' + kind + "Model" + number + '" maxlength="120" placeholder="Model ' + unit + " " + number + '" value="' + safeText(entry.model || "") + '"></div>' +
+        '<div class="field"><label for="' + kind + "Year" + number + '">Tahun inventaris</label>' +
+          '<input id="' + kind + "Year" + number + '" name="' + kind + "Year" + number + '" type="number" min="2005" max="9999" step="1" placeholder="2026" value="' + safeText(entry.year || "") + '"></div>' +
+        '<div class="field full"><label for="' + kind + "Condition" + number + '">Kondisi barang</label>' +
+          '<select id="' + kind + "Condition" + number + '" name="' + kind + "Condition" + number + '">' +
+            peripheralConditionOptions(entry.condition || "") + "</select></div>" +
       "</section>";
     }).join("");
     validateInventoryYearFields();
   }
 
-  document.getElementById("hasPrinters").addEventListener("change", function () { updatePrinterFields(); });
-  document.getElementById("printerCount").addEventListener("change", function () {
-    const previousValues = collectPrinterValues();
-    updatePrinterFields(previousValues);
+  function collectPrinterValues() { return collectPeripheralValues("printer"); }
+  function collectScannerValues() { return collectPeripheralValues("scanner"); }
+  function updatePrinterFields(previousValues) { updatePeripheralFields("printer", previousValues); }
+  function updateScannerFields(previousValues) { updatePeripheralFields("scanner", previousValues); }
+
+  Object.keys(PERIPHERALS).forEach(function (kind) {
+    const el = peripheralEls(kind);
+    el.has.addEventListener("change", function () { updatePeripheralFields(kind); });
+    el.count.addEventListener("change", function () {
+      updatePeripheralFields(kind, collectPeripheralValues(kind));
+    });
   });
 
-  function collectScannerValues() {
-    const values = [];
-    for (let index = 1; index <= 5; index++) {
-      const model = document.getElementById("scannerModel" + index);
-      const year = document.getElementById("scannerYear" + index);
-      values.push({
-        model: model ? model.value : "",
-        year: year ? year.value : "",
-        condition: document.getElementById("scannerCondition" + index)
-          ? document.getElementById("scannerCondition" + index).value
-          : ""
+  // Nomor bagian & warna aksen mengikuti bagian yang tampil (printer/scanner bisa disembunyikan otomatis).
+  function renumberFormSections() {
+    let number = 0;
+    form.querySelectorAll("fieldset.form-section").forEach(function (fieldset) {
+      if (fieldset.hidden) return;
+      number += 1;
+      const badge = fieldset.querySelector(".section-number");
+      if (badge) badge.textContent = String(number);
+      fieldset.dataset.tone = number % 2 === 1 ? "a" : "b";
+    });
+  }
+
+  function showAllPeripheralSections() {
+    Object.keys(PERIPHERALS).forEach(function (kind) {
+      peripheralEls(kind).section.hidden = false;
+    });
+    renumberFormSections();
+  }
+
+  // Isi printer/scanner dari hasil deteksi. specs.printers / specs.scanners:
+  //   array  -> hasil deteksi (kosong = tidak ada perangkat, bagian form disembunyikan)
+  //   null   -> tidak diketahui (mis. deteksi browser), form tetap manual.
+  function applyDetectedPeripherals(specs, overwrite) {
+    const applied = [];
+    if (!specs || document.getElementById("editId").value) return applied;
+    Object.keys(PERIPHERALS).forEach(function (kind) {
+      const el = peripheralEls(kind);
+      const names = Array.isArray(specs[el.cfg.plural]) ? specs[el.cfg.plural].slice(0, PERIPHERAL_MAX) : null;
+      if (!names) return;
+      const current = collectPeripheralValues(kind);
+      const hasUserInput = current.some(function (entry, index) {
+        return entry.year || entry.condition || (entry.model && entry.model !== names[index]);
       });
-    }
-    return values;
+      if (hasUserInput && !overwrite) return;
+      const values = names.map(function (name, index) {
+        return { model: name, year: current[index].year, condition: current[index].condition };
+      });
+      el.has.value = values.length ? "ya" : "tidak";
+      if (values.length) el.count.value = String(values.length);
+      updatePeripheralFields(kind, values);
+      el.section.hidden = values.length === 0;
+      if (values.length) applied.push(values.length + " " + el.cfg.unit);
+    });
+    renumberFormSections();
+    return applied;
   }
-
-  function updateScannerFields(previousValues) {
-    const hasScanners = document.getElementById("hasScanners").value === "ya";
-    const countField = document.getElementById("scannerCountField");
-    const fields = document.getElementById("scannerFields");
-    const container = document.getElementById("scannerFieldsContainer");
-    countField.hidden = !hasScanners;
-    fields.hidden = !hasScanners;
-    if (!hasScanners) {
-      container.innerHTML = "";
-      return;
-    }
-
-    const count = Number(document.getElementById("scannerCount").value);
-    const values = previousValues || collectScannerValues();
-    container.innerHTML = Array.from({ length: count }, function (_, index) {
-      const number = index + 1;
-      const scanner = values[index] || {};
-      const year = scanner.year || "";
-      return '<section class="device-entry" aria-labelledby="scannerTitle' + number + '">' +
-        '<h3 id="scannerTitle' + number + '">Scanner ' + number + '</h3>' +
-        '<div class="field"><label for="scannerModel' + number + '">Model</label>' +
-          '<input id="scannerModel' + number + '" name="scannerModel' + number + '" maxlength="120" placeholder="Model scanner ' + number + '" value="' + safeText(scanner.model || "") + '"></div>' +
-        '<div class="field"><label for="scannerYear' + number + '">Tahun inventaris</label>' +
-          '<input id="scannerYear' + number + '" name="scannerYear' + number + '" type="number" min="2005" max="9999" step="1" placeholder="2026" value="' + safeText(year) + '"></div>' +
-        '<div class="field full"><label for="scannerCondition' + number + '">Kondisi barang</label>' +
-          '<select id="scannerCondition' + number + '" name="scannerCondition' + number + '">' +
-            peripheralConditionOptions(scanner.condition || "") + "</select></div>" +
-      "</section>";
-    }).join("");
-    validateInventoryYearFields();
-  }
-
-  document.getElementById("hasScanners").addEventListener("change", function () { updateScannerFields(); });
-  document.getElementById("scannerCount").addEventListener("change", function () {
-    const previousValues = collectScannerValues();
-    updateScannerFields(previousValues);
-  });
 
   function clearFieldValidation(control) {
     if (!control) return;
@@ -3085,7 +3120,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       specs.model ? "merk/model PC" : "",
       specs.processor || specs.ram || normalizedStorage ? "spesifikasi PC" : "",
       specs.monitorModel ? "monitor" : ""
-    ].filter(Boolean);
+    ].concat(applyDetectedPeripherals(specs, overwrite)).filter(Boolean);
     return detected;
   }
 
@@ -3196,6 +3231,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   let serverSpecsUnavailable = false;
 
+  function cleanDeviceNames(list) {
+    if (!Array.isArray(list)) return null;
+    return list.map(function (name) { return String(name || "").trim(); }).filter(Boolean).slice(0, 5);
+  }
+
   async function detectPcSpecs(notify, applyToForm, onlyNewItem, overwrite) {
     setDetectButtonsState(true);
     hardwareStatus.dataset.state = "checking";
@@ -3236,7 +3276,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ram: typeof specs.ram === "string" ? specs.ram : "",
         hardDisk: typeof specs.hardDisk === "string" ? normalizeStorageCapacityText(specs.hardDisk) : "",
         processor: typeof specs.processor === "string" ? specs.processor : "",
-        monitorModel: typeof specs.monitorModel === "string" ? specs.monitorModel : ""
+        monitorModel: typeof specs.monitorModel === "string" ? specs.monitorModel : "",
+        printers: cleanDeviceNames(specs.printers),
+        scanners: cleanDeviceNames(specs.scanners)
       };
       const detected = [
         currentSpecs.machineName ? "nama PC" : "",
@@ -3245,16 +3287,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         currentSpecs.monitorModel ? "layar/monitor" : ""
       ].filter(Boolean);
       if (detected.length === 0) throw new Error("Spesifikasi perangkat tidak berhasil dibaca.");
+      const peripheralsKnown = Array.isArray(currentSpecs.printers) && Array.isArray(currentSpecs.scanners);
+      const peripheralText = peripheralsKnown
+        ? currentSpecs.printers.length + " printer, " + currentSpecs.scanners.length + " scanner"
+        : "";
+      const readyText = peripheralsKnown
+        ? "Nama PC, spesifikasi, monitor, " + peripheralText + " terdeteksi."
+        : "Nama PC, spesifikasi, dan monitor terdeteksi.";
       detectedPcSpecs = currentSpecs;
       hardwareStatus.dataset.state = "ready";
-      hardwareStatus.textContent = "Nama PC, spesifikasi, dan monitor terdeteksi.";
+      hardwareStatus.textContent = readyText;
       updateFormSpecsBanner();
       const editId = document.getElementById("editId").value;
       if (applyToForm && !formModal.hidden && (!onlyNewItem || !editId)) {
         applyPcSpecs(currentSpecs, overwrite);
       }
       if (notify) {
-        showNotice("Nama PC, spesifikasi, dan monitor terdeteksi.");
+        showNotice(readyText);
       }
     } catch (error) {
       console.warn("Gagal mendeteksi spesifikasi PC:", error);
@@ -3436,6 +3485,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let detailReturnFocus = null;
 
   function openEditForm(item) {
+    showAllPeripheralSections();
     document.getElementById("editId").value = item.id;
     populateBuildingFields(item.building, item.room);
     const pcDetails = parsePcSpecification(item.pcModel, item.pcSpecification);
@@ -3877,8 +3927,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return peripherals.map(function (peripheral, index) {
       const details = [
         peripheral.model,
-        peripheral.year ? "Th " + peripheral.year : "",
-        peripheral.condition && peripheral.condition !== "Belum diisi" ? peripheral.condition : ""
+        peripheral.year ? "Tahun " + peripheral.year : "",
+        peripheral.condition && peripheral.condition !== "Belum diisi" ? "Kondisi " + peripheral.condition : ""
       ].filter(Boolean).join(" · ");
       return label + " " + (index + 1) + ": " + (details || "Belum diisi");
     }).join("\n");
@@ -3919,8 +3969,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return peripherals.map(function (peripheral, index) {
         const details = [
           peripheral.model,
-          peripheral.year ? "Th " + peripheral.year : "",
-          peripheral.condition && peripheral.condition !== "Belum diisi" ? peripheral.condition : ""
+          peripheral.year ? "Tahun " + peripheral.year : "",
+          peripheral.condition && peripheral.condition !== "Belum diisi" ? "Kondisi " + peripheral.condition : ""
         ].filter(Boolean).map(safeText).join(" · ");
         return '<div class="dev-line"><strong>' + label + " " + (index + 1) + ":</strong> " + (details || "Belum diisi") + "</div>";
       }).join("");
@@ -4343,17 +4393,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const headers = [
       "No", "Lokasi Gedung", "Ruangan", "Model PC", "Tahun Inventaris PC",
       "Spesifikasi PC", "Model Monitor", "Tahun Inventaris Monitor",
-      "Ada Printer?", "Jumlah Printer",
-      "Printer 1 Model", "Printer 1 Tahun Inventaris", "Printer 2 Model", "Printer 2 Tahun Inventaris",
-      "Printer 3 Model", "Printer 3 Tahun Inventaris", "Printer 4 Model", "Printer 4 Tahun Inventaris",
-      "Printer 5 Model", "Printer 5 Tahun Inventaris",
-      "Ada Scanner?", "Jumlah Scanner",
-      "Scanner 1 Model", "Scanner 1 Tahun Inventaris", "Scanner 2 Model", "Scanner 2 Tahun Inventaris",
-      "Scanner 3 Model", "Scanner 3 Tahun Inventaris", "Scanner 4 Model", "Scanner 4 Tahun Inventaris",
-      "Scanner 5 Model", "Scanner 5 Tahun Inventaris",
-      "Kondisi Perangkat", "Catatan", "ID",
-      "Printer 1 Kondisi", "Printer 2 Kondisi", "Printer 3 Kondisi", "Printer 4 Kondisi", "Printer 5 Kondisi",
-      "Scanner 1 Kondisi", "Scanner 2 Kondisi", "Scanner 3 Kondisi", "Scanner 4 Kondisi", "Scanner 5 Kondisi"
+      "Printer", "Scanner", "Kondisi Perangkat", "Catatan", "ID"
     ];
     const sortedItems = items.slice().sort(function (a, b) {
       return String(a.building || "").localeCompare(String(b.building || ""), "id") ||
@@ -4361,9 +4401,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     const csvRows = [headers].concat(sortedItems.map(function (item, index) {
       const p = getItemPeripherals(item);
-      const pCount = Math.min(5, p.printers.length);
-      const sCount = Math.min(5, p.scanners.length);
-      const row = [
+      return [
         index + 1,
         item.building || "",
         item.room || "",
@@ -4372,26 +4410,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         item.pcSpecification || "",
         item.monitorModel || "",
         item.monitorYear || "",
-        pCount > 0 ? "Ya" : "Tidak",
-        pCount
+        formatPeripheralsPlain("Printer", p.printers.slice(0, 5)),
+        formatPeripheralsPlain("Scanner", p.scanners.slice(0, 5)),
+        item.condition || "",
+        item.notes || "",
+        item.id || ""
       ];
-      for (let i = 0; i < 5; i++) {
-        row.push(i < pCount ? (p.printers[i].model || "") : "");
-        row.push(i < pCount ? (p.printers[i].year || "") : "");
-      }
-      row.push(sCount > 0 ? "Ya" : "Tidak", sCount);
-      for (let i = 0; i < 5; i++) {
-        row.push(i < sCount ? (p.scanners[i].model || "") : "");
-        row.push(i < sCount ? (p.scanners[i].year || "") : "");
-      }
-      row.push(item.condition || "", item.notes || "", item.id || "");
-      for (let i = 0; i < 5; i++) {
-        row.push(i < pCount ? (p.printers[i].condition || "Belum diisi") : "Belum diisi");
-      }
-      for (let i = 0; i < 5; i++) {
-        row.push(i < sCount ? (p.scanners[i].condition || "Belum diisi") : "Belum diisi");
-      }
-      return row;
     }));
     const csvContent = "\ufeff" + csvRows.map(function (row) {
       return row.map(csvCell).join(",");
@@ -4766,12 +4790,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!exportModal.hidden && event.key === "Escape") closeExportModal();
   });
 
-  function getClientScanCommandText() {
+  function getClientScanCommandText(kind) {
     const baseUrl = serverLanUrl
       ? serverLanUrl
       : ((window.location.origin && window.location.origin !== "null")
         ? window.location.origin
         : "http://127.0.0.1:8765");
+    if (kind === "cmd") {
+      return '%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "(New-Object Net.WebClient).DownloadString(\'' + baseUrl + '/api/scan\') | iex"';
+    }
     return 'powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString(\'' + baseUrl + '/api/scan\')|iex"';
   }
 
@@ -4858,8 +4885,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const targetId = button.dataset.copyTarget;
     const targetEl = document.getElementById(targetId);
     if (!targetEl) return;
-    const text = targetId === "clientScanCmd" ? getClientScanCommandText() : targetEl.textContent.trim();
-    if (targetId === "clientScanCmd") targetEl.textContent = text;
+    const scanKind = targetId === "clientScanCmd" ? "ps" : (targetId === "clientScanCmdCmd" ? "cmd" : "");
+    const text = scanKind ? getClientScanCommandText(scanKind) : targetEl.textContent.trim();
+    if (scanKind) targetEl.textContent = text;
     const ok = await copyTextToClipboard(text);
     if (ok) {
       const prevLabel = button.dataset.originalLabel || button.textContent;
@@ -4879,6 +4907,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     syncManualBookRole();
     const scanCmdEl = document.getElementById("clientScanCmd");
     if (scanCmdEl) scanCmdEl.textContent = getClientScanCommandText();
+    const scanCmdCmdEl = document.getElementById("clientScanCmdCmd");
+    if (scanCmdCmdEl) scanCmdCmdEl.textContent = getClientScanCommandText("cmd");
     const lanUrlEl = document.getElementById("manualServerLanUrl");
     if (lanUrlEl) lanUrlEl.textContent = (serverLanUrl || window.location.origin || "http://127.0.0.1:8765") + "/";
     manualBookModal.querySelectorAll("button.copy-cmd-button").forEach(function (btn) {

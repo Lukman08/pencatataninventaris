@@ -1,63 +1,77 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 
+$activeServerFile = Join-Path $env:TEMP "inventaris-server-active.txt"
+$startupErrorLog = Join-Path $env:TEMP "inventaris-server-error.log"
+
+# Port dibaca dari file penanda (server bisa pindah ke port cadangan). Default 8765.
 $port = 8765
-$stopped = New-Object System.Collections.Generic.List[string]
-$targetPids = New-Object "System.Collections.Generic.HashSet[int]"
-
 try {
-    $processes = Get-CimInstance -ClassName Win32_Process -ErrorAction Stop | Where-Object {
-        ($_.Name -eq "powershell.exe" -or $_.Name -eq "pwsh.exe") -and
-        $_.CommandLine -like "*server.ps1*"
-    }
-    foreach ($p in $processes) {
-        [void]$targetPids.Add([int]$p.ProcessId)
-    }
-} catch {
-    try {
-        $processes = Get-WmiObject -Class Win32_Process -ErrorAction Stop | Where-Object {
-            ($_.Name -eq "powershell.exe" -or $_.Name -eq "pwsh.exe") -and
-            $_.CommandLine -like "*server.ps1*"
+    if (Test-Path -LiteralPath $activeServerFile -PathType Leaf) {
+        $recorded = 0
+        if ([int]::TryParse(([System.IO.File]::ReadAllText($activeServerFile)).Trim(), [ref]$recorded) -and $recorded -gt 0) {
+            $port = $recorded
         }
-        foreach ($p in $processes) {
-            [void]$targetPids.Add([int]$p.ProcessId)
-        }
-    } catch {
+    }
+} catch {}
+
+function Get-ServerProcessIds {
+    param([int]$ListenPort)
+
+    $found = New-Object "System.Collections.Generic.HashSet[int]"
+    $filter = "Name='powershell.exe' OR Name='pwsh.exe'"
+
+    # 1. Cari lewat CIM / WMI (hanya proses PowerShell, jadi ringan).
+    foreach ($provider in @("Get-CimInstance", "Get-WmiObject")) {
+        if (-not (Get-Command $provider -ErrorAction SilentlyContinue)) { continue }
         try {
-            $netstatLines = & netstat.exe -ano -p tcp 2>$null
-            foreach ($line in $netstatLines) {
-                if ($line -match "^\s*TCP\s+\S+:$port\s+\S+\s+LISTENING\s+(\d+)\s*$") {
+            if ($provider -eq "Get-CimInstance") {
+                $procs = Get-CimInstance -ClassName Win32_Process -Filter $filter -ErrorAction Stop
+            } else {
+                $procs = Get-WmiObject -Class Win32_Process -Filter $filter -ErrorAction Stop
+            }
+            foreach ($p in $procs) {
+                if ($p.CommandLine -like "*server.ps1*") { [void]$found.Add([int]$p.ProcessId) }
+            }
+            break
+        } catch {}
+    }
+
+    # 2. Cadangan: cari proses yang lagi listen di port server.
+    if ($found.Count -eq 0) {
+        try {
+            foreach ($line in (& netstat.exe -ano -p tcp 2>$null)) {
+                if ($line -match "^\s*TCP\s+\S+:$ListenPort\s+\S+\s+LISTENING\s+(\d+)\s*$") {
                     $pidVal = [int]$Matches[1]
                     $proc = Get-Process -Id $pidVal -ErrorAction SilentlyContinue
                     if ($null -ne $proc -and ($proc.ProcessName -eq "powershell" -or $proc.ProcessName -eq "pwsh")) {
-                        [void]$targetPids.Add($pidVal)
+                        [void]$found.Add($pidVal)
                     }
                 }
             }
         } catch {}
     }
+    return $found
 }
 
-foreach ($pidItem in $targetPids) {
+$stopped = New-Object "System.Collections.Generic.List[string]"
+foreach ($pidItem in (Get-ServerProcessIds -ListenPort $port)) {
     if ($pidItem -eq $PID) { continue }
     try {
         Stop-Process -Id $pidItem -Force -ErrorAction Stop
-        $stopped.Add([string]$pidItem)
+        [void]$stopped.Add([string]$pidItem)
     } catch {
-        Write-Warning ("Gagal menghentikan proses $($pidItem): $($_.Exception.Message)")
+        Write-Warning ("Waduh, proses $pidItem bandel nih, gagal dimatiin: " + $_.Exception.Message)
     }
 }
 
-$startupErrorLog = Join-Path $env:TEMP "inventaris-server-error.log"
-if (Test-Path -LiteralPath $startupErrorLog -PathType Leaf) {
-    Remove-Item -LiteralPath $startupErrorLog -Force -ErrorAction SilentlyContinue
-}
-$activeServerFile = Join-Path $env:TEMP "inventaris-server-active.txt"
-if (Test-Path -LiteralPath $activeServerFile -PathType Leaf) {
-    Remove-Item -LiteralPath $activeServerFile -Force -ErrorAction SilentlyContinue
+foreach ($leftover in @($startupErrorLog, $activeServerFile)) {
+    if (Test-Path -LiteralPath $leftover -PathType Leaf) {
+        Remove-Item -LiteralPath $leftover -Force -ErrorAction SilentlyContinue
+    }
 }
 
 if ($stopped.Count -gt 0) {
-    Write-Host ("Server inventaris telah dihentikan (PID: " + ($stopped -join ", ") + ").")
+    Write-Host ("Oke fix, server inventaris udah dimatiin ya (PID: " + ($stopped -join ", ") + "). Istirahat dulu~ see you soon!")
 } else {
-    Write-Host "Server inventaris tidak sedang berjalan."
+    Write-Host "Eh, server inventarisnya lagi nggak nyala kok. Aman, nggak ada yang perlu dimatiin~"
 }

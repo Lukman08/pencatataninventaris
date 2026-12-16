@@ -25,7 +25,7 @@ try {
     Add-Type -AssemblyName System.Web.Extensions
     Add-Type -AssemblyName Microsoft.VisualBasic
 } catch {
-    $msg = "Gagal memuat komponen .NET Framework yang diperlukan: $($_.Exception.Message)"
+    $msg = "Waduh, komponen .NET Framework yang dibutuhin gagal dimuat nih: $($_.Exception.Message)"
     Write-StartupErrorLog -Message $msg
     Write-Error $msg
     exit 1
@@ -385,6 +385,16 @@ function Read-CsvRecordsFromPath {
                 if ($colRam) { [void]$specParts.Add("RAM: $colRam") }
                 if ($colStorage) { [void]$specParts.Add("Storage: $colStorage") }
                 $pcSpecification = $specParts -join "`n"
+            }
+
+            # Format ringkas hasil ekspor: kolom "Printer" / "Scanner" berisi teks multi-baris.
+            if ($printers.Count -eq 0) {
+                $parsedPrinters = ConvertFrom-PeripheralCsvText -Text (Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Printer") -Label "Printer"
+                foreach ($entry in $parsedPrinters) { [void]$printers.Add($entry) }
+            }
+            if ($scanners.Count -eq 0) {
+                $parsedScanners = ConvertFrom-PeripheralCsvText -Text (Get-RowFieldByName -Fields $fields -HeaderMap $headerMap -ColumnName "Scanner") -Label "Scanner"
+                foreach ($entry in $parsedScanners) { [void]$scanners.Add($entry) }
             }
 
             $scannersArr = $scanners.ToArray()
@@ -1221,7 +1231,7 @@ function Get-HardwareSpecsValue {
     if ($monitorModel.Length -gt 120) {
         $monitorModel = $monitorModel.Substring(0, 120).Trim()
     }
-    return @{
+    $result = @{
         machineName = [string]$computer.Name
         model = $model.Trim()
         ram = $ram
@@ -1229,6 +1239,15 @@ function Get-HardwareSpecsValue {
         processor = $processor
         monitorModel = $monitorModel
     }
+    # Printer & scanner hanya disertakan jika WMI berhasil dibaca (null = tidak diketahui, form tetap manual).
+    try {
+        $printerNames = Get-InstalledPrinterNames -CimSession $CimSession
+        if ($null -ne $printerNames) {
+            $result["printers"] = $printerNames
+            $result["scanners"] = Get-InstalledScannerNames -CimSession $CimSession
+        }
+    } catch {}
+    return $result
 }
 
 function Get-ClientScanScriptText {
@@ -1240,6 +1259,10 @@ function Get-ClientScanScriptText {
     $fnBrand = ${function:Get-StorageBrandName}.ToString()
     $fnStorage = ${function:Format-StorageDriveSpec}.ToString()
     $fnSpecs = ${function:Get-HardwareSpecsValue}.ToString()
+    $fnPrn = ${function:Get-InstalledPrinterNames}.ToString()
+    $fnOff = ${function:Test-PrinterOffline}.ToString()
+    $fnKey = ${function:Get-PeripheralNameKey}.ToString()
+    $fnScn = ${function:Get-InstalledScannerNames}.ToString()
     return @"
 `$ErrorActionPreference = 'Stop'
 function ConvertFrom-MonitorEdidBytes {
@@ -1263,6 +1286,18 @@ $fnStorage
 function Get-HardwareSpecsValue {
 $fnSpecs
 }
+function Get-InstalledPrinterNames {
+$fnPrn
+}
+function Test-PrinterOffline {
+$fnOff
+}
+function Get-PeripheralNameKey {
+$fnKey
+}
+function Get-InstalledScannerNames {
+$fnScn
+}
 function Format-JsonString([string]`$Val) {
     if (`$null -eq `$Val) { return '""' }
     `$s = `$Val.Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n').Replace("`t", '\t')
@@ -1273,13 +1308,146 @@ function Format-JsonString([string]`$Val) {
 foreach (`$k in @('machineName','model','ram','hardDisk','processor','monitorModel')) {
     `$pairs += (Format-JsonString `$k) + ':' + (Format-JsonString ([string]`$specs[`$k]))
 }
+foreach (`$k in @('printers','scanners')) {
+    if (`$specs.ContainsKey(`$k)) {
+        `$arr = @()
+        foreach (`$n in @(`$specs[`$k])) { `$arr += (Format-JsonString ([string]`$n)) }
+        `$pairs += (Format-JsonString `$k) + ':[' + (`$arr -join ',') + ']'
+    }
+}
 `$json = '{' + (`$pairs -join ',') + '}'
 `$wc = New-Object System.Net.WebClient
 `$wc.Encoding = [System.Text.Encoding]::UTF8
 `$wc.Headers.Add('Content-Type', 'application/json; charset=utf-8')
 `$null = `$wc.UploadString('$ServerBaseUrl/api/client-specs', 'POST', `$json)
-Write-Host 'Spesifikasi PC berhasil dikirim ke server inventaris.'
+Write-Host 'Yeay, spesifikasi PC kamu udah masuk ke server inventaris. Tinggal balik ke browser ya~'
 "@
+}
+
+function Get-InstalledPrinterNames {
+    param($CimSession = $null)
+
+    $all = @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession)
+    if ($all.Count -eq 0) { return $null }
+    $virtualName = 'PDF|XPS|OneNote|Fax|Snagit|AnyDesk|Document Writer|Print to|Send to|Remote Desktop|Easy Print|WebEx|TeamViewer|Foxit|Nitro|Bullzip|PrimoPDF|FinePrint|Microsoft Shared|Root Print Queue|Software Printer|Virtual|Journal|Save as'
+    $virtualPort = '^(FILE|PORTPROMPT|nul|XPSPort|SHRFAX|TS\d+|PDF)'
+    $names = New-Object "System.Collections.Generic.List[string]"
+    $seen = @{}
+    foreach ($p in $all) {
+        if ($null -eq $p) { continue }
+        $name = ([string]$p.Name).Trim()
+        if (-not $name -or $name -match $virtualName) { continue }
+        if (([string]$p.PortName).Trim() -match $virtualPort) { continue }
+        # Hanya printer aktif: lewati yang berstatus Offline di Windows.
+        if (Test-PrinterOffline -Printer $p) { continue }
+        $name = [regex]::Replace($name, '\s*\((?:copy|salinan|redirected)\s*\d*\)|\s*\(from [^)]*\)|\s+in session \d+', '', 'IgnoreCase').Trim()
+        if ($name.Contains('\')) { $name = $name.Substring($name.LastIndexOf('\') + 1).Trim() }
+        if (-not $name) { continue }
+        $key = $name.ToUpperInvariant()
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
+        [void]$names.Add($name.Substring(0, [Math]::Min($name.Length, 120)))
+    }
+    return ,$names.ToArray()
+}
+
+function Get-InstalledScannerNames {
+    param($CimSession = $null)
+
+    $names = New-Object "System.Collections.Generic.List[string]"
+    $seen = @{}
+    $imageClassGuid = "{6bdd1fc6-810f-11d0-bec7-08002be2092f}"
+    # Scanner printer multifungsi yang printernya offline ikut dianggap offline.
+    $onlineKeys = New-Object "System.Collections.Generic.List[string]"
+    $offlineKeys = New-Object "System.Collections.Generic.List[string]"
+    foreach ($pr in @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession)) {
+        if ($null -eq $pr -or -not ([string]$pr.Name).Trim()) { continue }
+        $prKey = Get-PeripheralNameKey -Name ([string]$pr.Name)
+        if (Test-PrinterOffline -Printer $pr) { [void]$offlineKeys.Add($prKey) } else { [void]$onlineKeys.Add($prKey) }
+    }
+    foreach ($pnp in @(Get-WmiOrCimInstances -ClassName "Win32_PnPEntity" -Filter "ClassGuid='$imageClassGuid'" -CimSession $CimSession)) {
+        if ($null -eq $pnp) { continue }
+        $name = ([string]$pnp.Name).Trim()
+        if (-not $name -or $name -match '\bcam|camera|webcam|video|capture|kinect|infrared|\bIR\b|virtual') { continue }
+        $status = ([string]$pnp.Status).Trim()
+        if ($status -and $status -ne 'OK') { continue }
+        $errCode = 0
+        try { $errCode = [int]$pnp.ConfigManagerErrorCode } catch {}
+        if ($errCode -ne 0) { continue }
+        if ($pnp.Present -eq $false) { continue }
+        $scnKey = Get-PeripheralNameKey -Name $name
+        $isOffline = $false
+        $isOnline = $false
+        foreach ($k in $offlineKeys) { if ($scnKey -eq $k -or $scnKey.StartsWith($k) -or $k.StartsWith($scnKey)) { $isOffline = $true; break } }
+        foreach ($k in $onlineKeys) { if ($scnKey -eq $k -or $scnKey.StartsWith($k) -or $k.StartsWith($scnKey)) { $isOnline = $true; break } }
+        if ($isOffline -and -not $isOnline) { continue }
+        $key = $name.ToUpperInvariant()
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
+        [void]$names.Add($name.Substring(0, [Math]::Min($name.Length, 120)))
+    }
+    return ,$names.ToArray()
+}
+
+function Test-PrinterOffline {
+    param($Printer)
+
+    if ($null -eq $Printer) { return $false }
+    if ($Printer.WorkOffline -eq $true) { return $true }
+    $status = 0; $ext = 0; $err = 0; $extErr = 0; $state = 0
+    try { $status = [int]$Printer.PrinterStatus } catch {}
+    try { $ext = [int]$Printer.ExtendedPrinterStatus } catch {}
+    try { $err = [int]$Printer.DetectedErrorState } catch {}
+    try { $extErr = [int]$Printer.ExtendedDetectedErrorState } catch {}
+    try { $state = [int]$Printer.PrinterState } catch {}
+    if ($status -eq 7 -or $ext -eq 7 -or $err -eq 9 -or $extErr -eq 9) { return $true }
+    if ($state -eq 8 -or $state -eq 13) { return $true }
+    return $false
+}
+
+function Get-PeripheralNameKey {
+    param([string]$Name)
+
+    $key = [regex]::Replace(([string]$Name).Trim(), '\s*\((?:copy|salinan|redirected)\s*\d*\)|\s+series$', '', 'IgnoreCase')
+    if ($key.Contains('\')) { $key = $key.Substring($key.LastIndexOf('\') + 1) }
+    return $key.Trim().ToUpperInvariant()
+}
+
+function ConvertFrom-PeripheralCsvText {
+    param([string]$Text, [string]$Label)
+
+    $list = New-Object System.Collections.Generic.List[object]
+    if ([string]::IsNullOrWhiteSpace($Text)) { return ,$list.ToArray() }
+    $ic = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+    $dot = [char]0x00B7
+    foreach ($rawLine in ($Text -split "[\r\n]+")) {
+        $line = $rawLine.Trim()
+        if (-not $line) { continue }
+        if ([regex]::IsMatch($line, '^(tidak(\s+ada)?|-|n/a)$', $ic)) { continue }
+        if ($list.Count -ge 5) { throw "Jumlah $($Label.ToLower()) di CSV maksimal 5." }
+        $line = [regex]::Replace($line, '^\s*' + [regex]::Escape($Label) + '\s*\d*\s*:\s*', '', $ic)
+        $slot = $list.Count + 1
+        $model = ""
+        $year = 0
+        $condition = "Belum diisi"
+        foreach ($part in $line.Split($dot)) {
+            $p = $part.Trim()
+            if (-not $p) { continue }
+            $m = [regex]::Match($p, '^(?:tahun|th\.?)\s*(\d{4})$', $ic)
+            if ($m.Success) {
+                $year = ConvertTo-OptionalYear -Value $m.Groups[1].Value -Label "Tahun inventaris $($Label.ToLower()) $slot"
+                continue
+            }
+            $m = [regex]::Match($p, '^(?:kondisi\s+)?(baik|perlu perbaikan|rusak)$', $ic)
+            if ($m.Success) {
+                $condition = switch ($m.Groups[1].Value.ToLowerInvariant()) { "baik" { "Baik" } "rusak" { "Rusak" } default { "Perlu Perbaikan" } }
+                continue
+            }
+            if (-not $model -and $p -ne "Belum diisi") { $model = $p }
+        }
+        [void]$list.Add(@{ model = $model; year = $year; condition = $condition })
+    }
+    return ,$list.ToArray()
 }
 
 function Get-RemoteClientHardwareSpecs {
@@ -1313,7 +1481,7 @@ function Get-RemoteClientHardwareSpecs {
         $session = $null
         try {
             $opt = New-CimSessionOption -Protocol $proto
-            $session = New-CimSession -ComputerName $ClientIp -OperationTimeoutSec 1 -SkipTestConnection -SessionOption $opt -ErrorAction Stop
+            $session = New-CimSession -ComputerName $ClientIp -OperationTimeoutSec 3 -SkipTestConnection -SessionOption $opt -ErrorAction Stop
             $specsValue = Get-HardwareSpecsValue -CimSession $session -RemoteComputerName $ClientIp
             if ($null -ne $specsValue -and -not [string]::IsNullOrWhiteSpace([string]$specsValue["machineName"])) { break }
         } catch {
@@ -1805,6 +1973,16 @@ function Invoke-HttpClient {
                     processor = ([string](Get-ObjProp $payload "processor")).Trim()
                     monitorModel = ([string](Get-ObjProp $payload "monitorModel")).Trim()
                 }
+                foreach ($listKey in @("printers", "scanners")) {
+                    if (Test-ObjHasProp $payload $listKey) {
+                        $listNames = New-Object System.Collections.Generic.List[string]
+                        foreach ($listItem in @(Get-ObjProp $payload $listKey)) {
+                            $listText = ([string]$listItem).Trim()
+                            if ($listText) { [void]$listNames.Add($listText) }
+                        }
+                        $pushedValue[$listKey] = $listNames.ToArray()
+                    }
+                }
                 $remoteIpText = $remoteAddress.ToString()
                 $SyncState.PushedClientSpecs[$remoteIpText] = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $pushedValue }
                 Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ ok = $true }
@@ -1924,7 +2102,7 @@ function Invoke-HttpClient {
             Send-HttpResponse -Stream $stream -StatusCode 404 -StatusText "Not Found" -ContentType "text/plain; charset=utf-8" -Body $body -HeadOnly:$isHead
         }
     } catch {
-        Write-Warning "Permintaan gagal: $($_.Exception.Message)"
+        Write-Warning "Ups, ada permintaan yang gagal nih: $($_.Exception.Message)"
         if ($null -ne $stream) {
             $message = if ($_.Exception.Message -match 'dikunci|Excel|digunakan') {
                 $_.Exception.Message
@@ -1934,7 +2112,7 @@ function Invoke-HttpClient {
             try {
                 Send-JsonResponse -Stream $stream -StatusCode 500 -StatusText "Internal Server Error" -Value @{ error = $message }
             } catch {
-                Write-Warning "Gagal mengirim respons kesalahan: $($_.Exception.Message)"
+                Write-Warning "Aduh, balasan error-nya juga gagal dikirim: $($_.Exception.Message)"
             }
         }
     } finally {
@@ -1968,7 +2146,7 @@ try {
         $null = Get-ItemsCacheEntry
     } catch {}
 } catch {
-    $msg = "Gagal inisialisasi database inventaris: $($_.Exception.Message)"
+    $msg = "Waduh, database inventaris gagal disiapin: $($_.Exception.Message)"
     Write-StartupErrorLog -Message $msg
     Write-Error $msg
     exit 1
@@ -1993,7 +2171,7 @@ foreach ($tryPort in $candidatePorts) {
     }
 }
 if ($null -eq $listener) {
-    $msg = "Tidak dapat menjalankan server pada port $($candidatePorts -join ', '). Detail: $lastBindError"
+    $msg = "Yah, server nggak bisa nyala di port $($candidatePorts -join ', '). Detail: $lastBindError"
     Write-StartupErrorLog -Message $msg
     Write-Error $msg
     exit 1
@@ -2015,6 +2193,7 @@ $exportFunctions = @(
     "ConvertTo-PeripheralCondition", "ConvertTo-InventoryRecord", "Test-TcpPortsOpenParallel",
     "ConvertFrom-MonitorEdidBytes", "Format-MonitorLabel", "Get-WmiOrCimInstances", "Get-MemoryDdrLabel",
     "Get-StorageBrandName", "Format-StorageDriveSpec", "Get-HardwareSpecsValue", "Get-ClientScanScriptText",
+    "Get-InstalledPrinterNames", "Get-InstalledScannerNames", "Test-PrinterOffline", "Get-PeripheralNameKey", "ConvertFrom-PeripheralCsvText",
     "Get-RemoteClientHardwareSpecs", "Compress-GzipBytes", "Test-AcceptsGzip", "Test-IfNoneMatch",
     "Send-NotModifiedResponse", "Send-HttpResponse", "Send-CachedPayloadResponse",
     "Get-IndexCacheEntry", "Get-AssetCacheEntry", "New-ItemsCacheEntry", "Get-ItemsCacheEntryUnlocked",
@@ -2032,10 +2211,10 @@ $pool = [runspacefactory]::CreateRunspacePool(2, 12, $iss, $Host)
 $pool.Open()
 
 $url = if ($serverIp -and $serverIp -ne "127.0.0.1") { "http://${serverIp}:$port/" } else { "http://localhost:$port/" }
-Write-Host "Aplikasi inventaris berjalan di $url (akses lokal: http://localhost:$port/)"
+Write-Host "Yeay, aplikasi inventaris udah nyala di $url (akses lokal: http://localhost:$port/)"
 Write-Host "Database CSV: $databasePath"
-Write-Host "Server siap menerima koneksi dari jaringan. Jika klien lain tidak dapat terhubung, izinkan TCP $port pada Windows Firewall."
-Write-Host "Tekan Ctrl+C untuk berhenti."
+Write-Host "Server siap nerima koneksi dari jaringan. Kalau PC lain nggak bisa connect, izinin TCP $port di Windows Firewall dulu ya."
+Write-Host "Mau berhenti? Tekan Ctrl+C aja, santuy~"
 
 $activeJobs = New-Object System.Collections.Generic.List[object]
 

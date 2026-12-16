@@ -127,7 +127,7 @@ If IsInventoryServerResponse(existingInfo) Then
 End If
 
 If Not fso.FileExists(serverPath) Then
-    MsgBox "File server.ps1 tidak ditemukan di folder:" & vbCrLf & folder, vbCritical, "Aplikasi Inventaris"
+    MsgBox "Yah, file server.ps1 nggak ketemu di folder ini:" & vbCrLf & folder, vbCritical, "Aplikasi Inventaris"
     WScript.Quit 1
 End If
 
@@ -150,7 +150,7 @@ For attempt = 1 To 40
     WScript.Sleep 200
     errText = ReadSmallTextFile(errorLogPath)
     If Len(errText) > 0 Then
-        MsgBox "Server inventaris gagal dijalankan:" & vbCrLf & vbCrLf & errText, vbCritical, "Aplikasi Inventaris"
+        MsgBox "Waduh, server inventaris gagal nyala nih:" & vbCrLf & vbCrLf & errText, vbCritical, "Aplikasi Inventaris"
         WScript.Quit 1
     End If
     infoResp = ProbeActiveInventoryServer(350)
@@ -162,9 +162,9 @@ Next
 
 errText = ReadSmallTextFile(errorLogPath)
 If Len(errText) > 0 Then
-    MsgBox "Server inventaris gagal dijalankan:" & vbCrLf & vbCrLf & errText, vbCritical, "Aplikasi Inventaris"
+    MsgBox "Waduh, server inventaris gagal nyala nih:" & vbCrLf & vbCrLf & errText, vbCritical, "Aplikasi Inventaris"
 Else
-    MsgBox "Server inventaris belum merespons." & vbCrLf & _
-           "Pastikan PowerShell diizinkan berjalan, atau jalankan server.ps1 untuk melihat detail.", vbExclamation, "Aplikasi Inventaris"
+    MsgBox "Hmm, server inventaris belum nyaut nih." & vbCrLf & _
+           "Coba cek PowerShell-nya boleh jalan nggak, atau buka server.ps1 langsung buat lihat detailnya ya.", vbExclamation, "Aplikasi Inventaris"
 End If
 WScript.Quit 1

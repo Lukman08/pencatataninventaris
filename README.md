@@ -53,6 +53,10 @@ Ambil langsung versi terbaru dari repository [`Lukman08/pencatataninventaris`](h
   Generate QR Code untuk tiap unit perangkat, unduh sebagai PNG, atau langsung cetak label stiker.
 - 📥 **Import CSV Anti-Duplikat & Multi-Format Export (Khusus PC Server)**  
   Khusus di **PC Server**: tombol **Export Rekap**, **↑ Import CSV** *(aman, popup persentase progres ala macOS tanpa menimpa data lama, dan otomatis memberitahu jika datanya sudah sama semua)*, serta **Export** (**CSV**, **PDF**, **Word `.docx`**) tersedia langsung — sementara pada PC klien tombol-tombol ini otomatis disembunyikan.
+- 🖨️ **Deteksi Printer & Scanner Otomatis**  
+  Printer (tanpa printer virtual seperti PDF/XPS/Fax) dan scanner yang terpasang di PC ikut terbaca. Saat **＋ Tambah data**, jumlah & model printer/scanner terisi otomatis; jika PC tidak punya printer atau scanner, bagian tersebut otomatis tidak muncul di formulir (nomor bagian menyesuaikan). Tahun inventaris & kondisi tetap diisi manual. Jika deteksi tidak tersedia (mis. deteksi browser saja), formulir tetap manual seperti biasa.
+- 📄 **Format Printer & Scanner di CSV/PDF/Word**  
+  Hasil ekspor kini menampilkan `Printer 1: EPSON L3210 · Tahun 2024 · Kondisi Baik` (kolom **Printer** & **Scanner** tunggal di CSV; Import CSV tetap membaca format ini maupun format kolom lama).
 - 🚀 **Super Ringan, Multi-Klien & Fast Sync**  
   Server mendukung koneksi paralel (`RunspacePool` 2–12 thread), pembacaan HTTP *chunked buffer*, `/favicon.ico` & `/api/specs?mode=fast` tanpa error log, pembacaan/penulisan CSV cepat (`TextFieldParser` + `StringBuilder`), serialisasi JSON cepat (`JavaScriptSerializer`), pre-warm cache spesifikasi server, kompresi **Gzip**, **ETag + `304 Not Modified`**, tombol pill **Server aktif** 1-klik salin URL, segmented control & traffic lights ala macOS pada seluruh modal, serta rendering GPU/DOM super ringan (tanpa animasi idle, single-pass `backdrop-filter`, `content-visibility`, dan cache elemen filter/sort) agar mulus dibuka dari klien mana pun!
 
@@ -115,10 +119,16 @@ end-inventaris.bat
 - Jika jaringan sudah mengizinkan remote WinRM/WMI, spesifikasi PC client terbaca otomatis saat dibuka.
 - Jika belum aktif (PC workgroup biasa, berlaku untuk **Windows 7 hingga Windows 11**), lakukan 3 langkah cepat ini tanpa download `.bat`:
   1. Buka **▤ Manual Book** (Mulai Cepat & Deteksi Otomatis) → klik **Salin Perintah**.
-  2. Buka **Command Prompt (CMD)** atau **PowerShell** di PC client, tempel (**`Ctrl + V`**), lalu tekan **Enter** *(IP server otomatis terisi sesuai server aktif)*:
-     ```text
-     powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
-     ```
+  2. Tempel (**`Ctrl + V`**) lalu tekan **Enter** *(IP server otomatis terisi sesuai server aktif)*. Pilih sesuai aplikasi yang dibuka:
+     - **Command Prompt (CMD)**, Windows 7 sampai terbaru:
+       ```text
+       %SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan') | iex"
+       ```
+     - **PowerShell** (juga jalan di CMD bila `powershell` ada di PATH):
+       ```text
+       powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
+       ```
+     *(Versi CMD memakai `%SystemRoot%`, sehingga hanya untuk CMD — jangan ditempel di PowerShell.)*
   3. Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — semua spesifikasi (termasuk RAM DDR & kapasitas storage komersial `120 GB`–`TB`) langsung terdeteksi lengkap! 🚀
 
 ---

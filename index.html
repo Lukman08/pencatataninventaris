@@ -21,16 +21,17 @@
   --ink: #162238;
   --muted: #586a85;
   --line: rgba(176, 198, 226, .48);
-  --paper: rgba(255, 255, 255, .74);
-  --glass-strong: rgba(255, 255, 255, .88);
-  --glass-border: rgba(255, 255, 255, .90);
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .96), inset 0 0 0 1px rgba(255, 255, 255, .34);
-  --glass-blur: blur(10px) saturate(150%);
+  --paper: rgba(255, 255, 255, .70);
+  --glass-strong: rgba(255, 255, 255, .84);
+  --glass-border: rgba(255, 255, 255, .86);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .96), inset 0 0 0 1px rgba(255, 255, 255, .42);
+  --glass-blur: blur(16px) saturate(180%);
+  --glass-blur-card: blur(12px) saturate(165%);
   --canvas: #eaf1fb;
-  --surface-card: linear-gradient(145deg, rgba(255, 255, 255, .84) 0%, rgba(244, 249, 255, .68) 100%);
-  --surface-soft: rgba(255, 255, 255, .58);
-  --surface-input: rgba(255, 255, 255, .72);
-  --surface-input-focus: rgba(255, 255, 255, .96);
+  --surface-card: linear-gradient(145deg, rgba(255, 255, 255, .78) 0%, rgba(242, 248, 255, .58) 100%);
+  --surface-soft: rgba(255, 255, 255, .54);
+  --surface-input: rgba(255, 255, 255, .68);
+  --surface-input-focus: rgba(255, 255, 255, .94);
   --table-head: rgba(235, 244, 255, .66);
   --table-zebra: rgba(255, 255, 255, .34);
   --table-hover: rgba(0, 122, 255, .06);
@@ -46,22 +47,22 @@
   --amber-soft: rgba(201, 119, 25, .14);
   --red: #d13b47;
   --red-soft: rgba(209, 59, 71, .12);
-  --shadow: 0 12px 32px rgba(20, 44, 82, .08), var(--glass-rim);
+  --shadow: 0 14px 36px rgba(18, 42, 82, .09), 0 2px 8px rgba(18, 42, 82, .04), var(--glass-rim);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ink: #eaf1ff;
   --muted: #98abc7;
   --line: rgba(112, 146, 198, .24);
-  --paper: rgba(20, 31, 52, .74);
-  --glass-strong: rgba(24, 37, 62, .90);
-  --glass-border: rgba(138, 174, 228, .22);
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .04);
+  --paper: rgba(20, 31, 52, .68);
+  --glass-strong: rgba(22, 35, 60, .86);
+  --glass-border: rgba(162, 196, 245, .22);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .05);
   --canvas: #0a1220;
-  --surface-card: linear-gradient(145deg, rgba(22, 34, 58, .84) 0%, rgba(15, 24, 42, .74) 100%);
-  --surface-soft: rgba(28, 43, 72, .62);
-  --surface-input: rgba(14, 23, 40, .78);
-  --surface-input-focus: rgba(20, 33, 56, .95);
+  --surface-card: linear-gradient(145deg, rgba(22, 35, 62, .76) 0%, rgba(14, 24, 44, .64) 100%);
+  --surface-soft: rgba(28, 43, 72, .56);
+  --surface-input: rgba(14, 23, 40, .74);
+  --surface-input-focus: rgba(20, 33, 56, .94);
   --table-head: rgba(28, 44, 74, .82);
   --table-zebra: rgba(255, 255, 255, .025);
   --table-hover: rgba(77, 168, 255, .09);
@@ -77,7 +78,7 @@
   --amber-soft: rgba(245, 179, 66, .16);
   --red: #ff6b78;
   --red-soft: rgba(255, 107, 120, .16);
-  --shadow: 0 16px 38px rgba(4, 9, 20, .45), var(--glass-rim);
+  --shadow: 0 18px 44px rgba(3, 8, 18, .50), 0 4px 12px rgba(3, 8, 18, .24), var(--glass-rim);
 }
 
 html { scroll-behavior: smooth; scrollbar-color: rgba(120, 146, 182, .45) transparent; scrollbar-width: thin; }
@@ -108,16 +109,22 @@ body::before {
   pointer-events: none;
   content: "";
   background:
-    radial-gradient(circle at 12% 10%, rgba(56, 148, 255, .34), transparent 36rem),
+    radial-gradient(circle at 12% 10%, rgba(56, 148, 255, .36), transparent 36rem),
     radial-gradient(circle at 88% 16%, rgba(255, 146, 54, .30), transparent 34rem),
-    linear-gradient(155deg, #eef4fd 0%, #e4eefb 50%, #f5efe9 100%);
+    radial-gradient(circle at 52% 88%, rgba(84, 158, 255, .18), transparent 38rem),
+    linear-gradient(155deg, #edf4fd 0%, #e1ecfc 50%, #f5eee8 100%);
   transform: translateZ(0);
 }
 :root[data-theme="dark"] body::before {
   background:
-    radial-gradient(circle at 14% 12%, rgba(45, 132, 255, .20), transparent 38rem),
-    radial-gradient(circle at 86% 18%, rgba(255, 142, 46, .15), transparent 36rem),
-    linear-gradient(155deg, #09101d 0%, #0d172b 52%, #131b2c 100%);
+    radial-gradient(circle at 14% 12%, rgba(45, 132, 255, .24), transparent 38rem),
+    radial-gradient(circle at 86% 18%, rgba(255, 142, 46, .17), transparent 36rem),
+    radial-gradient(circle at 50% 88%, rgba(72, 118, 224, .14), transparent 38rem),
+    linear-gradient(155deg, #08101c 0%, #0d182d 52%, #131b2c 100%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-blur: none; --glass-blur-card: none; --surface-card: rgba(255, 255, 255, .96); --glass-strong: rgba(255, 255, 255, .98); }
+  :root[data-theme="dark"] { --surface-card: rgba(18, 29, 50, .96); --glass-strong: rgba(20, 32, 56, .98); }
 }
 
 button, input, select, textarea { font: inherit; }
@@ -260,7 +267,7 @@ button { cursor: pointer; }
   background:
     radial-gradient(ellipse at 92% 8%, rgba(255, 146, 54, .18), transparent 18rem),
     var(--surface-card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), var(--glass-rim);
 }
 .intro::before { position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(180deg, #ff8c2e, #007aff); content: ""; }
 .intro::after {
@@ -271,23 +278,27 @@ button { cursor: pointer; }
 h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-height: 1.15; }
 .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
 .device-status-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.device-status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .device-status { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--muted); font-size: 12px; }
 .device-status::before { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--orange); content: ""; }
 .device-status[data-state="ready"]::before { background: #28b47e; box-shadow: 0 0 0 3px rgba(40, 180, 126, .18); }
 .device-status[data-state="error"]::before { background: var(--red); }
 .hero-detect-button { min-height: 36px; padding: 6px 13px; border-radius: 10px; font-size: 12px; }
 .spec-chip {
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface-soft); color: var(--ink); font-size: 11px; font-weight: 600;
 }
 .spec-chip strong { color: var(--blue-dark); font-weight: 750; }
+.spec-chips-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.spec-chip[data-ok="true"] { border-color: rgba(40, 180, 126, .34); background: rgba(40, 180, 126, .09); }
+.spec-chip-dot { color: #1fa873; font-weight: 850; }
 
 .stats {
   margin-bottom: 22px; padding: 20px; overflow: hidden; contain: layout style; content-visibility: auto; contain-intrinsic-size: 280px;
   border: 1px solid var(--glass-border); border-radius: 22px;
   background: var(--surface-card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), var(--glass-rim);
 }
 .health-strip { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .health-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
@@ -386,14 +397,14 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
   contain: layout style;
   border: 1px solid var(--glass-border); border-radius: 22px;
   background: var(--surface-card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), var(--glass-rim);
 }
 .form-card { padding: 22px; }
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
   background: rgba(12, 22, 40, .40);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
 }
 @keyframes mac-sheet-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 .modal-backdrop:not([hidden]) > section { animation: mac-sheet-in .16s cubic-bezier(.22, 1.15, .36, 1) both; }
@@ -402,7 +413,9 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
   max-height: min(92vh, 900px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--glass-strong);
   border: 1px solid var(--glass-border);
-  box-shadow: 0 24px 56px rgba(12, 28, 56, .28), var(--glass-rim);
+  box-shadow: 0 28px 64px rgba(12, 28, 56, .30), var(--glass-rim);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  backdrop-filter: blur(20px) saturate(185%);
 }
 .modal-card { width: min(820px, 100%); }
 .modal-close { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 18px; line-height: 1; transition: background .15s, color .15s, border-color .15s; }
@@ -548,8 +561,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
 }
 .manual-callout.warn { border-color: rgba(232, 119, 26, .35); border-left-color: var(--orange); background: var(--orange-soft); }
 .manual-cmd-label { margin: 10px 0 0; font-size: 12.5px; }
-.manual-cmd-box { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 12px; border: 1px solid rgba(71, 98, 140, .65); border-radius: 12px; background: linear-gradient(135deg, rgba(13, 21, 36, .96) 0%, rgba(22, 34, 56, .94) 100%); box-shadow: 0 10px 24px rgba(10, 19, 36, .22), 0 1px 0 rgba(255, 255, 255, .08) inset; }
-.manual-cmd-box code { flex: 1 1 0; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: #e8f1ff; white-space: nowrap; overflow-x: auto; scrollbar-width: thin; user-select: all; }
+.manual-cmd-box { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; max-width: 100%; min-width: 0; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; border: 1px solid rgba(71, 98, 140, .65); border-radius: 12px; background: linear-gradient(135deg, rgba(13, 21, 36, .96) 0%, rgba(22, 34, 56, .94) 100%); box-shadow: 0 10px 24px rgba(10, 19, 36, .22), 0 1px 0 rgba(255, 255, 255, .08) inset; }
+.manual-cmd-box code { flex: 1 1 0; width: 0; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: #e8f1ff; white-space: nowrap; overflow-x: auto; scrollbar-width: thin; user-select: all; }
 .copy-cmd-button { min-height: 30px; padding: 5px 12px; border-radius: 9px; border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .12); color: #f4f8ff; font-size: 11.5px; flex: 0 0 auto; }
 .copy-cmd-button:hover { border-color: rgba(110, 178, 255, .6); background: rgba(0, 122, 255, .38); color: #fff; }
 .manual-content { max-height: 55vh; overflow-y: auto; padding: 0 4px 4px; color: var(--ink); font-size: 13.5px; }
@@ -718,6 +731,9 @@ body.locked .shell { opacity: .48; pointer-events: none; user-select: none; }
 body.locked.is-sleeping .shell { opacity: .30; }
 body.locked.is-sleeping .shell * { animation-play-state: paused !important; }
 body.locked .topbar,
+body.locked .intro,
+body.locked .stats,
+body.locked .card,
 body.locked .section-nav,
 body.locked .manual-book-bubble { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.locked .section-nav,
@@ -746,8 +762,8 @@ body.is-sleeping .sleep-clock-wrap { display: block; }
 .access-gate::before { top: 6%; left: 50%; width: 460px; height: 460px; margin-left: -380px; background: radial-gradient(circle at center, rgba(56, 140, 240, .28) 0%, rgba(56, 140, 240, 0) 64%); }
 .access-gate::after { bottom: 6%; left: 50%; width: 420px; height: 420px; margin-left: -20px; background: radial-gradient(circle at center, rgba(232, 138, 56, .24) 0%, rgba(232, 138, 56, 0) 64%); }
 .access-float { width: min(420px, 100%); animation: access-enter .28s cubic-bezier(.2, .8, .2, 1) both; }
-.access-card { position: relative; width: 100%; padding: 30px 28px 24px; border: 1px solid var(--glass-border); border-radius: 24px; background: rgba(255, 255, 255, .88); box-shadow: 0 24px 56px rgba(12, 26, 52, .24), var(--glass-rim); text-align: center; transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
-:root[data-theme="dark"] .access-card { background: rgba(22, 35, 60, .86); }
+.access-card { position: relative; width: 100%; padding: 30px 28px 24px; border: 1px solid var(--glass-border); border-radius: 24px; background: rgba(255, 255, 255, .82); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 28px 64px rgba(12, 26, 52, .26), var(--glass-rim); text-align: center; transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+:root[data-theme="dark"] .access-card { background: rgba(22, 35, 60, .80); }
 body.is-sleeping .access-card {
   background: linear-gradient(155deg, rgba(22, 34, 60, .78) 0%, rgba(12, 20, 38, .74) 100%);
   border: 1px solid rgba(255, 255, 255, .24);
@@ -830,8 +846,10 @@ body.is-sleeping .access-help strong { color: #ffffff; }
 .credit-signature strong { color: var(--blue-dark); font-weight: 800; letter-spacing: .06em; }
 .credit-signature .love { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--orange-soft); color: var(--orange-dark); font-size: 12px; }
 .credit-year { padding: 2px 7px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-dark); font-size: 10px; font-weight: 800; }
-@media (max-width: 560px) { .dock-credit .credit-signature { gap: 5px; font-size: 9.5px; flex-wrap: wrap; justify-content: center; text-align: center; } }
-.notice { position: fixed; right: 20px; bottom: 86px; z-index: 60; max-width: min(370px, calc(100vw - 32px)); padding: 11px 16px; border: 1px solid rgba(255, 255, 255, .20); border-radius: 14px; background: rgba(18, 28, 46, .94); box-shadow: 0 12px 28px rgba(10, 20, 40, .30); color: white; font-size: 13px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s, transform .18s; }
+@media (max-width: 560px) {
+  .dock-credit .credit-signature { gap: 5px; font-size: 9.5px; flex-wrap: wrap; justify-content: center; text-align: center; }
+}
+.notice { position: fixed; right: 20px; bottom: 86px; z-index: 60; max-width: min(370px, calc(100vw - 32px)); padding: 11px 16px; border: 1px solid rgba(255, 255, 255, .24); border-radius: 16px; background: rgba(16, 26, 44, .82); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); box-shadow: 0 14px 32px rgba(10, 20, 40, .30), inset 0 1px 0 rgba(255, 255, 255, .18); color: white; font-size: 13px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s, transform .18s; }
 .notice.show { opacity: 1; transform: translateY(0); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
@@ -947,6 +965,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
         <p class="device-status" id="hardwareStatus" data-state="checking" role="status" aria-live="polite">Mendeteksi spesifikasi PC...</p>
         <button class="btn btn-secondary hero-detect-button" id="heroDetectSpecsButton" type="button">⌕ Deteksi spesifikasi PC ini</button>
       </div>
+      <div class="spec-chips-row" id="heroSpecChips" hidden aria-label="Ringkasan spesifikasi terdeteksi"></div>
     </section>
 
     <nav class="section-nav" aria-label="Navigasi bagian utama">
@@ -1158,7 +1177,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
                 </div>
                 <div class="field">
                   <label for="pcYear">Tahun inventaris <span class="required">*</span></label>
-                  <input id="pcYear" name="pcYear" type="number" min="2005" max="9999" step="1" placeholder="Contoh: 2026" required>
+                  <input id="pcYear" name="pcYear" type="number" step="1" inputmode="numeric" data-inventory-year="true" placeholder="Contoh: 2026" required>
                 </div>
                 <div class="field">
                   <label for="pcProcessor">Processor <span class="required">*</span></label>
@@ -1184,7 +1203,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
               <legend><span class="section-number">3</span>Monitor</legend>
               <div class="form-grid">
                 <div class="field"><label for="monitorModel">Model <span class="required">*</span></label><input id="monitorModel" name="monitorModel" maxlength="120" placeholder="Model monitor" required></div>
-                <div class="field"><label for="monitorYear">Tahun inventaris <span class="required">*</span></label><input id="monitorYear" name="monitorYear" type="number" min="2005" max="9999" step="1" placeholder="Contoh: 2026" required></div>
+                <div class="field"><label for="monitorYear">Tahun inventaris <span class="required">*</span></label><input id="monitorYear" name="monitorYear" type="number" step="1" inputmode="numeric" data-inventory-year="true" placeholder="Contoh: 2026" required></div>
               </div>
             </fieldset>
             <fieldset class="form-section">
@@ -1299,50 +1318,56 @@ body.is-sleeping .access-help strong { color: #ffffff; }
           </div>
           <div class="manual-content" id="clientManualContent" role="document">
             <div class="manual-panel" id="manualQuickPanel" data-manual-panel="quick">
-              <h3>1. Mulai Cepat &amp; Pintasan Aplikasi</h3>
-              <ol>
-                <li>Pastikan PC Server aktif dan perangkat Anda terhubung ke jaringan LAN / Wi-Fi kantor. Klik pill <strong>Server aktif</strong> di kanan atas untuk menyalin URL, atau gunakan alamat berikut:
-                  <div class="manual-cmd-box">
-                    <code id="manualServerLanUrl">http://127.0.0.1:8765/</code>
-                    <button class="btn btn-secondary copy-cmd-button" type="button" data-copy-target="manualServerLanUrl" data-copy-notice="Alamat URL server intranet berhasil disalin.">Salin URL</button>
-                  </div>
-                </li>
-                <li>Masukkan kode akses pada layar kunci *(hubungi <strong>Team IT</strong> bila belum memiliki kode akses)*.</li>
-                <li>Klik <strong>＋ Tambah data</strong> untuk mencatat perangkat (kolom <strong>*</strong> wajib diisi; formulir tidak tertutup tidak sengaja saat terklik luar dan hanya tutup via tombol <strong>×</strong> / <strong>Batal</strong>).</li>
-              </ol>
-              <ul>
-                <li><strong>Ctrl + K</strong> atau <strong>/</strong>: Fokus cepat ke pencarian; klik baris Rekap Ruangan atau kartu Kondisi untuk memfilter tabel (5 data per halaman).</li>
-                <li><strong>⟳ Sync</strong>: Sinkronkan ulang data dengan notifikasi status; <strong>🌙 Gelap / ☀ Terang</strong>: ubah tema; <strong>Esc</strong>: tutup jendela detail/panduan; <strong>Ctrl + F5</strong>: muat ulang penuh.</li>
-              </ul>
+              <div id="manualAdminQuickStart">
+                <h3>1. Mulai Cepat &amp; Pintasan Aplikasi</h3>
+                <ol>
+                  <li>Pastikan PC Server aktif dan jaringan LAN / Wi-Fi terhubung. Klik pill <strong>Server aktif</strong> di kanan atas untuk menyalin URL, atau gunakan alamat berikut:
+                    <div class="manual-cmd-box">
+                      <code id="manualServerLanUrl">http://127.0.0.1:8765/</code>
+                      <button class="btn btn-secondary copy-cmd-button" type="button" data-copy-target="manualServerLanUrl" data-copy-notice="Alamat URL server intranet berhasil disalin.">Salin URL</button>
+                    </div>
+                  </li>
+                  <li>Masukkan kode akses pada layar kunci <em>(hubungi <strong>Team IT</strong> bila belum memiliki kode akses)</em>.</li>
+                  <li>Klik <strong>＋ Tambah data</strong> untuk mencatat perangkat (kolom <strong>*</strong> wajib diisi; formulir tidak tertutup tidak sengaja saat terklik luar dan hanya tutup via tombol <strong>×</strong> / <strong>Batal</strong>).</li>
+                </ol>
+                <ul>
+                  <li><strong>Ctrl + K</strong> atau <strong>/</strong>: Fokus cepat ke pencarian; klik baris Rekap Ruangan atau kartu Kondisi untuk memfilter tabel (5 data per halaman).</li>
+                  <li><strong>⟳ Sync</strong>: Sinkronkan ulang data; <strong>🌙 Gelap / ☀ Terang</strong>: ubah tema; <strong>Esc</strong>: tutup modal detail/panduan; <strong>Ctrl + F5</strong>: muat ulang penuh.</li>
+                </ul>
+              </div>
 
-              <h3>2. Deteksi Otomatis &amp; Perintah PC (Windows 7 – Windows 11)</h3>
+              <h3 id="manualDetectHeading">Deteksi Perangkat Otomatis (Windows 7 – Windows 11)</h3>
               <ol>
-                <li>Klik <strong>⌕ Deteksi spesifikasi PC ini</strong> (atau langsung buka <strong>＋ Tambah data</strong>) untuk membaca spesifikasi secara otomatis. Kapasitas <strong>Hardisk/SSD</strong> (<code>~111 GB</code>, <code>~238 GB</code>, <code>~465 GB</code>, <code>~476 GB</code>, <code>~931 GB</code>, dst.) otomatis dikonversi ke ukuran komersial <strong>120 GB–TB</strong> format <strong><code>Merk (Size)</code></strong> beserta tipe <strong>RAM DDR</strong>.</li>
-                <li>Bila PC client berstatus workgroup (WinRM/WMI belum aktif), salin <strong>1 baris perintah</strong> berikut (tanpa download <code>.bat</code>) lalu tekan <strong>Enter</strong>. Deteksi ini juga membaca <strong>printer &amp; scanner</strong> yang terpasang. Pilih sesuai aplikasi yang dibuka:
-                  <p class="manual-cmd-label"><strong>A. Command Prompt (CMD)</strong> — Windows 7 sampai terbaru:</p>
+                <li>Saat halaman dibuka atau saat klik <strong>⌕ Deteksi spesifikasi PC ini</strong>, aplikasi langsung membaca spesifikasi perangkat (WinRM/WMI, nama host, maupun browser). Kapasitas <strong>Hardisk/SSD</strong> (<code>~111 GB</code>, <code>~238 GB</code>, <code>~465 GB</code>, <code>~931 GB</code>, dst.) otomatis dikonversi ke ukuran komersial <strong><code>Merk (Size)</code></strong> beserta tipe <strong>RAM DDR</strong>.</li>
+                <li><strong>Printer &amp; Scanner Kabel:</strong> Hanya printer aktif yang tersambung langsung lewat <strong>kabel</strong> (USB/LPT/COM — printer sharing/jaringan tidak ditampilkan) dan scanner aktif yang terdeteksi. Bagian <strong>Ada printer?</strong> dan <strong>Ada scanner?</strong> tetap tampil di formulir (otomatis <strong>Tidak</strong> jika tidak terdeteksi, tetap dapat diubah manual).</li>
+                <li>Jika PC client berstatus workgroup (WinRM/WMI belum aktif) dan ingin deteksi lengkap termasuk printer kabel/scanner, salin <strong>1 baris perintah PowerShell</strong> berikut lalu tempel di <strong>PowerShell</strong> (atau tekan <strong>Win + R</strong>, tempel, lalu Enter). Hasilnya langsung masuk otomatis ke browser dalam hitungan detik:
                   <div class="manual-cmd-box">
-                    <code id="clientScanCmdCmd">%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan') | iex"</code>
-                    <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdCmdButton" type="button" data-copy-target="clientScanCmdCmd" data-copy-notice="Perintah CMD deteksi PC (Windows 7–11) disalin. Buka Command Prompt, tempel lalu Enter.">Salin Perintah CMD</button>
-                  </div>
-                  <p class="manual-cmd-label"><strong>B. PowerShell</strong> (juga bisa dipakai di CMD bila <code>powershell</code> terdaftar di PATH):</p>
-                  <div class="manual-cmd-box">
-                    <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan')|iex"</code>
-                    <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah deteksi PC (Windows 7–11) disalin. Buka CMD atau PowerShell, tempel lalu Enter.">Salin Perintah PowerShell</button>
+                    <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "$w=New-Object Net.WebClient;$w.Proxy=$null;$w.DownloadString('http://SERVER:8765/api/scan')|iex"</code>
+                    <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah PowerShell disalin. Tempel di PowerShell atau Win+R lalu Enter — hasil langsung masuk otomatis.">Salin Perintah PowerShell</button>
                   </div>
                 </li>
-                <li>Kembali ke browser dan klik ulang <strong>⌕ Deteksi spesifikasi PC ini</strong> agar Nama PC, Merk/Model, Processor, RAM (+ DDR), Hardisk/SSD, dan Monitor (inch) terisi lengkap.</li>
               </ol>
               <div class="manual-callout warn">
-                <strong>Catatan Windows 7:</strong> Script <code>/api/scan</code> kompatibel penuh dengan PowerShell 2.0 bawaan Windows 7 hingga PowerShell terbaru di Windows 11.
+                <strong>Catatan Windows 7 – 11:</strong> Script <code>/api/scan</code> kompatibel penuh dari PowerShell 2.0 (Windows 7) hingga PowerShell terbaru di Windows 11.
+              </div>
+
+              <div id="manualClientFormTips">
+                <h3>Cara Mengisi &amp; Mencari Data</h3>
+                <ol>
+                  <li>Klik <strong>＋ Tambah data</strong> untuk mencatat perangkat. Kolom bertanda <strong>*</strong> wajib diisi (Lokasi gedung, Ruangan, Nama PC, Spesifikasi PC, Kondisi, dan Monitor).</li>
+                  <li><strong>Tahun inventaris</strong> bebas tanpa batas tahun, cukup gunakan format 4 digit angka (contoh: <code>2026</code>).</li>
+                  <li>Gunakan <strong>Ctrl + K</strong> / <strong>/</strong> untuk cari cepat, klik baris <strong>Rekap ruangan</strong> atau kartu kondisi untuk menyaring tabel, dan klik <strong>⟳ Sync</strong> untuk menyegarkan data.</li>
+                </ol>
               </div>
             </div>
 
             <div class="manual-panel" id="manualDataPanel" data-manual-panel="data" hidden>
               <h3>1. Tambah, Detail, Edit &amp; Hapus (Anti-Tertutup Tidak Sengaja)</h3>
               <ol>
-                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>POLIKLINIK / Rawat Jalan: termasuk IGD, IGD VK &amp; MCU</strong>, <strong>RUANG RAWAT INAP: GINCU 2–4, NICU, ICU 1, ICU 2, KIDANG MAS, dll.</strong>, <strong>UNIT: termasuk KESLING</strong>, <strong>KASIR: termasuk KASIR MCU</strong>, serta <strong>PENDAFTARAN: termasuk MJKN &amp; LANSIA</strong>; <strong>Identitas &amp; Spesifikasi PC</strong>; dan <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
-                <li>Saat sedang mengisi formulir, jendela modal hanya tertutup jika Anda mengeklik tombol <strong>×</strong> (atau <strong>Batal</strong> / selesai menyimpan) sehingga tidak hilang akibat klik tidak sengaja di luar kotak formulir.</li>
-                <li>Bagian <strong>Printer</strong> (maks. 5), <strong>Scanner</strong> (maks. 5), dan <strong>Catatan</strong> bersifat opsional. Klik nama lokasi atau ikon <strong>👁</strong> untuk melihat detail lengkap aset, ikon <strong>QR</strong> untuk cetak stiker, <strong>✎</strong> untuk edit, dan <strong>×</strong> untuk hapus.</li>
+                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>POLIKLINIK / Rawat Jalan: termasuk IGD, IGD VK &amp; MCU</strong>, <strong>RUANG RAWAT INAP: GINCU 2–4, NICU, ICU 1, ICU 2, KIDANG MAS, dll.</strong>, <strong>UNIT: termasuk KESLING</strong>, <strong>KASIR: termasuk KASIR MCU</strong>, serta <strong>PENDAFTARAN: termasuk MJKN &amp; LANSIA</strong>; <strong>Identitas &amp; Spesifikasi PC</strong>; dan <strong>Monitor</strong>).</li>
+                <li><strong>Tahun inventaris</strong> tidak dibatasi rentang tahun tertentu, namun wajib berformat 4 digit angka (contoh: <code>2026</code>).</li>
+                <li>Saat mengisi formulir, modal hanya tertutup lewat tombol <strong>×</strong> / <strong>Batal</strong> atau setelah menyimpan agar isian tidak hilang akibat klik di luar modal.</li>
+                <li>Bagian <strong>Ada printer?</strong> (maks. 5, deteksi otomatis hanya printer kabel non-sharing) dan <strong>Ada scanner?</strong> (maks. 5) selalu tampil; jika tidak terdeteksi otomatis disetel ke <strong>Tidak</strong> dan tetap bisa diubah manual.</li>
               </ol>
               <h3>2. Filter Interaktif, Rekap &amp; Pengurutan</h3>
               <ul>
@@ -1374,13 +1399,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
                 <code id="firewallCmd">netsh advfirewall firewall add rule name="Inventaris Tim IT (TCP 8765)" dir=in action=allow protocol=TCP localport=8765</code>
                 <button class="btn btn-secondary copy-cmd-button" id="copyFirewallCmdBtn" type="button" data-copy-target="firewallCmd" data-copy-notice="Perintah buka Firewall TCP 8765 disalin. Jalankan di CMD/PowerShell Administrator pada server.">Salin Perintah</button>
               </div>
-              <h3>4. Download Paket Aplikasi Terbaru</h3>
-              <p>Unduh versi terbaru dari repository <a href="https://github.com/Lukman08/pencatataninventaris.git" target="_blank" rel="noopener noreferrer">GitHub Lukman08/pencatataninventaris</a> (<a href="https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip" target="_blank" rel="noopener noreferrer">Download ZIP</a>), atau jalankan di PowerShell:</p>
-              <div class="manual-cmd-box">
-                <code id="repoDownloadCmd">powershell -nop -c "iwr https://github.com/Lukman08/pencatataninventaris/archive/refs/heads/master.zip -OutFile pencatataninventaris.zip"</code>
-                <button class="btn btn-secondary copy-cmd-button" id="copyDownloadCmdButton" type="button" data-copy-target="repoDownloadCmd" data-copy-notice="Perintah download pencatataninventaris.zip disalin.">Salin Perintah</button>
-              </div>
-              <h3>5. Troubleshooting Cepat</h3>
+              <h3>4. Troubleshooting Cepat</h3>
               <table class="manual-mini-table">
                 <thead><tr><th>Kendala</th><th>Solusi</th></tr></thead>
                 <tbody>
@@ -1506,6 +1525,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const exportModal = document.getElementById("exportModal");
   const importProgressModal = document.getElementById("importProgressModal");
   const heroDetectSpecsButton = document.getElementById("heroDetectSpecsButton");
+  const heroSpecChips = document.getElementById("heroSpecChips");
   const hardwareStatus = document.getElementById("hardwareStatus");
   const serverUrlPill = document.getElementById("serverUrlPill");
   const serverSleepBtn = document.getElementById("serverSleepBtn");
@@ -1587,21 +1607,57 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return null;
   }
 
+  let snapshotWriteTimer = 0;
+  let lastSavedSnapshotEtag = "";
   function writeLocalItemsSnapshot(etag, rawItems) {
-    if (!etag || !Array.isArray(rawItems)) return;
+    if (!etag || !Array.isArray(rawItems) || etag === lastSavedSnapshotEtag) return;
     memSnapshot = { etag: etag, items: rawItems };
-    try {
-      const payload = JSON.stringify(memSnapshot);
-      if (payload.length <= 2 * 1024 * 1024) {
-        localStorage.setItem(ITEMS_CACHE_KEY, payload);
-      }
-    } catch (e) {}
+    const flush = function () {
+      try {
+        const payload = JSON.stringify(memSnapshot);
+        if (payload.length <= 2 * 1024 * 1024) {
+          localStorage.setItem(ITEMS_CACHE_KEY, payload);
+          lastSavedSnapshotEtag = etag;
+        }
+      } catch (e) {}
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(flush, { timeout: 1200 });
+    } else {
+      window.clearTimeout(snapshotWriteTimer);
+      snapshotWriteTimer = window.setTimeout(flush, 60);
+    }
+  }
+
+  let prefetchedServerInfoPromise = null;
+  let prefetchedSpecsPromise = null;
+  function prefetchServerAndSpecsInBackground() {
+    if (window.location.protocol === "file:") return;
+    if (!prefetchedServerInfoPromise) {
+      prefetchedServerInfoPromise = apiRequest("/api/server-info").catch(function () { return null; });
+    }
+    if (!prefetchedSpecsPromise) {
+      prefetchedSpecsPromise = fetch("/api/specs?mode=fast", { cache: "no-store" })
+        .then(function (res) {
+          if (res.status === 403) return { _forbidden: true };
+          return res.ok ? res.json() : null;
+        })
+        .catch(function () { return null; });
+    }
   }
 
   async function loadServerInfo() {
     if (window.location.protocol === "file:") return;
     try {
-      const info = await apiRequest("/api/server-info");
+      let info = null;
+      if (prefetchedServerInfoPromise) {
+        const pendingInfo = prefetchedServerInfoPromise;
+        prefetchedServerInfoPromise = null;
+        info = await pendingInfo;
+      }
+      if (!info) {
+        info = await apiRequest("/api/server-info");
+      }
       if (info && typeof info.isServerHost === "boolean") {
         isServerPcHost = Boolean(info.isServerHost);
         syncServerSleepState();
@@ -1616,8 +1672,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if (lanBox) lanBox.textContent = serverLanUrl + "/";
         const scanBox = document.getElementById("clientScanCmd");
         if (scanBox) scanBox.textContent = getClientScanCommandText();
-        const scanCmdBox = document.getElementById("clientScanCmdCmd");
-        if (scanCmdBox) scanCmdBox.textContent = getClientScanCommandText("cmd");
         const fwBox = document.getElementById("firewallCmd");
         if (fwBox && info.port) {
           fwBox.textContent = 'netsh advfirewall firewall add rule name="Inventaris Tim IT (TCP ' + info.port + ')" dir=in action=allow protocol=TCP localport=' + info.port;
@@ -1765,7 +1819,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (isManualSync) showNotice("Sedang menyinkronkan data dengan server...");
       return;
     }
-    if (!force && silent && itemsLoadedOnce && (Date.now() - lastItemsCheckAt) < 3000) return;
+    const silentCooldownMs = isServerPcHost ? 3000 : 8000;
+    if (!force && silent && itemsLoadedOnce && (Date.now() - lastItemsCheckAt) < silentCooldownMs) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       if (isManualSync) showNotice("Koneksi terputus. Tidak dapat menyinkronkan data dengan server.");
       return;
@@ -1903,28 +1958,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ].concat(details.legacy).filter(Boolean).join("; ");
   }
 
-  function getMaxInventoryYear() {
-    return new Date().getFullYear();
-  }
-
   function isInventoryYearInput(input) {
-    return input instanceof HTMLInputElement && input.type === "number" && input.min === "2005";
+    return input instanceof HTMLInputElement && input.dataset.inventoryYear === "true";
   }
 
   function validateInventoryYear(input) {
-    const maxYear = getMaxInventoryYear();
-    input.max = String(maxYear);
     const value = input.value.trim();
-    const year = Number(value);
-    const invalidFormat = input.validity.badInput ||
-      (value && (!/^\d{4}$/.test(value) || !Number.isInteger(year) || year < 2005 || year > maxYear));
+    const invalidFormat = input.validity.badInput || (value && !/^[1-9]\d{3}$/.test(value));
     input.setCustomValidity(invalidFormat
-      ? "Mohon masukkan tahun yang valid (4 digit angka antara 2005–" + maxYear + ")."
+      ? "Mohon masukkan format tahun yang valid (4 digit angka, contoh: 2026)."
       : "");
   }
 
   function validateInventoryYearFields() {
-    form.querySelectorAll('input[type="number"][min="2005"]').forEach(validateInventoryYear);
+    form.querySelectorAll('input[data-inventory-year="true"]').forEach(validateInventoryYear);
   }
 
   function hasTrackedPc(item) {
@@ -2524,6 +2571,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function handleOpenNewItemForm() {
     resetForm();
     openFormModal();
+    if (!isServerPcHost && !hasFullHardwareSpecs()) {
+      checkPushedClientSpecsOnFocus();
+    }
     if (detectedPcSpecs) {
       applyPcSpecs(detectedPcSpecs, false);
       if (!("monitorModel" in detectedPcSpecs) && (!heroDetectSpecsButton || !heroDetectSpecsButton.disabled)) {
@@ -2735,7 +2785,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         '<div class="field"><label for="' + kind + "Model" + number + '">Model</label>' +
           '<input id="' + kind + "Model" + number + '" name="' + kind + "Model" + number + '" maxlength="120" placeholder="Model ' + unit + " " + number + '" value="' + safeText(entry.model || "") + '"></div>' +
         '<div class="field"><label for="' + kind + "Year" + number + '">Tahun inventaris</label>' +
-          '<input id="' + kind + "Year" + number + '" name="' + kind + "Year" + number + '" type="number" min="2005" max="9999" step="1" placeholder="2026" value="' + safeText(entry.year || "") + '"></div>' +
+          '<input id="' + kind + "Year" + number + '" name="' + kind + "Year" + number + '" type="number" step="1" inputmode="numeric" data-inventory-year="true" placeholder="2026" value="' + safeText(entry.year || "") + '"></div>' +
         '<div class="field full"><label for="' + kind + "Condition" + number + '">Kondisi barang</label>' +
           '<select id="' + kind + "Condition" + number + '" name="' + kind + "Condition" + number + '">' +
             peripheralConditionOptions(entry.condition || "") + "</select></div>" +
@@ -3097,13 +3147,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return detected;
   }
 
+  let cachedWebGlGpu = null;
   function getWebGlGpuRenderer() {
+    if (cachedWebGlGpu !== null) return cachedWebGlGpu;
     let canvas = null;
     try {
       canvas = document.createElement("canvas");
       const gl = canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ||
         canvas.getContext("experimental-webgl");
-      if (!gl) return "";
+      if (!gl) { cachedWebGlGpu = ""; return ""; }
       const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
       let renderer = debugInfo
         ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || "")
@@ -3115,9 +3167,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (angleMatch) {
         renderer = angleMatch[2].trim();
       }
-      if (/^SwiftShader|^Google SwiftShader|^WebKit WebGL$/i.test(renderer)) return "";
-      return renderer.replace(/\s+/g, " ").slice(0, 80);
+      if (/^SwiftShader|^Google SwiftShader|^WebKit WebGL$/i.test(renderer)) { cachedWebGlGpu = ""; return ""; }
+      cachedWebGlGpu = renderer.replace(/\s+/g, " ").slice(0, 80);
+      return cachedWebGlGpu;
     } catch (error) {
+      cachedWebGlGpu = "";
       return "";
     } finally {
       if (canvas) { canvas.width = 0; canvas.height = 0; }
@@ -3203,6 +3257,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   let serverSpecsUnavailable = false;
+  let clientScanWatchTimer = 0;
+  let clientUpgradeAttempted = false;
+  let clientUpgradeInFlight = false;
+
+  function stopClientScanWatcher() {
+    if (clientScanWatchTimer) {
+      window.clearTimeout(clientScanWatchTimer);
+      clientScanWatchTimer = 0;
+    }
+  }
+
+  function hasFullHardwareSpecs() {
+    return Boolean(detectedPcSpecs && Array.isArray(detectedPcSpecs.printers) && Array.isArray(detectedPcSpecs.scanners));
+  }
 
   function cleanDeviceNames(list) {
     if (!Array.isArray(list)) return null;
@@ -3232,83 +3300,234 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return short.indexOf(" ") > 0 && long.indexOf(short + " ") === 0;
   }
 
+  let lastHeroChipsKey = "";
+  function renderHeroSpecChips(specs) {
+    if (!heroSpecChips) return;
+    if (!specs) {
+      lastHeroChipsKey = "";
+      heroSpecChips.hidden = true;
+      heroSpecChips.innerHTML = "";
+      return;
+    }
+    const entries = [
+      { label: "PC", val: specs.machineName },
+      { label: "Model", val: specs.model },
+      { label: "CPU", val: specs.processor },
+      { label: "RAM", val: specs.ram },
+      { label: "Storage", val: specs.hardDisk },
+      { label: "Monitor", val: specs.monitorModel },
+      { label: "Printer", val: Array.isArray(specs.printers) ? (specs.printers.length ? specs.printers.join(", ") : "Tidak") : "" },
+      { label: "Scanner", val: Array.isArray(specs.scanners) ? (specs.scanners.length ? specs.scanners.join(", ") : "Tidak") : "" }
+    ].filter(function (item) { return Boolean(item.val); });
+    if (entries.length === 0) {
+      lastHeroChipsKey = "";
+      heroSpecChips.hidden = true;
+      heroSpecChips.innerHTML = "";
+      return;
+    }
+    const nextKey = entries.map(function (item) { return item.label + "=" + item.val; }).join("|");
+    if (nextKey === lastHeroChipsKey) return;
+    lastHeroChipsKey = nextKey;
+    heroSpecChips.innerHTML = entries.map(function (item) {
+      const fullVal = String(item.val);
+      const shortVal = fullVal.length > 34 ? fullVal.slice(0, 33) + "…" : fullVal;
+      return '<span class="spec-chip" data-ok="true" title="' + safeText(item.label + ": " + fullVal) + '">' +
+        '<span class="spec-chip-dot" aria-hidden="true">✓</span>' +
+        '<strong>' + safeText(item.label) + ':</strong> ' + safeText(shortVal) +
+        "</span>";
+    }).join("");
+    heroSpecChips.hidden = false;
+  }
+
+  function applyResolvedSpecsState(specs, notify, applyToForm, onlyNewItem, overwrite) {
+    const detectedPrinters = cleanDeviceNames(specs.printers);
+    const rawScanners = cleanDeviceNames(specs.scanners);
+    const detectedScanners = Array.isArray(detectedPrinters) && Array.isArray(rawScanners)
+      ? rawScanners.filter(function (scannerName) {
+          return !detectedPrinters.some(function (printerName) {
+            return isSamePeripheralModel(scannerName, printerName);
+          });
+        })
+      : rawScanners;
+    const currentSpecs = {
+      machineName: typeof specs.machineName === "string" ? specs.machineName : "",
+      model: typeof specs.model === "string" ? specs.model : "",
+      ram: typeof specs.ram === "string" ? specs.ram : "",
+      hardDisk: typeof specs.hardDisk === "string" ? normalizeStorageCapacityText(specs.hardDisk) : "",
+      processor: typeof specs.processor === "string" ? specs.processor : "",
+      monitorModel: typeof specs.monitorModel === "string" ? specs.monitorModel : "",
+      printers: detectedPrinters,
+      scanners: detectedScanners
+    };
+    const detected = [
+      currentSpecs.machineName ? "nama PC" : "",
+      currentSpecs.model ? "model PC" : "",
+      currentSpecs.ram || currentSpecs.hardDisk || currentSpecs.processor ? "spesifikasi" : "",
+      currentSpecs.monitorModel ? "layar/monitor" : ""
+    ].filter(Boolean);
+    if (detected.length === 0) throw new Error("Spesifikasi perangkat tidak berhasil dibaca.");
+    const peripheralsKnown = Array.isArray(currentSpecs.printers) && Array.isArray(currentSpecs.scanners);
+    const peripheralText = peripheralsKnown
+      ? currentSpecs.printers.length + " printer kabel, " + currentSpecs.scanners.length + " scanner"
+      : "";
+    const readyText = peripheralsKnown
+      ? "Nama PC, spesifikasi, monitor, " + peripheralText + " terdeteksi."
+      : (currentSpecs.machineName
+          ? "Nama PC & spesifikasi browser terdeteksi. Untuk spek lengkap & printer kabel, jalankan perintah PowerShell di Manual Book."
+          : "Spesifikasi browser terdeteksi. Untuk spek lengkap & printer kabel, jalankan perintah PowerShell di Manual Book.");
+    detectedPcSpecs = currentSpecs;
+    hardwareStatus.dataset.state = "ready";
+    hardwareStatus.textContent = readyText;
+    renderHeroSpecChips(currentSpecs);
+    updateFormSpecsBanner();
+    const editId = document.getElementById("editId").value;
+    if (applyToForm && !formModal.hidden && (!onlyNewItem || !editId)) {
+      applyPcSpecs(currentSpecs, overwrite);
+    }
+    if (notify) {
+      showNotice(readyText);
+    }
+    return peripheralsKnown;
+  }
+
+  async function fetchServerSpecsPayload(specsPath, timeoutMs) {
+    const endpoint = window.location.protocol === "file:"
+      ? "http://127.0.0.1:8765" + specsPath
+      : specsPath;
+    const canAbort = typeof AbortController === "function" && timeoutMs > 0;
+    const controller = canAbort ? new AbortController() : null;
+    const timerId = controller ? window.setTimeout(function () { controller.abort(); }, timeoutMs) : 0;
+    try {
+      const serverResponse = await fetch(endpoint, controller ? { cache: "no-store", signal: controller.signal } : { cache: "no-store" });
+      if (serverResponse.ok) {
+        return { status: serverResponse.status, data: await serverResponse.json() };
+      }
+      return { status: serverResponse.status, data: null };
+    } finally {
+      if (timerId) window.clearTimeout(timerId);
+    }
+  }
+
+  async function tryBackgroundClientFullUpgrade() {
+    if (isServerPcHost || clientUpgradeAttempted || clientUpgradeInFlight || hasFullHardwareSpecs() || window.location.protocol === "file:") return;
+    clientUpgradeAttempted = true;
+    clientUpgradeInFlight = true;
+    try {
+      const res = await fetchServerSpecsPayload("/api/specs?refresh=1", 2800);
+      const data = res && res.data;
+      if (data && data.available !== false && !data.partial && (Array.isArray(data.printers) || data.ram || data.hardDisk)) {
+        serverSpecsUnavailable = false;
+        applyResolvedSpecsState(data, false, !formModal.hidden, true, true);
+        stopClientScanWatcher();
+      }
+    } catch (e) {} finally {
+      clientUpgradeInFlight = false;
+    }
+  }
+
   async function detectPcSpecs(notify, applyToForm, onlyNewItem, overwrite) {
     setDetectButtonsState(true);
     hardwareStatus.dataset.state = "checking";
     hardwareStatus.textContent = "Mendeteksi spesifikasi perangkat...";
+    let serverResolvedFull = false;
     try {
-      let specs = null;
+      const wantBrowserFallback = Boolean(notify) || !isServerPcHost;
+      const browserPromise = wantBrowserFallback
+        ? detectBrowserHardwareSpecs(Boolean(notify)).catch(function () { return null; })
+        : Promise.resolve(null);
 
-      // 1. Jika dibuka langsung di komputer server (atau PC klien dengan WinRM/WMI aktif), baca lewat /api/specs.
-      if (notify || !serverSpecsUnavailable) {
+      // Pada PC klien saat load awal, tampilkan deteksi browser instan sambil menunggu /api/specs.
+      if (!notify && !isServerPcHost && wantBrowserFallback) {
+        browserPromise.then(function (quickBrowser) {
+          if (!quickBrowser || serverResolvedFull || hasFullHardwareSpecs()) return;
+          try {
+            applyResolvedSpecsState(quickBrowser, false, applyToForm, onlyNewItem, false);
+          } catch (e) {}
+        });
+      }
+
+      let specs = null;
+      let partialServerSpecs = null;
+      if (notify) prefetchedSpecsPromise = null;
+
+      // 1. Baca lewat /api/specs (cek pushedOnly fast-path untuk klien saat scan manual).
+      if (isServerPcHost || notify || !serverSpecsUnavailable) {
         try {
-          const specsPath = notify ? "/api/specs" : "/api/specs?mode=fast";
-          const endpoint = window.location.protocol === "file:"
-            ? "http://127.0.0.1:8765" + specsPath
-            : specsPath;
-          const serverResponse = await fetch(endpoint, { cache: "no-store" });
-          if (serverResponse.ok) {
-            const serverSpecs = await serverResponse.json();
-            if (serverSpecs && serverSpecs.available === false) {
-              serverSpecsUnavailable = true;
-            } else if (serverSpecs) {
+          let serverSpecs = null;
+          if (notify && !isServerPcHost && window.location.protocol !== "file:") {
+            try {
+              const pushedRes = await fetchServerSpecsPayload("/api/specs?mode=fast&pushedOnly=1", 800);
+              const pushedData = pushedRes && pushedRes.data;
+              if (pushedData && pushedData.available !== false && !pushedData.partial && (Array.isArray(pushedData.printers) || pushedData.ram || pushedData.hardDisk)) {
+                serverSpecs = pushedData;
+              }
+            } catch (e) {}
+          }
+
+          if (!serverSpecs) {
+            if (!notify && prefetchedSpecsPromise) {
+              const pendingSpecs = prefetchedSpecsPromise;
+              prefetchedSpecsPromise = null;
+              serverSpecs = await pendingSpecs;
+              if (serverSpecs && serverSpecs._forbidden) {
+                serverSpecs = null;
+              }
+            } else {
+              const specsPath = (notify || isServerPcHost) ? "/api/specs?refresh=1" : "/api/specs?mode=fast";
+              const timeoutMs = isServerPcHost ? 6000 : (notify ? 2800 : 1200);
+              const res = await fetchServerSpecsPayload(specsPath, timeoutMs);
+              if (res.status === 403 && !isServerPcHost) {
+                serverSpecsUnavailable = true;
+              } else if (res.data) {
+                serverSpecs = res.data;
+              }
+            }
+          }
+
+          if (isServerPcHost && (!serverSpecs || serverSpecs.available === false)) {
+            for (let attempt = 0; attempt < 2; attempt++) {
+              await new Promise(function (resolve) { window.setTimeout(resolve, 400); });
+              try {
+                const retryRes = await fetchServerSpecsPayload("/api/specs?refresh=1", 6000);
+                if (retryRes && retryRes.data && retryRes.data.available !== false) {
+                  serverSpecs = retryRes.data;
+                  break;
+                }
+              } catch (e) {}
+            }
+          }
+
+          if (serverSpecs) {
+            if (serverSpecs.available === false) {
+              if (!isServerPcHost) serverSpecsUnavailable = true;
+            } else if (serverSpecs.partial) {
+              partialServerSpecs = serverSpecs;
+              serverSpecsUnavailable = false;
+            } else {
               specs = serverSpecs;
               serverSpecsUnavailable = false;
+              serverResolvedFull = true;
             }
-          } else if (serverResponse.status === 403) {
-            serverSpecsUnavailable = true;
           }
         } catch (error) { /* lanjut ke deteksi browser langsung */ }
       }
 
-      // 2. Fallback langsung di browser untuk perangkat client.
+      // 2. Fallback langsung di browser untuk perangkat client (gabungkan nama PC bila tersedia).
       if (!specs) {
-        specs = await detectBrowserHardwareSpecs(Boolean(notify));
+        const browserSpecs = (await browserPromise) || (await detectBrowserHardwareSpecs(Boolean(notify)));
+        if (partialServerSpecs && partialServerSpecs.machineName && !browserSpecs.machineName) {
+          browserSpecs.machineName = partialServerSpecs.machineName;
+        }
+        specs = browserSpecs;
       }
 
-      const detectedPrinters = cleanDeviceNames(specs.printers);
-      const rawScanners = cleanDeviceNames(specs.scanners);
-      const detectedScanners = Array.isArray(detectedPrinters) && Array.isArray(rawScanners)
-        ? rawScanners.filter(function (scannerName) {
-            return !detectedPrinters.some(function (printerName) {
-              return isSamePeripheralModel(scannerName, printerName);
-            });
-          })
-        : rawScanners;
-      const currentSpecs = {
-        machineName: typeof specs.machineName === "string" ? specs.machineName : "",
-        model: typeof specs.model === "string" ? specs.model : "",
-        ram: typeof specs.ram === "string" ? specs.ram : "",
-        hardDisk: typeof specs.hardDisk === "string" ? normalizeStorageCapacityText(specs.hardDisk) : "",
-        processor: typeof specs.processor === "string" ? specs.processor : "",
-        monitorModel: typeof specs.monitorModel === "string" ? specs.monitorModel : "",
-        printers: detectedPrinters,
-        scanners: detectedScanners
-      };
-      const detected = [
-        currentSpecs.machineName ? "nama PC" : "",
-        currentSpecs.model ? "model PC" : "",
-        currentSpecs.ram || currentSpecs.hardDisk || currentSpecs.processor ? "spesifikasi" : "",
-        currentSpecs.monitorModel ? "layar/monitor" : ""
-      ].filter(Boolean);
-      if (detected.length === 0) throw new Error("Spesifikasi perangkat tidak berhasil dibaca.");
-      const peripheralsKnown = Array.isArray(currentSpecs.printers) && Array.isArray(currentSpecs.scanners);
-      const peripheralText = peripheralsKnown
-        ? currentSpecs.printers.length + " printer, " + currentSpecs.scanners.length + " scanner"
-        : "";
-      const readyText = peripheralsKnown
-        ? "Nama PC, spesifikasi, monitor, " + peripheralText + " terdeteksi."
-        : "Nama PC, spesifikasi, dan monitor terdeteksi.";
-      detectedPcSpecs = currentSpecs;
-      hardwareStatus.dataset.state = "ready";
-      hardwareStatus.textContent = readyText;
-      updateFormSpecsBanner();
-      const editId = document.getElementById("editId").value;
-      if (applyToForm && !formModal.hidden && (!onlyNewItem || !editId)) {
-        applyPcSpecs(currentSpecs, overwrite);
-      }
-      if (notify) {
-        showNotice(readyText);
+      const upgradeFromPartial = Boolean(specs && (serverResolvedFull || partialServerSpecs));
+      const fullResolved = applyResolvedSpecsState(specs, notify, applyToForm, onlyNewItem, overwrite || upgradeFromPartial);
+      if (!isServerPcHost && !fullResolved) {
+        if (!notify) {
+          tryBackgroundClientFullUpgrade();
+        }
+        startClientScanWatcher();
       }
     } catch (error) {
       console.warn("Gagal mendeteksi spesifikasi PC:", error);
@@ -3321,8 +3540,66 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   }
 
+  function startClientScanWatcher() {
+    stopClientScanWatcher();
+    if (isServerPcHost || hasFullHardwareSpecs()) return;
+    let attempts = 0;
+    const maxAttempts = 120;
+    function nextDelay() {
+      return attempts <= 30 ? 300 : (attempts <= 70 ? 600 : 1200);
+    }
+    async function poll() {
+      if (hasFullHardwareSpecs()) {
+        stopClientScanWatcher();
+        return;
+      }
+      if (document.hidden) {
+        clientScanWatchTimer = window.setTimeout(poll, nextDelay());
+        return;
+      }
+      attempts += 1;
+      try {
+        const res = await fetchServerSpecsPayload("/api/specs?mode=fast&pushedOnly=1", 1200);
+        const data = res && res.data;
+        if (data && data.available !== false && !data.partial && (Array.isArray(data.printers) || data.ram || data.hardDisk)) {
+          serverSpecsUnavailable = false;
+          applyResolvedSpecsState(data, true, true, true, true);
+          stopClientScanWatcher();
+          return;
+        }
+      } catch (e) {}
+      if (attempts < maxAttempts) {
+        clientScanWatchTimer = window.setTimeout(poll, nextDelay());
+      }
+    }
+    clientScanWatchTimer = window.setTimeout(poll, 300);
+  }
+
+  let pushedCheckInFlight = false;
+  let lastPushedCheckAt = 0;
+  async function checkPushedClientSpecsOnFocus() {
+    if (isServerPcHost || hasFullHardwareSpecs() || pushedCheckInFlight || window.location.protocol === "file:") return;
+    const now = Date.now();
+    if (now - lastPushedCheckAt < 500) return;
+    lastPushedCheckAt = now;
+    pushedCheckInFlight = true;
+    try {
+      const res = await fetchServerSpecsPayload("/api/specs?mode=fast&pushedOnly=1", 1200);
+      const data = res && res.data;
+      if (data && data.available !== false && !data.partial && (Array.isArray(data.printers) || data.ram || data.hardDisk)) {
+        serverSpecsUnavailable = false;
+        applyResolvedSpecsState(data, true, true, true, true);
+        stopClientScanWatcher();
+      }
+    } catch (e) {} finally {
+      pushedCheckInFlight = false;
+    }
+  }
+
   if (heroDetectSpecsButton) {
-    heroDetectSpecsButton.addEventListener("click", function () { detectPcSpecs(true, true, false, true); });
+    heroDetectSpecsButton.addEventListener("click", function () {
+      detectPcSpecs(true, true, false, true);
+    });
   }
   if (serverUrlPill) {
     serverUrlPill.addEventListener("click", async function () {
@@ -4794,16 +5071,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!exportModal.hidden && event.key === "Escape") closeExportModal();
   });
 
-  function getClientScanCommandText(kind) {
+  function getClientScanCommandText() {
     const baseUrl = serverLanUrl
       ? serverLanUrl
       : ((window.location.origin && window.location.origin !== "null")
         ? window.location.origin
         : "http://127.0.0.1:8765");
-    if (kind === "cmd") {
-      return '%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "(New-Object Net.WebClient).DownloadString(\'' + baseUrl + '/api/scan\') | iex"';
-    }
-    return 'powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString(\'' + baseUrl + '/api/scan\')|iex"';
+    return 'powershell -w hidden -nop -ep bypass -c "$w=New-Object Net.WebClient;$w.Proxy=$null;$w.DownloadString(\'' + baseUrl + '/api/scan\')|iex"';
   }
 
   async function copyTextToClipboard(text) {
@@ -4851,14 +5125,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const serverTabBtn = document.getElementById("manualServerTabBtn");
     const dataPanel = document.getElementById("manualDataPanel");
     const serverPanel = document.getElementById("manualServerPanel");
+    const adminQuickStart = document.getElementById("manualAdminQuickStart");
+    const clientFormTips = document.getElementById("manualClientFormTips");
+    const detectHeading = document.getElementById("manualDetectHeading");
     const subtitleEl = document.getElementById("manualBookSubtitle");
     if (tabsBar) tabsBar.hidden = !isServerPcHost;
     if (dataTabBtn) dataTabBtn.hidden = !isServerPcHost;
     if (serverTabBtn) serverTabBtn.hidden = !isServerPcHost;
+    if (adminQuickStart) adminQuickStart.hidden = !isServerPcHost;
+    if (clientFormTips) clientFormTips.hidden = isServerPcHost;
+    if (detectHeading) {
+      detectHeading.textContent = isServerPcHost
+        ? "2. Deteksi Otomatis & Perangkat Kabel (Windows 7 – Windows 11)"
+        : "Deteksi Perangkat Otomatis (Windows 7 – Windows 11)";
+    }
     if (subtitleEl) {
       subtitleEl.textContent = isServerPcHost
-        ? "Panduan lengkap web app, deteksi PC Win 7–11, kelola data, ekspor & Mode Sleep PC Server."
-        : "Panduan khusus PC Klien — mulai cepat, pintasan & deteksi otomatis PC Win 7–11.";
+        ? "Panduan lengkap Admin (PC Server) — mulai cepat, deteksi kabel, kelola data, ekspor & Mode Sleep."
+        : "Panduan khusus PC Klien — deteksi perangkat otomatis & pengisian inventaris.";
     }
     if (!isServerPcHost) {
       if (dataPanel) dataPanel.hidden = true;
@@ -4883,15 +5167,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   let copyResetTimer = 0;
-  manualBookModal.addEventListener("click", async function (event) {
-    const button = event.target.closest("button.copy-cmd-button[data-copy-target]");
-    if (!button) return;
+  async function handleCopyButtonClick(button) {
     const targetId = button.dataset.copyTarget;
     const targetEl = document.getElementById(targetId);
     if (!targetEl) return;
-    const scanKind = targetId === "clientScanCmd" ? "ps" : (targetId === "clientScanCmdCmd" ? "cmd" : "");
-    const text = scanKind ? getClientScanCommandText(scanKind) : targetEl.textContent.trim();
-    if (scanKind) targetEl.textContent = text;
+    const isPsScan = targetId === "clientScanCmd";
+    const text = isPsScan ? getClientScanCommandText() : targetEl.textContent.trim();
+    if (isPsScan) targetEl.textContent = text;
     const ok = await copyTextToClipboard(text);
     if (ok) {
       const prevLabel = button.dataset.originalLabel || button.textContent;
@@ -4902,17 +5184,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         button.textContent = prevLabel;
       }, 2000);
       showNotice(button.dataset.copyNotice || "Perintah berhasil disalin.");
+      if (isPsScan && !isServerPcHost) {
+        startClientScanWatcher();
+      }
     } else {
       showNotice("Silakan blok lalu salin perintah secara manual.");
     }
+  }
+
+  manualBookModal.addEventListener("click", function (event) {
+    const button = event.target.closest("button.copy-cmd-button[data-copy-target]");
+    if (button) handleCopyButtonClick(button);
   });
 
   document.getElementById("manualBookButton").addEventListener("click", function () {
     syncManualBookRole();
     const scanCmdEl = document.getElementById("clientScanCmd");
     if (scanCmdEl) scanCmdEl.textContent = getClientScanCommandText();
-    const scanCmdCmdEl = document.getElementById("clientScanCmdCmd");
-    if (scanCmdCmdEl) scanCmdCmdEl.textContent = getClientScanCommandText("cmd");
     const lanUrlEl = document.getElementById("manualServerLanUrl");
     if (lanUrlEl) lanUrlEl.textContent = (serverLanUrl || window.location.origin || "http://127.0.0.1:8765") + "/";
     manualBookModal.querySelectorAll("button.copy-cmd-button").forEach(function (btn) {
@@ -5002,27 +5290,46 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return !formModal.hidden || !deleteConfirmModal.hidden || (detailModal && !detailModal.hidden) || !manualBookModal.hidden || !exportModal.hidden || (importProgressModal && !importProgressModal.hidden) || !qrModal.hidden;
   }
 
+  let autoRefreshTimer = 0;
+  function scheduleAutoRefresh() {
+    window.clearTimeout(autoRefreshTimer);
+    if (!accessUnlocked) return;
+    const intervalMs = isServerPcHost ? 10000 : 20000;
+    autoRefreshTimer = window.setTimeout(function () {
+      if (accessUnlocked && !document.hidden && !hasAnyOpenModal()) {
+        loadItems(false, true).finally(scheduleAutoRefresh);
+      } else {
+        scheduleAutoRefresh();
+      }
+    }, intervalMs);
+  }
+
   function startApp() {
     if (appStarted) return;
     appStarted = true;
-    loadServerInfo();
+    prefetchServerAndSpecsInBackground();
+    loadServerInfo().finally(function () {
+      detectPcSpecs(false, true, true, false);
+    });
     loadItems(true).finally(function () {
-      const runDetect = function () { detectPcSpecs(false, true, true, false); };
-      if (typeof window.requestIdleCallback === "function") {
-        window.requestIdleCallback(runDetect, { timeout: 600 });
-      } else {
-        window.setTimeout(runDetect, 80);
+      scheduleAutoRefresh();
+    });
+    // Pembaruan adaptif tanpa reload: jeda saat tab tersembunyi/sleep/modal terbuka.
+    document.addEventListener("visibilitychange", function () {
+      if (accessUnlocked && !document.hidden) {
+        checkPushedClientSpecsOnFocus();
+        if (!hasAnyOpenModal()) {
+          loadItems(false, true);
+          scheduleAutoRefresh();
+        }
       }
     });
-    // Pembaruan otomatis tanpa reload: hanya aktif saat tidak terkunci/sleep & tanpa modal terbuka.
-    const AUTO_REFRESH_MS = 10000;
-    window.setInterval(function () {
-      if (accessUnlocked && !document.hidden && !hasAnyOpenModal()) loadItems(false, true);
-    }, AUTO_REFRESH_MS);
-    document.addEventListener("visibilitychange", function () {
-      if (accessUnlocked && !document.hidden && !hasAnyOpenModal()) loadItems(false, true);
+    window.addEventListener("focus", function () {
+      if (accessUnlocked) {
+        checkPushedClientSpecsOnFocus();
+        if (!hasAnyOpenModal()) loadItems(false, true);
+      }
     });
-    window.addEventListener("focus", function () { if (accessUnlocked && !hasAnyOpenModal()) loadItems(false, true); });
     window.addEventListener("online", function () { if (accessUnlocked) loadItems(false, true); });
   }
 
@@ -5181,10 +5488,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function syncServerRoleUi() {
+    document.body.dataset.hostRole = isServerPcHost ? "server" : "client";
     if (serverSleepBtn) serverSleepBtn.hidden = !isServerPcHost;
     if (exportRoomRecapBtnEl) exportRoomRecapBtnEl.hidden = !isServerPcHost;
     if (importCsvButton) importCsvButton.hidden = !isServerPcHost;
     if (exportBtnEl) exportBtnEl.hidden = !isServerPcHost;
+    if (serverUrlPill) {
+      serverUrlPill.title = isServerPcHost
+        ? "Klik untuk menyalin alamat server intranet untuk dibagikan ke PC klien"
+        : "Klik untuk menyalin alamat server intranet";
+    }
     syncManualBookRole();
   }
   syncServerRoleUi();
@@ -5371,11 +5684,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   if (wasServerSleeping) {
     applyAccessGateSleepVisual(true);
     prefetchItemsInBackground();
+    prefetchServerAndSpecsInBackground();
     accessInput.focus();
   } else if (isReloadNavigation() && reloadStamp && Date.now() - reloadStamp < ACCESS_RELOAD_GRACE_MS) {
     unlockApp();
   } else {
     prefetchItemsInBackground();
+    prefetchServerAndSpecsInBackground();
     accessInput.focus();
   }
 }());

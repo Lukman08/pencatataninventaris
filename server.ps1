@@ -101,17 +101,14 @@ function Test-ObjHasProp {
 }
 
 function ConvertTo-OptionalYear {
-    param([object]$Value, [string]$Label, [int]$MinimumYear = 1900, [int]$MaximumYear = (Get-Date).Year, [switch]$RejectZero)
+    param([object]$Value, [string]$Label, [switch]$RejectZero)
 
-    if ([string]::IsNullOrWhiteSpace([string]$Value)) { return 0 }
+    $raw = ([string]$Value).Trim()
+    if ([string]::IsNullOrWhiteSpace($raw)) { return 0 }
+    if ($raw -eq "0" -and -not $RejectZero) { return 0 }
     $year = 0
-    $isInteger = [int]::TryParse([string]$Value, [ref]$year)
-    if ($isInteger -and $year -eq 0 -and -not $RejectZero) { return 0 }
-    if (-not $isInteger -or $year -lt $MinimumYear -or $year -gt $MaximumYear) {
-        if ($MinimumYear -ge 2005) {
-            throw "$Label tidak valid. Mohon masukkan tahun yang valid (4 digit angka antara $MinimumYear-$MaximumYear)."
-        }
-        throw "$Label harus berupa tahun yang valid."
+    if ($raw -notmatch '^[1-9]\d{3}$' -or -not [int]::TryParse($raw, [ref]$year)) {
+        throw "$Label tidak valid. Mohon masukkan format tahun 4 digit angka (contoh: 2026)."
     }
     return $year
 }
@@ -120,7 +117,7 @@ function Format-OptionalYear {
     param([object]$Value)
 
     $year = 0
-    if ([int]::TryParse([string]$Value, [ref]$year) -and $year -ge 1900) { return [string]$year }
+    if ([int]::TryParse([string]$Value, [ref]$year) -and $year -ge 1000 -and $year -le 9999) { return [string]$year }
     return ""
 }
 
@@ -815,7 +812,7 @@ function ConvertTo-InventoryRecord {
             if ($printers.Count -ge 5) { throw "Jumlah printer maksimal 5." }
             $model = ([string](Get-ObjProp $printer "model")).Trim()
             if ($model.Length -gt 120) { throw "Model printer maksimal 120 karakter." }
-            $year = ConvertTo-OptionalYear -Value (Get-ObjProp $printer "year") -Label ("Tahun inventaris printer " + ($printers.Count + 1)) -MinimumYear 2005 -RejectZero
+            $year = ConvertTo-OptionalYear -Value (Get-ObjProp $printer "year") -Label ("Tahun inventaris printer " + ($printers.Count + 1)) -RejectZero
             $peripheralCondition = ConvertTo-PeripheralCondition -Value (Get-ObjProp $printer "condition") -Label ("Kondisi printer " + ($printers.Count + 1))
             [void]$printers.Add(@{ model = $model; year = $year; condition = $peripheralCondition })
         }
@@ -829,14 +826,14 @@ function ConvertTo-InventoryRecord {
             if ($scanners.Count -ge 5) { throw "Jumlah scanner maksimal 5." }
             $model = ([string](Get-ObjProp $scanner "model")).Trim()
             if ($model.Length -gt 120) { throw "Model scanner maksimal 120 karakter." }
-            $year = ConvertTo-OptionalYear -Value (Get-ObjProp $scanner "year") -Label ("Tahun inventaris scanner " + ($scanners.Count + 1)) -MinimumYear 2005 -RejectZero
+            $year = ConvertTo-OptionalYear -Value (Get-ObjProp $scanner "year") -Label ("Tahun inventaris scanner " + ($scanners.Count + 1)) -RejectZero
             $peripheralCondition = ConvertTo-PeripheralCondition -Value (Get-ObjProp $scanner "condition") -Label ("Kondisi scanner " + ($scanners.Count + 1))
             [void]$scanners.Add(@{ model = $model; year = $year; condition = $peripheralCondition })
         }
     } elseif (-not [string]::IsNullOrWhiteSpace([string](Get-ObjProp $Payload "scannerModel"))) {
         $model = ([string](Get-ObjProp $Payload "scannerModel")).Trim()
         if ($model.Length -gt 120) { throw "Model scanner maksimal 120 karakter." }
-        $year = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "scannerYear") -Label "Tahun inventaris scanner" -MinimumYear 2005 -RejectZero
+        $year = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "scannerYear") -Label "Tahun inventaris scanner" -RejectZero
         $peripheralCondition = ConvertTo-PeripheralCondition -Value (Get-ObjProp $Payload "scannerCondition") -Label "Kondisi scanner"
         [void]$scanners.Add(@{ model = $model; year = $year; condition = $peripheralCondition })
     }
@@ -851,10 +848,10 @@ function ConvertTo-InventoryRecord {
         building = $building
         room = $room
         pcModel = ([string](Get-ObjProp $Payload "pcModel")).Trim()
-        pcYear = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "pcYear") -Label "Tahun inventaris PC" -MinimumYear 2005 -RejectZero
+        pcYear = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "pcYear") -Label "Tahun inventaris PC" -RejectZero
         pcSpecification = ([string](Get-ObjProp $Payload "pcSpecification")).Trim()
         monitorModel = ([string](Get-ObjProp $Payload "monitorModel")).Trim()
-        monitorYear = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "monitorYear") -Label "Tahun inventaris monitor" -MinimumYear 2005 -RejectZero
+        monitorYear = ConvertTo-OptionalYear -Value (Get-ObjProp $Payload "monitorYear") -Label "Tahun inventaris monitor" -RejectZero
         printers = $printers.ToArray()
         scanners = $scannersArr
         scannerModel = if ($scannersArr.Length -gt 0) { $scannersArr[0]["model"] } else { "" }
@@ -961,27 +958,93 @@ function Get-WmiOrCimInstances {
         [string]$ClassName,
         [string]$Namespace = "root\cimv2",
         [string]$Filter = "",
-        $CimSession = $null
+        [string[]]$Property = @(),
+        $CimSession = $null,
+        [string]$ComputerName = ""
     )
 
-    if ($null -ne $CimSession -or (Get-Command Get-CimInstance -ErrorAction SilentlyContinue)) {
-        try {
-            $params = @{ ClassName = $ClassName; Namespace = $Namespace; ErrorAction = "Stop" }
-            if ($null -ne $CimSession) { $params["CimSession"] = $CimSession }
-            if ($Filter) { $params["Filter"] = $Filter }
-            return @(Get-CimInstance @params)
-        } catch {
-            if ($null -ne $CimSession) { return @() }
+    if ($null -eq $CimSession) {
+        $targetHost = if ([string]::IsNullOrWhiteSpace($ComputerName)) { "." } else { $ComputerName.Trim() }
+        if (-not ("System.Management.ManagementObjectSearcher" -as [type])) {
+            try { Add-Type -AssemblyName System.Management -ErrorAction SilentlyContinue } catch {}
         }
+        if ("System.Management.ManagementObjectSearcher" -as [type]) {
+            $scope = $null
+            if ($targetHost -eq ".") {
+                if (-not $script:__WmiScopes) { $script:__WmiScopes = @{} }
+                $scope = $script:__WmiScopes[$Namespace]
+                if ($null -eq $scope -or -not $scope.IsConnected) {
+                    try {
+                        $scope = New-Object System.Management.ManagementScope("\\.\$Namespace")
+                        $scope.Connect()
+                        $script:__WmiScopes[$Namespace] = $scope
+                    } catch {
+                        $scope = $null
+                    }
+                }
+            } else {
+                try {
+                    $scope = New-Object System.Management.ManagementScope("\\$targetHost\$Namespace")
+                    $scope.Options.Timeout = [TimeSpan]::FromSeconds(2)
+                    $scope.Connect()
+                } catch {
+                    $scope = $null
+                }
+            }
+            if ($null -ne $scope) {
+                $cols = if ($null -ne $Property -and $Property.Length -gt 0) { $Property -join ", " } else { "*" }
+                $where = if (-not [string]::IsNullOrWhiteSpace($Filter)) { " WHERE $Filter" } else { "" }
+                $queries = if ($cols -eq "*") { @("SELECT * FROM $ClassName$where") } else { @("SELECT $cols FROM $ClassName$where", "SELECT * FROM $ClassName$where") }
+                $enumTimeout = if ($targetHost -eq ".") { [TimeSpan]::FromSeconds(4) } else { [TimeSpan]::FromMilliseconds(2500) }
+                foreach ($queryText in $queries) {
+                    $searcher = $null
+                    $collection = $null
+                    try {
+                        $opts = New-Object System.Management.EnumerationOptions
+                        $opts.ReturnImmediately = $true
+                        $opts.Rewindable = $false
+                        $opts.Timeout = $enumTimeout
+                        $searcher = New-Object System.Management.ManagementObjectSearcher($scope, (New-Object System.Management.ObjectQuery($queryText)), $opts)
+                        $list = New-Object "System.Collections.Generic.List[object]"
+                        $collection = $searcher.Get()
+                        foreach ($obj in $collection) { [void]$list.Add($obj) }
+                        return $list.ToArray()
+                    } catch {
+                        if ($cols -eq "*") {
+                            if ($targetHost -eq "." -and $script:__WmiScopes) { $script:__WmiScopes.Remove($Namespace) }
+                            break
+                        }
+                    } finally {
+                        if ($null -ne $collection) { try { $collection.Dispose() } catch {} }
+                        if ($null -ne $searcher) { try { $searcher.Dispose() } catch {} }
+                    }
+                }
+            }
+        }
+        if ($targetHost -eq "." -and (Get-Command Get-WmiObject -ErrorAction SilentlyContinue)) {
+            try {
+                $wmiParams = @{ Class = $ClassName; Namespace = $Namespace; ErrorAction = "Stop" }
+                if ($Filter) { $wmiParams["Filter"] = $Filter }
+                return @(Get-WmiObject @wmiParams)
+            } catch {}
+        }
+        return @()
     }
-    if (Get-Command Get-WmiObject -ErrorAction SilentlyContinue) {
-        try {
-            $wmiParams = @{ Class = $ClassName; Namespace = $Namespace; ErrorAction = "Stop" }
-            if ($Filter) { $wmiParams["Filter"] = $Filter }
-            return @(Get-WmiObject @wmiParams)
-        } catch {}
+
+    try {
+        $params = @{ ClassName = $ClassName; Namespace = $Namespace; ErrorAction = "Stop"; CimSession = $CimSession }
+        if ($Filter) { $params["Filter"] = $Filter }
+        if ($null -ne $Property -and $Property.Length -gt 0) { $params["Property"] = $Property }
+        return @(Get-CimInstance @params)
+    } catch {
+        if ($null -ne $Property -and $Property.Length -gt 0) {
+            try {
+                $params.Remove("Property")
+                return @(Get-CimInstance @params)
+            } catch {}
+        }
+        return @()
     }
-    return @()
 }
 
 function Get-MemoryDdrLabel {
@@ -1132,30 +1195,82 @@ function Get-HardwareSpecsValue {
         [string]$RemoteComputerName = ""
     )
 
-    $computer = Get-WmiOrCimInstances -ClassName "Win32_ComputerSystem" -CimSession $CimSession | Select-Object -First 1
-    if ($null -eq $computer) { throw "Informasi sistem komputer tidak terbaca." }
-    $memModules = @(Get-WmiOrCimInstances -ClassName "Win32_PhysicalMemory" -CimSession $CimSession)
+    $isLocalQuery = ($null -eq $CimSession -and [string]::IsNullOrWhiteSpace($RemoteComputerName))
+    $wmiComputer = if ($null -eq $CimSession -and -not [string]::IsNullOrWhiteSpace($RemoteComputerName)) { $RemoteComputerName } else { "" }
+
+    $memProps = @("Capacity", "SMBIOSMemoryType", "MemoryType", "ConfiguredClockSpeed", "Speed")
+    $memModules = @(Get-WmiOrCimInstances -ClassName "Win32_PhysicalMemory" -Property $memProps -CimSession $CimSession -ComputerName $wmiComputer)
     $memoryBytes = 0.0
     foreach ($mod in $memModules) {
-        if ($mod -and $mod.Capacity) { $memoryBytes += [double]$mod.Capacity }
+        if ($mod -and $mod.Capacity) {
+            try { $memoryBytes += [double]$mod.Capacity } catch {}
+        }
     }
-    if ($memoryBytes -le 0) { $memoryBytes = [double]$computer.TotalPhysicalMemory }
+
+    $machineName = ""
+    $model = ""
+    $processor = ""
+    $computer = $null
+    if ($isLocalQuery) {
+        $machineName = ([string]$env:COMPUTERNAME).Trim()
+        try {
+            $cpuReg = ([string][Microsoft.Win32.Registry]::GetValue("HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", "")).Trim()
+            if ($cpuReg) { $processor = [regex]::Replace($cpuReg, '\s+', ' ') }
+        } catch {}
+        try {
+            $mfg = ([string][Microsoft.Win32.Registry]::GetValue("HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "SystemManufacturer", "")).Trim()
+            $prd = ([string][Microsoft.Win32.Registry]::GetValue("HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "SystemProductName", "")).Trim()
+            $placeholder = '^(?:to be filled by o\.?e\.?m\.?|system product name|system manufacturer|default string|none|not applicable|invalid|sku|oem)$'
+            if ($mfg -match $placeholder) { $mfg = "" }
+            if ($prd -match $placeholder) { $prd = "" }
+            if (-not $prd) {
+                $bbPrd = ([string][Microsoft.Win32.Registry]::GetValue("HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "BaseBoardProduct", "")).Trim()
+                if ($bbPrd -and $bbPrd -notmatch $placeholder) { $prd = $bbPrd }
+            }
+            if (-not $mfg) {
+                $bbMfg = ([string][Microsoft.Win32.Registry]::GetValue("HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "BaseBoardManufacturer", "")).Trim()
+                if ($bbMfg -and $bbMfg -notmatch $placeholder) { $mfg = $bbMfg }
+            }
+            $model = (@($mfg, $prd) | Where-Object { $_.Length -gt 0 }) -join " "
+        } catch {}
+        if (-not $machineName -or -not $model -or $memoryBytes -le 0) {
+            $computer = Get-WmiOrCimInstances -ClassName "Win32_ComputerSystem" -Property @("Name", "Manufacturer", "Model", "TotalPhysicalMemory") | Select-Object -First 1
+        }
+    } else {
+        $computer = Get-WmiOrCimInstances -ClassName "Win32_ComputerSystem" -Property @("Name", "Manufacturer", "Model", "TotalPhysicalMemory") -CimSession $CimSession -ComputerName $wmiComputer | Select-Object -First 1
+        if ($null -eq $computer) { throw "Informasi sistem komputer tidak terbaca." }
+    }
+
+    if ($null -ne $computer) {
+        if (-not $machineName) { $machineName = ([string]$computer.Name).Trim() }
+        if ($memoryBytes -le 0 -and $computer.TotalPhysicalMemory) {
+            try { $memoryBytes = [double]$computer.TotalPhysicalMemory } catch {}
+        }
+        if (-not $model) {
+            $model = (@([string]$computer.Manufacturer, [string]$computer.Model) | Where-Object { ([string]$_).Trim().Length -gt 0 }) -join " "
+        }
+    }
+    if (-not $machineName) { throw "Informasi sistem komputer tidak terbaca." }
+
     $ramGbText = if ($memoryBytes -gt 0) { "{0:N0} GB" -f [math]::Round($memoryBytes / 1GB) } else { "" }
     $ramDdr = if ($ramGbText) { Get-MemoryDdrLabel -Modules $memModules } else { "" }
     $ram = if ($ramGbText -and $ramDdr) { "$ramGbText $ramDdr" } else { $ramGbText }
 
-    $model = (@([string]$computer.Manufacturer, [string]$computer.Model) | Where-Object { ([string]$_).Trim().Length -gt 0 }) -join " "
-    $processor = @(
-        Get-WmiOrCimInstances -ClassName "Win32_Processor" -CimSession $CimSession |
-            ForEach-Object { ([string]$_.Name).Trim() } |
-            Where-Object { $_ } |
-            Select-Object -Unique
-    ) -join "; "
+    if (-not $processor) {
+        $processor = @(
+            Get-WmiOrCimInstances -ClassName "Win32_Processor" -Property @("Name") -CimSession $CimSession -ComputerName $wmiComputer |
+                ForEach-Object { ([string]$_.Name).Trim() } |
+                Where-Object { $_ } |
+                Select-Object -Unique
+        ) -join "; "
+    }
     $disk = @(
-        Get-WmiOrCimInstances -ClassName "Win32_DiskDrive" -CimSession $CimSession |
+        Get-WmiOrCimInstances -ClassName "Win32_DiskDrive" -Property @("Model", "Manufacturer", "Size") -CimSession $CimSession -ComputerName $wmiComputer |
             ForEach-Object {
-                if ([double]$_.Size -gt 0) {
-                    Format-StorageDriveSpec -Model ([string]$_.Model) -Manufacturer ([string]$_.Manufacturer) -SizeBytes ([double]$_.Size)
+                $sz = 0.0
+                try { $sz = [double]$_.Size } catch {}
+                if ($sz -gt 0) {
+                    Format-StorageDriveSpec -Model ([string]$_.Model) -Manufacturer ([string]$_.Manufacturer) -SizeBytes $sz
                 }
             } |
             Where-Object { $_ }
@@ -1164,10 +1279,10 @@ function Get-HardwareSpecsValue {
     $monitorLabelList = New-Object "System.Collections.Generic.List[string]"
     try {
         $basicParamsByInstance = @{}
-        foreach ($param in @(Get-WmiOrCimInstances -Namespace "root\wmi" -ClassName "WmiMonitorBasicDisplayParams" -CimSession $CimSession)) {
+        foreach ($param in @(Get-WmiOrCimInstances -Namespace "root\wmi" -ClassName "WmiMonitorBasicDisplayParams" -Property @("InstanceName", "MaxHorizontalImageSize", "MaxVerticalImageSize") -CimSession $CimSession -ComputerName $wmiComputer)) {
             if ($param -and $param.InstanceName) { $basicParamsByInstance[$param.InstanceName] = $param }
         }
-        foreach ($monitor in @(Get-WmiOrCimInstances -Namespace "root\wmi" -ClassName "WmiMonitorID" -CimSession $CimSession)) {
+        foreach ($monitor in @(Get-WmiOrCimInstances -Namespace "root\wmi" -ClassName "WmiMonitorID" -Property @("InstanceName", "ManufacturerName", "UserFriendlyName") -CimSession $CimSession -ComputerName $wmiComputer)) {
             $manufacturer = (($monitor.ManufacturerName | Where-Object { $_ -ne 0 }) | ForEach-Object { [char]$_ }) -join ""
             $name = (($monitor.UserFriendlyName | Where-Object { $_ -ne 0 }) | ForEach-Object { [char]$_ }) -join ""
             $inches = 0
@@ -1189,7 +1304,7 @@ function Get-HardwareSpecsValue {
                 [Microsoft.Win32.RegistryKey]::OpenRemoteBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $RemoteComputerName)
             } else { $null }
             try {
-                foreach ($pnp in @(Get-WmiOrCimInstances -ClassName "Win32_PnPEntity" -Filter "PNPClass='Monitor' AND Status='OK'" -CimSession $CimSession)) {
+                foreach ($pnp in @(Get-WmiOrCimInstances -ClassName "Win32_PnPEntity" -Filter "PNPClass='Monitor' AND Status='OK'" -CimSession $CimSession -ComputerName $wmiComputer)) {
                     if (-not $pnp.PNPDeviceID) { continue }
                     $edidBytes = $null
                     if ($null -ne $hklmRemote) {
@@ -1221,7 +1336,7 @@ function Get-HardwareSpecsValue {
     if (([string]$monitorModel).Trim().Length -eq 0) {
         try {
             $monitorModel = @(
-                Get-WmiOrCimInstances -ClassName "Win32_DesktopMonitor" -CimSession $CimSession |
+                Get-WmiOrCimInstances -ClassName "Win32_DesktopMonitor" -CimSession $CimSession -ComputerName $wmiComputer |
                     Where-Object { ([string]$_.Name).Trim().Length -gt 0 -and $_.Name -notmatch "Generic" } |
                     ForEach-Object { $_.Name.Trim() } |
                     Select-Object -Unique
@@ -1232,7 +1347,7 @@ function Get-HardwareSpecsValue {
         $monitorModel = $monitorModel.Substring(0, 120).Trim()
     }
     $result = @{
-        machineName = [string]$computer.Name
+        machineName = $machineName
         model = $model.Trim()
         ram = $ram
         hardDisk = $disk
@@ -1241,16 +1356,43 @@ function Get-HardwareSpecsValue {
     }
     # Printer & scanner hanya disertakan jika WMI berhasil dibaca (null = tidak diketahui, form tetap manual).
     try {
-        $allPrinters = @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession)
-        if ($allPrinters.Count -gt 0) {
-            $printerNames = Get-InstalledPrinterNames -CimSession $CimSession -AllPrinters $allPrinters
-            if ($null -ne $printerNames) {
-                $result["printers"] = $printerNames
-                $result["scanners"] = Get-InstalledScannerNames -CimSession $CimSession -AllPrinters $allPrinters
-            }
+        $printerProps = @("Name", "PortName", "Local", "Network", "ServerName", "WorkOffline", "PrinterStatus", "ExtendedPrinterStatus", "DetectedErrorState", "ExtendedDetectedErrorState", "PrinterState")
+        $allPrinters = @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -Filter "Local = TRUE" -Property $printerProps -CimSession $CimSession -ComputerName $wmiComputer)
+        $printerNames = Get-InstalledPrinterNames -CimSession $CimSession -AllPrinters $allPrinters -ComputerName $wmiComputer
+        if ($null -ne $printerNames) {
+            $result["printers"] = $printerNames
+            $result["scanners"] = Get-InstalledScannerNames -CimSession $CimSession -AllPrinters $allPrinters -ComputerName $wmiComputer
         }
     } catch {}
     return $result
+}
+
+function Get-CachedLocalHardwareSpecs {
+    param([int]$MaxAgeSeconds = 600)
+
+    $cached = $SyncState.SpecsCache
+    if ($null -ne $cached) {
+        $effectiveMaxAge = if ($cached.Incomplete) { [Math]::Min($MaxAgeSeconds, 15) } else { $MaxAgeSeconds }
+        if (([DateTime]::UtcNow.Ticks - $cached.Ticks) -lt ([TimeSpan]::FromSeconds($effectiveMaxAge).Ticks)) {
+            return $cached.Value
+        }
+    }
+    [System.Threading.Monitor]::Enter($SyncState.SpecsLock)
+    try {
+        $cached = $SyncState.SpecsCache
+        if ($null -ne $cached) {
+            $effectiveMaxAge = if ($cached.Incomplete) { [Math]::Min($MaxAgeSeconds, 15) } else { $MaxAgeSeconds }
+            if (([DateTime]::UtcNow.Ticks - $cached.Ticks) -lt ([TimeSpan]::FromSeconds($effectiveMaxAge).Ticks)) {
+                return $cached.Value
+            }
+        }
+        $specsValue = Get-HardwareSpecsValue
+        $isIncomplete = [string]::IsNullOrWhiteSpace([string]$specsValue["ram"]) -or [string]::IsNullOrWhiteSpace([string]$specsValue["hardDisk"])
+        $SyncState.SpecsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue; Incomplete = $isIncomplete }
+        return $specsValue
+    } finally {
+        [System.Threading.Monitor]::Exit($SyncState.SpecsLock)
+    }
 }
 
 function Get-ClientScanScriptText {
@@ -1263,6 +1405,7 @@ function Get-ClientScanScriptText {
     $fnStorage = ${function:Format-StorageDriveSpec}.ToString()
     $fnSpecs = ${function:Get-HardwareSpecsValue}.ToString()
     $fnPrn = ${function:Get-InstalledPrinterNames}.ToString()
+    $fnWired = ${function:Test-WiredPrinter}.ToString()
     $fnOff = ${function:Test-PrinterOffline}.ToString()
     $fnKey = ${function:Get-PeripheralNameKey}.ToString()
     $fnSame = ${function:Test-SamePeripheralModel}.ToString()
@@ -1292,6 +1435,9 @@ $fnSpecs
 }
 function Get-InstalledPrinterNames {
 $fnPrn
+}
+function Test-WiredPrinter {
+$fnWired
 }
 function Test-PrinterOffline {
 $fnOff
@@ -1323,25 +1469,47 @@ foreach (`$k in @('printers','scanners')) {
     }
 }
 `$json = '{' + (`$pairs -join ',') + '}'
+[System.Net.ServicePointManager]::Expect100Continue = `$false
 `$wc = New-Object System.Net.WebClient
+`$wc.Proxy = `$null
 `$wc.Encoding = [System.Text.Encoding]::UTF8
 `$wc.Headers.Add('Content-Type', 'application/json; charset=utf-8')
 `$null = `$wc.UploadString('$ServerBaseUrl/api/client-specs', 'POST', `$json)
-Write-Host 'Yeay, spesifikasi PC kamu udah masuk ke server inventaris. Tinggal balik ke browser ya~'
+Write-Host 'Spesifikasi PC berhasil dikirim ke server inventaris. Silakan kembali ke browser.'
 "@
 }
 
-function Get-InstalledPrinterNames {
-    param($CimSession = $null, $AllPrinters = $null)
+function Test-WiredPrinter {
+    param($Printer)
 
-    $all = if ($null -ne $AllPrinters) { @($AllPrinters) } else { @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession) }
-    if ($all.Count -eq 0) { return $null }
+    if ($null -eq $Printer) { return $false }
+    if ($Printer.Network -eq $true) { return $false }
+    if ($Printer.Local -eq $false) { return $false }
+    if (-not [string]::IsNullOrWhiteSpace([string]$Printer.ServerName)) { return $false }
+    $rawName = ([string]$Printer.Name).Trim()
+    if (-not $rawName -or $rawName.StartsWith('\')) { return $false }
+    $port = ([string]$Printer.PortName).Trim()
+    if (-not $port -or $port.StartsWith('\')) { return $false }
+    if ($port -match '(?i)^(FILE|PORTPROMPT|nul|XPSPort|SHRFAX|TS\d+|PDF|WSD|IP_|HTTP|IPP|LPR|BTH|CNBJNP|BRN|BRW|NPI|EPSONNET)' -or
+        $port -match '^\d{1,3}(?:\.\d{1,3}){3}(?:[_:]\d+)?$') {
+        return $false
+    }
+    return ($port -match '(?i)(?:USB\d*|DOT4[_-]?\d*|^(?:LPT|COM)\d+:?$|^(?:ESDPRT|TMUSB|EPUSB|USBPRINT)\d*)')
+}
+
+function Get-InstalledPrinterNames {
+    param($CimSession = $null, $AllPrinters = $null, [string]$ComputerName = "")
+
+    $printerProps = @("Name", "PortName", "Local", "Network", "ServerName", "WorkOffline", "PrinterStatus", "ExtendedPrinterStatus", "DetectedErrorState", "ExtendedDetectedErrorState", "PrinterState")
+    $all = if ($null -ne $AllPrinters) { @($AllPrinters) } else { @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -Filter "Local = TRUE" -Property $printerProps -CimSession $CimSession -ComputerName $ComputerName) }
     $virtualName = 'PDF|XPS|OneNote|Fax|Snagit|AnyDesk|Document Writer|Print to|Send to|Remote Desktop|Easy Print|WebEx|TeamViewer|Foxit|Nitro|Bullzip|PrimoPDF|FinePrint|Microsoft Shared|Root Print Queue|Software Printer|Virtual|Journal|Save as'
     $virtualPort = '^(FILE|PORTPROMPT|nul|XPSPort|SHRFAX|TS\d+|PDF)'
     $names = New-Object "System.Collections.Generic.List[string]"
     $seen = @{}
     foreach ($p in $all) {
         if ($null -eq $p) { continue }
+        # Hanya deteksi printer lokal yang tersambung langsung lewat kabel (bukan printer sharing/jaringan).
+        if (-not (Test-WiredPrinter -Printer $p)) { continue }
         $name = ([string]$p.Name).Trim()
         if (-not $name -or $name -match $virtualName) { continue }
         if (([string]$p.PortName).Trim() -match $virtualPort) { continue }
@@ -1359,26 +1527,29 @@ function Get-InstalledPrinterNames {
 }
 
 function Get-InstalledScannerNames {
-    param($CimSession = $null, $AllPrinters = $null)
+    param($CimSession = $null, $AllPrinters = $null, [string]$ComputerName = "")
 
     $names = New-Object "System.Collections.Generic.List[string]"
     $seen = @{}
     $imageClassGuid = "{6bdd1fc6-810f-11d0-bec7-08002be2092f}"
     $virtualName = 'PDF|XPS|OneNote|Fax|Snagit|AnyDesk|Document Writer|Print to|Send to|Remote Desktop|Easy Print|WebEx|TeamViewer|Foxit|Nitro|Bullzip|PrimoPDF|FinePrint|Microsoft Shared|Root Print Queue|Software Printer|Virtual|Journal|Save as'
     $virtualPort = '^(FILE|PORTPROMPT|nul|XPSPort|SHRFAX|TS\d+|PDF)'
-    $allPrintersList = if ($null -ne $AllPrinters) { @($AllPrinters) } else { @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -CimSession $CimSession) }
+    $printerProps = @("Name", "PortName", "Local", "Network", "ServerName", "WorkOffline", "PrinterStatus", "ExtendedPrinterStatus", "DetectedErrorState", "ExtendedDetectedErrorState", "PrinterState")
+    $allPrintersList = if ($null -ne $AllPrinters) { @($AllPrinters) } else { @(Get-WmiOrCimInstances -ClassName "Win32_Printer" -Filter "Local = TRUE" -Property $printerProps -CimSession $CimSession -ComputerName $ComputerName) }
     # Kumpulkan semua printer fisik (online maupun offline):
     # - Jika printernya online dan merk/model sama dengan scanner, cukup tampilkan printer saja.
     # - Jika printernya offline, scanner multifungsinya juga ikut dilewati.
     $printerNames = New-Object "System.Collections.Generic.List[string]"
     foreach ($pr in $allPrintersList) {
         if ($null -eq $pr) { continue }
+        if (-not (Test-WiredPrinter -Printer $pr)) { continue }
         $prName = ([string]$pr.Name).Trim()
         if (-not $prName -or $prName -match $virtualName) { continue }
         if (([string]$pr.PortName).Trim() -match $virtualPort) { continue }
         [void]$printerNames.Add($prName)
     }
-    foreach ($pnp in @(Get-WmiOrCimInstances -ClassName "Win32_PnPEntity" -Filter "ClassGuid='$imageClassGuid'" -CimSession $CimSession)) {
+    $pnpProps = @("Name", "Status", "ConfigManagerErrorCode", "Present")
+    foreach ($pnp in @(Get-WmiOrCimInstances -ClassName "Win32_PnPEntity" -Filter "ClassGuid='$imageClassGuid' AND Status='OK'" -Property $pnpProps -CimSession $CimSession -ComputerName $ComputerName)) {
         if ($null -eq $pnp) { continue }
         $name = ([string]$pnp.Name).Trim()
         if (-not $name -or $name -match '\bcam|camera|webcam|video|capture|kinect|infrared|\bIR\b|virtual') { continue }
@@ -1484,48 +1655,175 @@ function ConvertFrom-PeripheralCsvText {
     return ,$list.ToArray()
 }
 
+function Get-NetBiosHostNameFromIp {
+    param(
+        [string]$ClientIp,
+        [int]$TimeoutMs = 160
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ClientIp)) { return "" }
+    $udp = $null
+    try {
+        $ipObj = [System.Net.IPAddress]::Parse($ClientIp)
+        if ($ipObj.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork) { return "" }
+        $udp = New-Object System.Net.Sockets.UdpClient
+        $udp.Client.ReceiveTimeout = $TimeoutMs
+        $udp.Client.SendTimeout = $TimeoutMs
+        [byte[]]$req = @(
+            0xAB,0xCD, 0x00,0x00, 0x00,0x01, 0x00,0x00, 0x00,0x00, 0x00,0x00,
+            0x20,0x43,0x4B,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,
+            0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x41,0x00,
+            0x00,0x21, 0x00,0x01
+        )
+        $ep = New-Object System.Net.IPEndPoint($ipObj, 137)
+        [void]$udp.Send($req, $req.Length, $ep)
+        $remoteEp = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
+        $resp = $udp.Receive([ref]$remoteEp)
+        if ($null -ne $resp -and $resp.Length -gt 57) {
+            $numNames = [int]$resp[56]
+            for ($i = 0; $i -lt $numNames; $i++) {
+                $off = 57 + ($i * 18)
+                if ($off + 17 -ge $resp.Length) { break }
+                $suffix = $resp[$off + 15]
+                $flags = ([int]$resp[$off + 16] * 256) + [int]$resp[$off + 17]
+                $isGroup = ($flags -band 0x8000) -ne 0
+                if (-not $isGroup -and $suffix -eq 0x00) {
+                    $rawName = [System.Text.Encoding]::ASCII.GetString($resp, $off, 15).Trim()
+                    if ($rawName -and $rawName -notmatch '^\s*$') {
+                        return $rawName.ToUpperInvariant()
+                    }
+                }
+            }
+        }
+    } catch {} finally {
+        if ($null -ne $udp) { try { $udp.Close() } catch {} }
+    }
+    return ""
+}
+
+function Get-ClientHostNameFromIp {
+    param(
+        [string]$ClientIp,
+        [int]$TimeoutMs = 250
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ClientIp)) { return "" }
+    try {
+        $async = [System.Net.Dns]::BeginGetHostEntry($ClientIp, $null, $null)
+        if ($async.AsyncWaitHandle.WaitOne($TimeoutMs, $false)) {
+            $entry = [System.Net.Dns]::EndGetHostEntry($async)
+            if ($null -ne $entry -and -not [string]::IsNullOrWhiteSpace($entry.HostName)) {
+                $hostOnly = ($entry.HostName.Split('.')[0]).Trim()
+                if ($hostOnly -and $hostOnly -ne $ClientIp) {
+                    return $hostOnly.ToUpperInvariant()
+                }
+            }
+        }
+    } catch {}
+    return (Get-NetBiosHostNameFromIp -ClientIp $ClientIp -TimeoutMs ([Math]::Min($TimeoutMs, 160)))
+}
+
 function Get-RemoteClientHardwareSpecs {
     param(
         [string]$ClientIp,
-        [switch]$FastOnly
+        [switch]$FastOnly,
+        [switch]$ForceRefresh,
+        [switch]$PushedOnly
     )
 
     $nowTicks = [DateTime]::UtcNow.Ticks
     if ($SyncState.PushedClientSpecs.ContainsKey($ClientIp)) {
         $pushed = $SyncState.PushedClientSpecs[$ClientIp]
-        if (($nowTicks - $pushed.Ticks) -lt ([TimeSpan]::FromMinutes(15).Ticks)) {
+        if (($nowTicks - $pushed.Ticks) -lt ([TimeSpan]::FromHours(12).Ticks)) {
             return $pushed.Value
         }
     }
-    if ($SyncState.RemoteSpecsCache.ContainsKey($ClientIp)) {
+    if ($PushedOnly) { return $null }
+    if (-not $ForceRefresh -and $SyncState.RemoteSpecsCache.ContainsKey($ClientIp)) {
         $cached = $SyncState.RemoteSpecsCache[$ClientIp]
-        if (($nowTicks - $cached.Ticks) -lt ([TimeSpan]::FromMinutes(5).Ticks)) {
+        $isCompleteCached = ($null -ne $cached.Value -and -not $cached.Value["partial"])
+        $maxAge = if ($isCompleteCached) { [TimeSpan]::FromMinutes(5).Ticks } else { [TimeSpan]::FromSeconds(45).Ticks }
+        if (($nowTicks - $cached.Ticks) -lt $maxAge) {
             return $cached.Value
         }
     }
-    if ($FastOnly) { return $null }
 
-    $openPorts = Test-TcpPortsOpenParallel -HostName $ClientIp -Ports @(5985, 135) -TimeoutMs 180
+    $dnsAsync = $null
+    try { $dnsAsync = [System.Net.Dns]::BeginGetHostEntry($ClientIp, $null, $null) } catch {}
+    $probeTimeoutMs = if ($FastOnly) { 140 } else { 240 }
+    $openPorts = Test-TcpPortsOpenParallel -HostName $ClientIp -Ports @(5985, 135) -TimeoutMs $probeTimeoutMs
     $protocols = New-Object System.Collections.Generic.List[string]
     if ($openPorts -contains 5985) { [void]$protocols.Add("Wsman") }
     if ($openPorts -contains 135) { [void]$protocols.Add("Dcom") }
 
-    $specsValue = $null
-    foreach ($proto in $protocols) {
-        $session = $null
+    $hostName = ""
+    if ($null -ne $dnsAsync) {
         try {
-            $opt = New-CimSessionOption -Protocol $proto
-            $session = New-CimSession -ComputerName $ClientIp -OperationTimeoutSec 3 -SkipTestConnection -SessionOption $opt -ErrorAction Stop
-            $specsValue = Get-HardwareSpecsValue -CimSession $session -RemoteComputerName $ClientIp
-            if ($null -ne $specsValue -and -not [string]::IsNullOrWhiteSpace([string]$specsValue["machineName"])) { break }
-        } catch {
-            $specsValue = $null
-        } finally {
-            if ($null -ne $session) { Remove-CimSession -CimSession $session -ErrorAction SilentlyContinue }
+            if ($dnsAsync.AsyncWaitHandle.WaitOne(45, $false)) {
+                $entry = [System.Net.Dns]::EndGetHostEntry($dnsAsync)
+                if ($null -ne $entry -and -not [string]::IsNullOrWhiteSpace($entry.HostName)) {
+                    $hostOnly = ($entry.HostName.Split('.')[0]).Trim()
+                    if ($hostOnly -and $hostOnly -ne $ClientIp) { $hostName = $hostOnly.ToUpperInvariant() }
+                }
+            }
+        } catch {}
+    }
+    if (-not $hostName) {
+        $hostName = Get-NetBiosHostNameFromIp -ClientIp $ClientIp -TimeoutMs $(if ($FastOnly) { 90 } else { 130 })
+    }
+
+    $specsValue = $null
+    if ($protocols.Count -gt 0) {
+        $targets = New-Object System.Collections.Generic.List[string]
+        if (-not [string]::IsNullOrWhiteSpace($hostName)) { [void]$targets.Add($hostName) }
+        if ($targets -notcontains $ClientIp) { [void]$targets.Add($ClientIp) }
+        $cimTargets = if ($FastOnly -and $targets.Count -gt 1) { @($targets[0]) } else { $targets.ToArray() }
+
+        $cimTimeoutSec = if ($FastOnly) { 2 } else { 3 }
+        $stopRemoteRetry = $false
+        foreach ($proto in $protocols) {
+            foreach ($target in $cimTargets) {
+                $session = $null
+                try {
+                    $opt = New-CimSessionOption -Protocol $proto
+                    $session = New-CimSession -ComputerName $target -OperationTimeoutSec $cimTimeoutSec -SkipTestConnection -SessionOption $opt -ErrorAction Stop
+                    $specsValue = Get-HardwareSpecsValue -CimSession $session -RemoteComputerName $target
+                    if ($null -ne $specsValue -and -not [string]::IsNullOrWhiteSpace([string]$specsValue["machineName"])) { break }
+                } catch {
+                    $specsValue = $null
+                    $errText = [string]$_.Exception.Message
+                    if ($errText -match 'Access is denied|akses ditolak|UnauthorizedAccess|0x80070005|0x800706BA') {
+                        $stopRemoteRetry = $true
+                        break
+                    }
+                } finally {
+                    if ($null -ne $session) { Remove-CimSession -CimSession $session -ErrorAction SilentlyContinue }
+                }
+            }
+            if ($null -ne $specsValue -or $stopRemoteRetry) { break }
+        }
+
+        # Fallback classic WMI (DCOM) untuk klien Windows 7 atau jika WinRM/CIM session gagal (bukan karena akses ditolak).
+        if ($null -eq $specsValue -and -not $FastOnly -and -not $stopRemoteRetry -and ($openPorts -contains 135)) {
+            try {
+                $specsValue = Get-HardwareSpecsValue -RemoteComputerName $targets[0]
+                if ($null -eq $specsValue -or [string]::IsNullOrWhiteSpace([string]$specsValue["machineName"])) {
+                    $specsValue = $null
+                }
+            } catch {
+                $specsValue = $null
+            }
         }
     }
 
-    $SyncState.RemoteSpecsCache[$ClientIp] = [pscustomobject]@{ Ticks = $nowTicks; Value = $specsValue }
+    if ($null -eq $specsValue -and -not [string]::IsNullOrWhiteSpace($hostName)) {
+        $specsValue = @{
+            partial = $true
+            machineName = $hostName
+        }
+    }
+
+    $SyncState.RemoteSpecsCache[$ClientIp] = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
     return $specsValue
 }
 
@@ -1619,8 +1917,15 @@ function Send-HttpResponse {
         "X-Content-Type-Options: nosniff`r`n" +
         "Connection: close`r`n`r`n"
     $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($header)
-    $Stream.Write($headerBytes, 0, $headerBytes.Length)
-    if (-not $HeadOnly -and $len -gt 0) { $Stream.Write($Body, 0, $len) }
+    if (-not $HeadOnly -and $len -gt 0 -and $len -le 65536) {
+        $combined = New-Object byte[] ($headerBytes.Length + $len)
+        [System.Buffer]::BlockCopy($headerBytes, 0, $combined, 0, $headerBytes.Length)
+        [System.Buffer]::BlockCopy($Body, 0, $combined, $headerBytes.Length, $len)
+        $Stream.Write($combined, 0, $combined.Length)
+    } else {
+        $Stream.Write($headerBytes, 0, $headerBytes.Length)
+        if (-not $HeadOnly -and $len -gt 0) { $Stream.Write($Body, 0, $len) }
+    }
 }
 
 function Send-CachedPayloadResponse {
@@ -1985,10 +2290,11 @@ function Invoke-HttpClient {
             }
             Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $info -Request $request -HeadOnly:$isHead
         } elseif ($path -eq "/api/scan" -and $isGetOrHead) {
+            $fallbackHost = "$($SyncState.ServerIp):$($SyncState.Port)"
             $hostHeader = if ($request.Headers -and $request.Headers.ContainsKey("host") -and -not [string]::IsNullOrWhiteSpace($request.Headers["host"])) {
                 $request.Headers["host"].Trim()
             } else {
-                "$($SyncState.ServerIp):$($SyncState.Port)"
+                $fallbackHost
             }
             if (-not $SyncState.ScanScriptCache.ContainsKey($hostHeader)) {
                 $scanScript = Get-ClientScanScriptText -ServerBaseUrl ("http://" + $hostHeader)
@@ -2039,34 +2345,24 @@ function Invoke-HttpClient {
             }
         } elseif ($path -eq "/api/specs" -and $isGetOrHead) {
             $fastMode = $request.Query -match '(?:^|[?&])mode=fast(?:&|$)'
+            $forceRefresh = $request.Query -match '(?:^|[?&])refresh=1(?:&|$)'
+            $pushedOnly = $request.Query -match '(?:^|[?&])pushedOnly=1(?:&|$)'
             try {
                 if (Test-IsLocalServerAddress -Address $remoteAddress) {
-                    $nowTicks = [DateTime]::UtcNow.Ticks
-                    $cachedSpecs = $SyncState.SpecsCache
-                    if ($null -ne $cachedSpecs -and ($nowTicks - $cachedSpecs.Ticks) -lt ([TimeSpan]::FromMinutes(10).Ticks)) {
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $cachedSpecs.Value -Request $request -HeadOnly:$isHead
-                    } else {
-                        $specsValue = Get-HardwareSpecsValue
-                        $SyncState.SpecsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request -HeadOnly:$isHead
-                    }
+                    $maxAgeSec = if ($forceRefresh) { 3 } else { 600 }
+                    $specsValue = Get-CachedLocalHardwareSpecs -MaxAgeSeconds $maxAgeSec
+                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request -HeadOnly:$isHead
                 } else {
                     $remoteIpText = $remoteAddress.ToString()
-                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode
+                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode -ForceRefresh:$forceRefresh -PushedOnly:$pushedOnly
                     if ($null -ne $remoteSpecs) {
                         Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request -HeadOnly:$isHead
-                    } elseif ($fastMode) {
-                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ available = $false } -Request $request -HeadOnly:$isHead
                     } else {
-                        Send-JsonResponse -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Value @{ error = "PC klien tidak mengizinkan deteksi jarak jauh (WinRM/WMI). Gunakan deteksi browser atau perintah Manual Book." } -HeadOnly:$isHead
+                        Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ available = $false } -Request $request -HeadOnly:$isHead
                     }
                 }
             } catch {
-                if ($fastMode) {
-                    Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ available = $false } -Request $request -HeadOnly:$isHead
-                } else {
-                    Send-JsonResponse -Stream $stream -StatusCode 503 -StatusText "Service Unavailable" -Value @{ error = "Deteksi hardware tidak tersedia: $($_.Exception.Message)" } -HeadOnly:$isHead
-                }
+                Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ available = $false } -Request $request -HeadOnly:$isHead
             }
         } elseif ($path -eq "/api/import" -and $method -eq "POST") {
             try {
@@ -2240,9 +2536,9 @@ $exportFunctions = @(
     "Import-DatabaseCsvBytes", "Append-CsvCell", "Convert-RecordsToCsvBytes", "Write-DatabaseRecords",
     "ConvertTo-PeripheralCondition", "ConvertTo-InventoryRecord", "Test-TcpPortsOpenParallel",
     "ConvertFrom-MonitorEdidBytes", "Format-MonitorLabel", "Get-WmiOrCimInstances", "Get-MemoryDdrLabel",
-    "Get-StorageBrandName", "Format-StorageDriveSpec", "Get-HardwareSpecsValue", "Get-ClientScanScriptText",
-    "Get-InstalledPrinterNames", "Get-InstalledScannerNames", "Test-PrinterOffline", "Get-PeripheralNameKey", "Test-SamePeripheralModel", "ConvertFrom-PeripheralCsvText",
-    "Get-RemoteClientHardwareSpecs", "Compress-GzipBytes", "Test-AcceptsGzip", "Test-IfNoneMatch",
+    "Get-StorageBrandName", "Format-StorageDriveSpec", "Get-HardwareSpecsValue", "Get-CachedLocalHardwareSpecs", "Get-ClientScanScriptText",
+    "Get-InstalledPrinterNames", "Get-InstalledScannerNames", "Test-WiredPrinter", "Test-PrinterOffline", "Get-PeripheralNameKey", "Test-SamePeripheralModel", "ConvertFrom-PeripheralCsvText",
+    "Get-NetBiosHostNameFromIp", "Get-ClientHostNameFromIp", "Get-RemoteClientHardwareSpecs", "Compress-GzipBytes", "Test-AcceptsGzip", "Test-IfNoneMatch",
     "Send-NotModifiedResponse", "Send-HttpResponse", "Send-CachedPayloadResponse",
     "Get-IndexCacheEntry", "Get-AssetCacheEntry", "New-ItemsCacheEntry", "Get-ItemsCacheEntryUnlocked",
     "Get-ItemsCacheEntry", "Get-CachedDatabaseRecordsUnlocked", "Save-DatabaseRecordsAndRefreshCacheUnlocked",
@@ -2255,14 +2551,15 @@ foreach ($fnName in $exportFunctions) {
 }
 [void]$iss.Variables.Add((New-Object System.Management.Automation.Runspaces.SessionStateVariableEntry("SyncState", $SyncState, $null)))
 
-$pool = [runspacefactory]::CreateRunspacePool(2, 12, $iss, $Host)
+$pool = [runspacefactory]::CreateRunspacePool(2, 8, $iss, $Host)
+$pool.CleanupInterval = [TimeSpan]::FromMinutes(2)
 $pool.Open()
 
 $url = if ($serverIp -and $serverIp -ne "127.0.0.1") { "http://${serverIp}:$port/" } else { "http://localhost:$port/" }
-Write-Host "Yeay, aplikasi inventaris udah nyala di $url (akses lokal: http://localhost:$port/)"
+Write-Host "Server inventaris aktif di $url (akses lokal: http://localhost:$port/)"
 Write-Host "Database CSV: $databasePath"
-Write-Host "Server siap nerima koneksi dari jaringan. Kalau PC lain nggak bisa connect, izinin TCP $port di Windows Firewall dulu ya."
-Write-Host "Mau berhenti? Tekan Ctrl+C aja, santuy~"
+Write-Host "Server siap menerima koneksi dari jaringan. Jika PC lain belum terhubung, izinkan TCP $port di Windows Firewall."
+Write-Host "Tekan Ctrl+C untuk menghentikan server."
 
 $activeJobs = New-Object System.Collections.Generic.List[object]
 
@@ -2271,8 +2568,7 @@ $warmupPs = [powershell]::Create()
 $warmupPs.RunspacePool = $pool
 [void]$warmupPs.AddScript({
     try {
-        $specsValue = Get-HardwareSpecsValue
-        $SyncState.SpecsCache = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $specsValue }
+        $null = Get-CachedLocalHardwareSpecs -MaxAgeSeconds 600
     } catch {}
 })
 $warmupHandle = $warmupPs.BeginInvoke()

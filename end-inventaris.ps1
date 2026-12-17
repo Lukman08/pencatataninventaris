@@ -60,7 +60,7 @@ foreach ($pidItem in (Get-ServerProcessIds -ListenPort $port)) {
         Stop-Process -Id $pidItem -Force -ErrorAction Stop
         [void]$stopped.Add([string]$pidItem)
     } catch {
-        Write-Warning ("Waduh, proses $pidItem bandel nih, gagal dimatiin: " + $_.Exception.Message)
+        Write-Warning ("Proses $pidItem belum bisa dihentikan: " + $_.Exception.Message)
     }
 }
 
@@ -71,7 +71,7 @@ foreach ($leftover in @($startupErrorLog, $activeServerFile)) {
 }
 
 if ($stopped.Count -gt 0) {
-    Write-Host ("Oke fix, server inventaris udah dimatiin ya (PID: " + ($stopped -join ", ") + "). Istirahat dulu~ see you soon!")
+    Write-Host ("Server inventaris sudah dimatikan (PID: " + ($stopped -join ", ") + "). Aman, jendela ini bisa ditutup.")
 } else {
-    Write-Host "Eh, server inventarisnya lagi nggak nyala kok. Aman, nggak ada yang perlu dimatiin~"
+    Write-Host "Server inventaris memang sedang tidak aktif. Aman, tidak ada yang perlu dimatikan."
 }

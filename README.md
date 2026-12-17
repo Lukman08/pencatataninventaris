@@ -34,13 +34,13 @@ Ambil langsung versi terbaru dari repository [`Lukman08/pencatataninventaris`](h
 ## ✨ Fitur Utama & Peningkatan Terbaru
 
 - 🪟 **macOS Liquid Glass UI (Mode Terang & Gelap) + Bottom Dock**  
-  Tampilan kaca frosted modern dengan tombol **🌙 Gelap / ☀ Terang** di pojok kanan atas serta **macOS Dock** di bawah (`01 Home`, `02 Rekap ruangan`, `03 Ringkasan kondisi`, `04 Data inventaris`).
+  Tampilan kaca frosted berlapis (`backdrop-filter`, specular rim, serta dukungan `prefers-reduced-transparency`) dengan tombol **🌙 Gelap / ☀ Terang** di pojok kanan atas serta **macOS Dock** di bawah (`01 Home`, `02 Rekap ruangan`, `03 Ringkasan kondisi`, `04 Data inventaris`).
 - 🔐 **Access Gate (Kode Akses) & Mode Sleep Khusus PC Server (10 Menit)**  
-  Aplikasi aman di jaringan intranet karena dilindungi layar kunci kode akses setiap tab baru dibuka. Khusus di **PC Server** (deteksi IP lokal / `localhost`), apabila website terbuka tanpa aktivitas selama **10 menit**, aplikasi otomatis memasuki **Mode Sleep** ala macOS Lock Screen berlatar kaca blur lembut (mengunci tampilan, menjeda polling latar belakang, dan meminta konfirmasi **sandi / kode akses** kembali saat akan digunakan — tersedia juga tombol cepat **💤 Sleep 10m** di kanan atas). PC klien di jaringan **hanya** menampilkan fitur catatan & deteksi perangkat klien tanpa tombol **Sleep**, **Export Rekap**, **Import CSV**, **Export**, maupun tab administrasi server (**Manual Book** klien hanya menampilkan 1 panduan gabungan **Mulai Cepat & Deteksi Otomatis**). *(Hubungi **Team IT** untuk mendapatkan kode akses.)*
-- ⚡ **Deteksi Perangkat Langsung & Konversi Storage Otomatis (Windows 7 – Windows 11)**  
-  Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — otomatis terbaca secara non-blocking lewat server/WinRM maupun browser. Kapasitas **Hardisk/SSD** yang terbaca OS (`~111 GB`, `~238 GB`, `~465 GB`, `~476 GB`, `~931 GB`, dst.) otomatis dikonversi ke ukuran komersial mulai **120 GB hingga TB** dalam format **`Merk (Size)`** (mis. `V-GEN (512 GB); WD (1 TB)`), dilengkapi deteksi tipe **RAM DDR**. Untuk PC client workgroup **Windows 7 (PowerShell 2.0) hingga Windows 11** tanpa download `.bat`, salin 1 baris perintah dari **Manual Book** ke **Command Prompt (CMD) / PowerShell**!
-- 🏥 **Daftar Gedung & Ruangan Lengkap (Termasuk ICU 1, ICU 2, KIDANG MAS, IGD VK, MCU, KESLING, KASIR MCU, MJKN & LANSIA)**  
-  Mendukung seluruh area rumah sakit/kantor, termasuk **KIDANG MAS** (serta `GINCU 2–4`, `NICU`, `ICU 1`, `ICU 2`, dll.) pada **RUANG RAWAT INAP**, **IGD VK** & **MCU** pada **POLIKLINIK** (Rawat Jalan), **KESLING** pada **UNIT**, **KASIR MCU** pada **KASIR**, serta **MJKN & LANSIA** pada **PENDAFTARAN**. Formulir **Tambah / Edit data** juga dirancang anti-tertutup tidak sengaja *(hanya tertutup lewat tombol **`×`** / **Batal**)* sehingga isian tidak hilang jika terklik di luar kotak atau menekan `Esc`.
+  Aplikasi aman di jaringan intranet karena dilindungi layar kunci kode akses setiap tab baru dibuka. Khusus di **PC Server** (deteksi IP lokal / `localhost`), apabila website terbuka tanpa aktivitas selama **10 menit**, aplikasi otomatis memasuki **Mode Sleep** ala macOS Lock Screen berlatar kaca blur lembut (mengunci tampilan, menjeda polling latar belakang, dan meminta konfirmasi **sandi / kode akses** kembali saat akan digunakan — tersedia juga tombol cepat **💤 Sleep 10m** di kanan atas). PC klien di jaringan **hanya** menampilkan fitur catatan & deteksi perangkat klien tanpa tombol **Sleep**, **Export Rekap**, **Import CSV**, **Export**, maupun tab administrasi server (**Manual Book** klien difokuskan pada deteksi otomatis & pengisian data tanpa bagian mulai-cepat server). *(Hubungi **Team IT** untuk mendapatkan kode akses.)*
+- ⚡ **Deteksi Perangkat Otomatis & Cepat (Server & Client) + Copy-Paste PowerShell (Windows 7 – Windows 11)**  
+  Saat halaman dibuka atau tombol **`⌕ Deteksi spesifikasi PC ini`** diklik di **PC Server** maupun **PC Klien**, spesifikasi langsung terdeteksi otomatis (**Nama PC**, **Merk/Model**, **CPU**, **RAM + DDR**, **Hardisk/SSD**, **Monitor**, **Printer Kabel**, **Scanner**) dan tampil sebagai ringkasan chip di hero serta otomatis masuk ke formulir. Kapasitas **Hardisk/SSD** (`~111 GB`, `~238 GB`, `~465 GB`, `~931 GB`, dst.) otomatis dikonversi ke ukuran komersial **`Merk (Size)`**. Untuk PC klien workgroup tanpa WinRM/WMI, cukup salin 1 baris perintah **PowerShell** dari **Manual Book** (tanpa download `.bat`, bebas proxy stall & `Expect100Continue`) — hasil deteksi langsung masuk otomatis dalam hitungan detik!
+- 🏥 **Daftar Gedung & Ruangan Lengkap + Tahun Inventaris Bebas**  
+  Mendukung seluruh area rumah sakit/kantor, termasuk **KIDANG MAS** (`GINCU 2–4`, `NICU`, `ICU 1`, `ICU 2`, dll.) pada **RUANG RAWAT INAP**, **IGD VK** & **MCU** pada **POLIKLINIK**, **KESLING** pada **UNIT**, **KASIR MCU** pada **KASIR**, serta **MJKN & LANSIA** pada **PENDAFTARAN**. **Tahun inventaris** tidak dibatasi rentang tahun tertentu, cukup menggunakan format **4 digit angka** (mis. `2026`). Formulir **Tambah / Edit data** juga dirancang anti-tertutup tidak sengaja *(hanya tertutup lewat tombol **`×`** / **Batal**)* sehingga isian tidak hilang jika terklik di luar kotak atau menekan `Esc`.
 - 📊 **Rekap Ruangan Interaktif**  
   Jumlah PC, Monitor, Printer, dan Scanner otomatis dijumlahkan per gedung & ruangan dengan total keseluruhan di bagian bawah tabel, kolom pencarian cepat, tombol **Export Rekap** (**CSV**, **PDF**, **Word `.docx`**), serta **klik baris ruangan** untuk langsung memfilter daftar perangkat!
 - 🏢 **Proporsi Kesehatan PC, Filter Gedung & Kondisi Interaktif**  
@@ -53,12 +53,12 @@ Ambil langsung versi terbaru dari repository [`Lukman08/pencatataninventaris`](h
   Generate QR Code untuk tiap unit perangkat, unduh sebagai PNG, atau langsung cetak label stiker.
 - 📥 **Import CSV Anti-Duplikat & Multi-Format Export (Khusus PC Server)**  
   Khusus di **PC Server**: tombol **Export Rekap**, **↑ Import CSV** *(aman, popup persentase progres ala macOS tanpa menimpa data lama, dan otomatis memberitahu jika datanya sudah sama semua)*, serta **Export** (**CSV**, **PDF**, **Word `.docx`**) tersedia langsung — sementara pada PC klien tombol-tombol ini otomatis disembunyikan.
-- 🖨️ **Deteksi Printer & Scanner Otomatis**  
-  Hanya printer (tanpa printer virtual seperti PDF/XPS/Fax) dan scanner yang sedang **aktif (bukan offline)** yang terdeteksi; perangkat multifungsi yang merk/model printer & scanner-nya sama cukup ditampilkan pada **Printer** saja (tidak diduplikasi ke Scanner). Saat **＋ Tambah data**, bagian **Ada printer?** dan **Ada scanner?** selalu tetap tampil: jika terdeteksi, otomatis disetel ke **Ya** dengan jumlah & model terisi otomatis; jika tidak terdeteksi, otomatis disetel ke **Tidak** dan tetap dapat diubah manual kapan saja. Tahun inventaris & kondisi tetap diisi manual.
+- 🖨️ **Deteksi Printer Kabel & Scanner Otomatis**  
+  Hanya printer aktif yang **tersambung langsung lewat kabel** (USB/LPT/COM — printer sharing/jaringan maupun virtual PDF/XPS/Fax tidak ditampilkan) dan scanner aktif yang terdeteksi; perangkat multifungsi yang merk/model printer & scanner-nya sama cukup ditampilkan pada **Printer** saja (tidak diduplikasi ke Scanner). Saat **＋ Tambah data**, bagian **Ada printer?** dan **Ada scanner?** selalu tetap tampil: jika terdeteksi, otomatis disetel ke **Ya** dengan jumlah & model terisi otomatis; jika tidak terdeteksi, otomatis disetel ke **Tidak** dan tetap dapat diubah manual kapan saja. Tahun inventaris & kondisi tetap diisi manual.
 - 📄 **Format Printer & Scanner di CSV/PDF/Word**  
   Hasil ekspor kini menampilkan `Printer 1: EPSON L3210 · Tahun 2024 · Kondisi Baik` (kolom **Printer** & **Scanner** tunggal di CSV; Import CSV tetap membaca format ini maupun format kolom lama).
 - 🚀 **Super Ringan, Multi-Klien & Fast Sync**  
-  Server mendukung koneksi paralel (`RunspacePool` 2–12 thread), pembacaan HTTP *chunked buffer*, `/favicon.ico` & `/api/specs?mode=fast` tanpa error log, pembacaan/penulisan CSV cepat (`TextFieldParser` + `StringBuilder`), serialisasi JSON cepat (`JavaScriptSerializer`), pre-warm cache spesifikasi server, kompresi **Gzip**, **ETag + `304 Not Modified`**, tombol pill **Server aktif** 1-klik salin URL, segmented control & traffic lights ala macOS pada seluruh modal, serta rendering GPU/DOM super ringan (tanpa animasi idle, single-pass `backdrop-filter`, `content-visibility`, dan cache elemen filter/sort) agar mulus dibuka dari klien mana pun!
+  Server mendukung koneksi paralel (`RunspacePool` 2–8 thread dengan pembersihan idle otomatis), penulisan header + body HTTP dalam satu paket (`NoDelay` + coalesced buffer), pembacaan HTTP *chunked buffer*, `/favicon.ico` & `/api/specs?mode=fast` tanpa error log, pembacaan/penulisan CSV cepat (`TextFieldParser` + `StringBuilder`), serialisasi JSON cepat (`JavaScriptSerializer`), pre-warm cache spesifikasi server, kompresi **Gzip**, **ETag + `304 Not Modified`**, tombol pill **Server aktif** 1-klik salin URL, segmented control & traffic lights ala macOS pada seluruh modal, serta rendering GPU/DOM super ringan (`backdrop-filter` khusus lapisan mengambang, `content-visibility`, dedupe cache snapshot, dan cache elemen filter/sort) agar mulus dibuka dari server maupun klien!
 
 ---
 
@@ -108,7 +108,7 @@ end-inventaris.bat
 
 1. Pastikan komputer server sedang menjalankan `start-inventaris.bat`.
 2. Hubungkan PC/laptop/HP ke jaringan LAN atau Wi-Fi kantor yang sama.
-3. Buka Chrome / Edge / Safari / Firefox, lalu ketik alamat IP server *(atau klik pill **Server aktif** di kanan atas untuk menyalin URL langsung)*:
+3. Buka Chrome / Edge / Safari / Firefox, lalu ketik alamat IP server *(atau klik pill **Server aktif** di kanan atas PC Server untuk menyalin URL langsung)*:
    ```text
    http://<IP-KOMPUTER-SERVER>:8765/
    ```
@@ -116,20 +116,14 @@ end-inventaris.bat
 4. Masukkan kode akses dari **Team IT**, dan aplikasi siap dipakai bersama secara real-time tanpa mode sleep! ✨
 
 ### ⚡ Tips Deteksi PC Client Lengkap (Support Windows 7 – Windows 11)
-- Jika jaringan sudah mengizinkan remote WinRM/WMI, spesifikasi PC client terbaca otomatis saat dibuka.
-- Jika belum aktif (PC workgroup biasa, berlaku untuk **Windows 7 hingga Windows 11**), lakukan 3 langkah cepat ini tanpa download `.bat`:
-  1. Buka **▤ Manual Book** (Mulai Cepat & Deteksi Otomatis) → klik **Salin Perintah**.
-  2. Tempel (**`Ctrl + V`**) lalu tekan **Enter** *(IP server otomatis terisi sesuai server aktif)*. Pilih sesuai aplikasi yang dibuka:
-     - **Command Prompt (CMD)**, Windows 7 sampai terbaru:
-       ```text
-       %SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan') | iex"
-       ```
-     - **PowerShell** (juga jalan di CMD bila `powershell` ada di PATH):
-       ```text
-       powershell -w hidden -nop -ep bypass -c "(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
-       ```
-     *(Versi CMD memakai `%SystemRoot%`, sehingga hanya untuk CMD — jangan ditempel di PowerShell.)*
-  3. Klik **⌕ Deteksi spesifikasi PC ini** di halaman depan — semua spesifikasi (termasuk RAM DDR & kapasitas storage komersial `120 GB`–`TB`) langsung terdeteksi lengkap! 🚀
+- Jika jaringan sudah mengizinkan remote WinRM/WMI, spesifikasi PC client (termasuk printer kabel & scanner) langsung terbaca otomatis saat halaman dibuka.
+- Jika belum aktif (PC workgroup biasa, **Windows 7 hingga Windows 11**), cukup copy-paste 1 baris PowerShell dari **▤ Manual Book**:
+  1. Buka **▤ Manual Book** → klik **Salin Perintah PowerShell**.
+  2. Tempel di **PowerShell** (atau **Win + R**) lalu tekan **Enter**:
+     ```text
+     powershell -w hidden -nop -ep bypass -c "$w=New-Object Net.WebClient;$w.Proxy=$null;$w.DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
+     ```
+  3. Kembali ke browser — spesifikasi lengkap (Nama PC, Merk, Processor, RAM DDR, Storage, Monitor, Printer Kabel, Scanner) langsung masuk otomatis dalam hitungan detik! 🚀
 
 ---
 

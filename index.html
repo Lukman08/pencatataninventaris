@@ -438,10 +438,6 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .form-section:nth-of-type(6) { --section-accent: #e06b12; --section-soft: #fff2e4; }
 :root[data-theme="dark"] .form-section:nth-of-type(odd) { --section-accent: #4da8ff; --section-soft: rgba(77, 168, 255, .18); }
 :root[data-theme="dark"] .form-section:nth-of-type(even) { --section-accent: #ff9a3c; --section-soft: rgba(255, 154, 60, .18); }
-.form-section[data-tone="a"] { --section-accent: #007aff; --section-soft: #eaf3ff; }
-.form-section[data-tone="b"] { --section-accent: #e06b12; --section-soft: #fff2e4; }
-:root[data-theme="dark"] .form-section[data-tone="a"] { --section-accent: #4da8ff; --section-soft: rgba(77, 168, 255, .18); }
-:root[data-theme="dark"] .form-section[data-tone="b"] { --section-accent: #ff9a3c; --section-soft: rgba(255, 154, 60, .18); }
 .form-section:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--section-accent) 16%, transparent); }
 .form-section legend { padding: 0 7px; color: var(--section-accent); font-size: 13px; font-weight: 800; }
 .section-number { display: inline-grid; width: 23px; height: 23px; margin-right: 5px; place-items: center; border-radius: 8px; background: var(--section-soft); color: var(--section-accent); font-size: 11px; }
@@ -1344,7 +1340,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
             <div class="manual-panel" id="manualDataPanel" data-manual-panel="data" hidden>
               <h3>1. Tambah, Detail, Edit &amp; Hapus (Anti-Tertutup Tidak Sengaja)</h3>
               <ol>
-                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>POLIKLINIK / Rawat Jalan: termasuk IGD &amp; IGD VK</strong>, <strong>RUANG RAWAT INAP: GINCU 2–4, NICU, ICU 1, ICU 2, KIDANG MAS, dll.</strong>, serta <strong>PENDAFTARAN: termasuk MJKN &amp; LANSIA</strong>; <strong>Identitas &amp; Spesifikasi PC</strong>; dan <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
+                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>POLIKLINIK / Rawat Jalan: termasuk IGD, IGD VK &amp; MCU</strong>, <strong>RUANG RAWAT INAP: GINCU 2–4, NICU, ICU 1, ICU 2, KIDANG MAS, dll.</strong>, <strong>UNIT: termasuk KESLING</strong>, <strong>KASIR: termasuk KASIR MCU</strong>, serta <strong>PENDAFTARAN: termasuk MJKN &amp; LANSIA</strong>; <strong>Identitas &amp; Spesifikasi PC</strong>; dan <strong>Monitor</strong>) dengan tahun inventaris antara <code>2005</code> hingga tahun berjalan.</li>
                 <li>Saat sedang mengisi formulir, jendela modal hanya tertutup jika Anda mengeklik tombol <strong>×</strong> (atau <strong>Batal</strong> / selesai menyimpan) sehingga tidak hilang akibat klik tidak sengaja di luar kotak formulir.</li>
                 <li>Bagian <strong>Printer</strong> (maks. 5), <strong>Scanner</strong> (maks. 5), dan <strong>Catatan</strong> bersifat opsional. Klik nama lokasi atau ikon <strong>👁</strong> untuk melihat detail lengkap aset, ikon <strong>QR</strong> untuk cetak stiker, <strong>✎</strong> untuk edit, dan <strong>×</strong> untuk hapus.</li>
               </ol>
@@ -2499,11 +2495,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("editId").value = "";
     Object.keys(PERIPHERALS).forEach(function (kind) {
       const el = peripheralEls(kind);
+      el.has.value = "tidak";
       el.container.innerHTML = "";
       el.fields.hidden = true;
       el.countField.hidden = true;
     });
-    showAllPeripheralSections();
     document.getElementById("formTitle").textContent = "Tambah data inventaris";
     document.getElementById("submitButton").textContent = "＋ Simpan data";
     document.getElementById("cancelEdit").hidden = true;
@@ -2569,7 +2565,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "MAWAR", "THT", "GIGI", "OBGYN", "BEDAH", "JANTUNG 2", "BEDAH SARAF", "SARAF",
       "ANAK 1", "JANTUNG 1", "DALAM1", "DALAM2", "GERIATRI", "KULIT", "FISIOTERAPI",
       "ANAK 2", "REHAB MEDIK", "ORTHOPEDI", "MELATI", "DOTS", "THALASEMIA",
-      "HEMODIALISA", "TB RO", "IGD", "IGD VK"
+      "HEMODIALISA", "TB RO", "IGD", "IGD VK", "MCU"
     ],
     "RUANG RAWAT INAP": [
       "GINCU 2", "GINCU 3", "GINCU 4", "NICU", "ICU 1", "ICU 2", "MANALAGI 1", "MANALAGI 2",
@@ -2579,10 +2575,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "DEPO RANAP", "DEPO RAJAL", "DEPO IGD", "DEPO GUDANG", "DEPO IBS"
     ],
     "UNIT": [
-      "JKN", "PMKP", "PKRS", "KOMPER", "KOMDIK", "IPSRS", "RT", "IT", "GIZI", "LAUNDRY", "PPI"
+      "JKN", "PMKP", "PKRS", "KOMPER", "KOMDIK", "IPSRS", "RT", "IT", "GIZI", "LAUNDRY", "PPI", "KESLING"
     ],
     "KASIR": [
-      "KASIR RAJAL", "KASIR RANAP"
+      "KASIR RAJAL", "KASIR RANAP", "KASIR MCU"
     ],
     "PENDAFTARAN": [
       "PENDAFTARAN RANAP", "PENDAFTARAN IGD", "PENDAFTARAN RAJAL & APM", "MEDREK KANTOR", "MJKN & LANSIA"
@@ -2698,8 +2694,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       count: document.getElementById(cfg.count),
       countField: document.getElementById(kind + "CountField"),
       fields: document.getElementById(kind + "Fields"),
-      container: document.getElementById(kind + "FieldsContainer"),
-      section: has.closest("fieldset")
+      container: document.getElementById(kind + "FieldsContainer")
     };
   }
 
@@ -2762,50 +2757,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
   });
 
-  // Nomor bagian & warna aksen mengikuti bagian yang tampil (printer/scanner bisa disembunyikan otomatis).
-  function renumberFormSections() {
-    let number = 0;
-    form.querySelectorAll("fieldset.form-section").forEach(function (fieldset) {
-      if (fieldset.hidden) return;
-      number += 1;
-      const badge = fieldset.querySelector(".section-number");
-      if (badge) badge.textContent = String(number);
-      fieldset.dataset.tone = number % 2 === 1 ? "a" : "b";
-    });
-  }
-
-  function showAllPeripheralSections() {
-    Object.keys(PERIPHERALS).forEach(function (kind) {
-      peripheralEls(kind).section.hidden = false;
-    });
-    renumberFormSections();
-  }
-
-  // Isi printer/scanner dari hasil deteksi. specs.printers / specs.scanners:
-  //   array  -> hasil deteksi (kosong = tidak ada perangkat, bagian form disembunyikan)
-  //   null   -> tidak diketahui (mis. deteksi browser), form tetap manual.
+  // Isi printer/scanner dari hasil deteksi. Bagian "Ada printer?" / "Ada scanner?"
+  // selalu tetap tampil; bila tidak terdeteksi, nilainya disetel ke "Tidak".
   function applyDetectedPeripherals(specs, overwrite) {
     const applied = [];
     if (!specs || document.getElementById("editId").value) return applied;
     Object.keys(PERIPHERALS).forEach(function (kind) {
       const el = peripheralEls(kind);
-      const names = Array.isArray(specs[el.cfg.plural]) ? specs[el.cfg.plural].slice(0, PERIPHERAL_MAX) : null;
-      if (!names) return;
+      const raw = specs[el.cfg.plural];
+      const names = Array.isArray(raw) ? raw.slice(0, PERIPHERAL_MAX) : [];
       const current = collectPeripheralValues(kind);
       const hasUserInput = current.some(function (entry, index) {
         return entry.year || entry.condition || (entry.model && entry.model !== names[index]);
       });
-      if (hasUserInput && !overwrite) return;
+      if (!overwrite && (hasUserInput || (names.length === 0 && el.has.value === "ya"))) return;
       const values = names.map(function (name, index) {
         return { model: name, year: current[index].year, condition: current[index].condition };
       });
       el.has.value = values.length ? "ya" : "tidak";
       if (values.length) el.count.value = String(values.length);
       updatePeripheralFields(kind, values);
-      el.section.hidden = values.length === 0;
       if (values.length) applied.push(values.length + " " + el.cfg.unit);
     });
-    renumberFormSections();
     return applied;
   }
 
@@ -3517,7 +3490,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let detailReturnFocus = null;
 
   function openEditForm(item) {
-    showAllPeripheralSections();
     document.getElementById("editId").value = item.id;
     populateBuildingFields(item.building, item.room);
     const pcDetails = parsePcSpecification(item.pcModel, item.pcSpecification);

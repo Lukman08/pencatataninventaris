@@ -146,9 +146,9 @@ Alih-alih menggunakan `HttpListener` (yang membutuhkan hak Administrator untuk r
 | `DELETE` | `/api/items/{id}` | Menghapus record berdasarkan `id`, menomori ulang `no`, dan menyimpan CSV | `200 OK` JSON `{ items: [...] }` + `ETag` / `404 Not Found` |
 | `POST` | `/api/import` | Mengimpor berkas CSV UTF-8 secara *append-only* dengan deteksi duplikat 3 lapis (lihat 3.4) | `200 OK` JSON `{ items, added, skipped, total }` + `ETag` / `400` |
 | `GET`, `HEAD` | `/api/export` | Mengunduh seluruh database dalam format CSV 45-kolom penuh (`inventaris-YYYY-MM-DD.csv`) | `200 OK` (`text/csv; charset=utf-8`, `Content-Disposition: attachment`) |
-| `GET`, `HEAD` | `/api/specs` (`?mode=fast`, `?refresh=1`, `?pushedOnly=1`) | Mengembalikan spesifikasi hardware pemanggil (PC Server lokal atau PC Klien remote) | `200 OK` JSON spesifikasi / `{ partial: true, machineName }` / `{ available: false }` |
-| `GET`, `HEAD` | `/api/scan` | Menghasilkan skrip PowerShell 2.0/.NET 2.0 untuk dijalankan di PC klien workgroup | `200 OK` (`text/plain; charset=utf-8`) |
-| `POST` | `/api/client-specs` | Menerima JSON spesifikasi dari skrip `/api/scan` klien & menyimpannya ke `PushedClientSpecs[IP]` | `200 OK` JSON `{ ok: true }` / `400` |
+| `GET`, `HEAD` | `/api/specs` (`?mode=fast`, `?refresh=1`, `?pushedOnly=1`, `?t=<token>`) | Mengembalikan spesifikasi hardware pemanggil (PC Server lokal atau PC Klien remote via token/IP push maupun WinRM/WMI) | `200 OK` JSON spesifikasi / `{ partial: true, machineName }` / `{ available: false }` |
+| `GET`, `HEAD` | `/api/scan` (`?t=<token>`) | Menghasilkan skrip PowerShell 2.0/.NET 2.0 (ASCII murni, toleran error WMI, retry 2×) untuk dijalankan di PC klien workgroup | `200 OK` (`text/plain; charset=utf-8`) |
+| `POST` | `/api/client-specs` (`?t=<token>`) | Menerima JSON spesifikasi dari skrip `/api/scan` klien & menyimpannya ke `PushedClientSpecs[IP]` dan `PushedClientSpecs["tok:<token>"]` | `200 OK` JSON `{ ok: true }` / `400` |
 | `OPTIONS` | `*` | Preflight CORS/Allow header | `204 No Content` (`Allow: GET, HEAD, POST, DELETE, OPTIONS`) |
 | *(error)* | *Semua route* | Kesalahan I/O atau file lock Excel mengembalikan pesan diagnostik JSON | `500 Internal Server Error` `{ error }` / `405` / `404` |
 
@@ -164,7 +164,7 @@ Baris yang cocok dengan salah satu kunci dilewati (`skipped`), sedangkan baris u
 
 ### 3.5 Subsistem Deteksi Hardware Otomatis
 
-Seluruh fungsi deteksi hardware pada `server.ps1` (baris 908–1575) ditulis agar **kompatibel mundur hingga PowerShell 2.0 / .NET 2.0** (Windows 7 hingga Windows 11), karena blok fungsi yang sama juga diekstrak secara dinamis oleh `Get-ClientScanScriptText` untuk endpoint `/api/scan`.
+Seluruh fungsi deteksi hardware pada `server.ps1` (baris 908–1575) ditulis agar **kompatibel mundur hingga PowerShell 2.0 / .NET 2.0** (Windows 7 hingga Windows 11 — bebas `[string]::IsNullOrWhiteSpace` dan bebas karakter non-ASCII), karena blok fungsi yang sama diekstrak oleh `Get-ClientScanScriptText` untuk endpoint `/api/scan` dengan template token `__INVENTARIS_TOKEN_QS__`.
 
 ```mermaid
 sequenceDiagram
@@ -172,12 +172,12 @@ sequenceDiagram
     participant S as server.ps1
     participant W as PC Target (WMI / WinRM / PS Agent)
 
-    B->>S: GET /api/specs?mode=fast
+    B->>S: GET /api/specs?mode=fast&t=<token>
     alt Pemanggil adalah PC Server (LocalIpSet)
         S->>S: Cek SpecsCache (TTL 600s) -> Get-HardwareSpecsValue (Lokal)
         S-->>B: 200 OK { machineName, model, ram, hardDisk, processor, monitorModel, printers[], scanners[] }
     else Pemanggil adalah PC Klien LAN
-        S->>S: Cek PushedClientSpecs[ClientIP] (TTL 12j)
+        S->>S: Cek PushedClientSpecs["tok:<token>"] lalu PushedClientSpecs[ClientIP] (TTL 12j)
         alt Data push sudah tersedia
             S-->>B: 200 OK (Spesifikasi lengkap dari Push Agent)
         else Belum ada push & !pushedOnly
@@ -187,12 +187,12 @@ sequenceDiagram
                 S-->>B: 200 OK (Spesifikasi lengkap remote CIM/WMI)
             else Gagal CIM/WMI (Workgroup / Firewall)
                 S-->>B: 200 OK { partial: true, machineName } atau { available: false }
-                Note over B: Browser tampilkan spek fallback + chip ringkasan + 1x upgrade probe /api/specs?refresh=1
-                B->>B: Watcher adaptif pushedOnly=1 (300ms -> 600ms -> 1200ms)
-                W->>S: User jalankan perintah PowerShell /api/scan dari Manual Book
-                W->>S: POST /api/client-specs (JSON lengkap)
-                B->>S: GET /api/specs?mode=fast&pushedOnly=1
-                S-->>B: 200 OK (Spesifikasi lengkap -> chip & form otomatis terisi)
+                Note over B: Browser tampilkan spek fallback + panel cepat PowerShell inline (Hero & Form)
+                B->>B: Watcher adaptif pushedOnly=1&t=<token> (300ms -> 600ms -> 1200ms)
+                W->>S: User salin & jalankan perintah PowerShell bebas-$ (/api/scan?t=<token>)
+                W->>S: POST /api/client-specs?t=<token> (JSON lengkap, retry 2x)
+                B->>S: GET /api/specs?mode=fast&pushedOnly=1&t=<token>
+                S-->>B: 200 OK (Spesifikasi lengkap -> chip & form terisi otomatis, bar cepat tersembunyi)
             end
         end
     end
@@ -335,7 +335,7 @@ Frontend menentukan `isServerPcHost` dari hostname lokal (`localhost`, `127.0.0.
   - Deteksi berjalan otomatis saat halaman dibuka dan dapat dipicu ulang melalui tombol `⌕ Deteksi spesifikasi PC ini` (tanpa modal terpisah), langsung menampilkan chip ringkasan di hero (`#heroSpecChips`) dan mengisi banner formulir.
   - Seluruh fetch `/api/specs` dilindungi timeout `AbortController` (`800–1200 ms` untuk `mode=fast`/`pushedOnly`, `2800 ms` untuk scan klien, `6000 ms` untuk server).
   - Pada **PC Server**, apabila prefetch `/api/specs?mode=fast` gagal atau mengembalikan `{ available: false }`, frontend melakukan *retry* otomatis ke `/api/specs?refresh=1` (hingga 2× jeda 400 ms) sehingga spesifikasi server langsung terbaca penuh saat start.
-  - Pada **PC Klien**, jika `/api/specs?mode=fast` belum lengkap, browser menampilkan spek browser instan sambil memicu 1× *background upgrade probe* (`/api/specs?refresh=1`), dan bila masih terblokir firewall workgroup, pengguna cukup menjalankan 1 baris perintah PowerShell `/api/scan` dari **Manual Book** sementara `startClientScanWatcher()` melakukan polling adaptif (`300 ms → 600 ms → 1200 ms`, jeda otomatis saat tab hidden) dan pengecekan fokus tab (`500 ms` throttle). Fallback browser memanfaatkan `navigator.userAgentData.getHighEntropyValues`, `navigator.hardwareConcurrency`, `navigator.deviceMemory`, renderer GPU WebGL `WEBGL_debug_renderer_info`, dan `window.getScreenDetails()` / `window.screen`.
+  - Pada **PC Klien**, jika `/api/specs?mode=fast&t=<token>` belum lengkap, browser menampilkan spek browser instan sambil memicu 1× *background upgrade probe* (`/api/specs?refresh=1&t=<token>`). Bila PC berstatus workgroup tanpa remote WMI, UI otomatis menampilkan bar cepat inline **#clientQuickScanBar** (di Hero) dan **#formClientQuickScan** (di modal Tambah Data) — tersembunyi di PC Server dan otomatis menghilang begitu seluruh spek klien terisi. Perintah PowerShell satu baris menggunakan sintaks bebas-`$` (`[Net.WebRequest]::DefaultWebProxy=[Net.GlobalProxySelection]::GetEmptyWebProxy();(New-Object Net.WebClient).DownloadString('.../api/scan?t=<token>')|iex`) agar aman ditempel langsung ke **PowerShell**, **CMD**, maupun **Win + R** tanpa error ekspansi variabel, sementara `startClientScanWatcher()` memantau `/api/specs?mode=fast&pushedOnly=1&t=<token>` (`300 ms → 600 ms → 1200 ms`, jeda saat tab hidden) dan `checkPushedClientSpecsOnFocus()` mengecek ulang saat fokus kembali ke browser. Fallback browser memanfaatkan `navigator.userAgentData.getHighEntropyValues`, `navigator.hardwareConcurrency`, `navigator.deviceMemory`, renderer GPU WebGL `WEBGL_debug_renderer_info`, dan `window.getScreenDetails()` / `window.screen`.
 - **QR Code & Cetak Label (`#qrModal`):**
   - Menggunakan pustaka embedded `qrcode-generator` (level koreksi `M`, fallback `L`, mode `Byte` UTF-8) yang digambar ke `<canvas>` lebar 640 px beserta caption lokasi & nama PC.
   - Mendukung unduh `.png` dan cetak stiker label (lebar `60mm` pada `@page margin: 10mm`).
@@ -392,7 +392,7 @@ Frontend menentukan `isServerPcHost` dari hostname lokal (`localhost`, `127.0.0.
 | **Penanda Port Aktif** | `%TEMP%\inventaris-server-active.txt` |
 | **Gagal simpan database CSV** | Tutup file `database\datainventarisit2026.csv` apabila sedang terbuka/terkunci di Microsoft Excel. |
 | **Tampilan lama masih muncul** | Lakukan hard refresh (`Ctrl + F5`) dan restart server (`end-inventaris.bat` → `start-inventaris.bat`). |
-| **Deteksi klien workgroup terbatas** | Jalankan perintah satu baris dari *Manual Book* atau modal deteksi (`DownloadString('http://<IP>:8765/api/scan')\|iex`) di PC klien. |
+| **Deteksi klien workgroup terbatas** | Salin 1 baris perintah bebas-`$` dari bar cepat inline atau *Manual Book* (`[Net.WebRequest]::DefaultWebProxy=[Net.GlobalProxySelection]::GetEmptyWebProxy();(New-Object Net.WebClient).DownloadString('http://<IP>:8765/api/scan')\|iex`) dan tempel ke Win + R / PowerShell / CMD pada PC klien. |
 
 ### 7.3 Utang Teknis & Rekomendasi Pengembangan
 

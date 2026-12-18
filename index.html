@@ -294,6 +294,63 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .spec-chip[data-ok="true"] { border-color: rgba(40, 180, 126, .34); background: rgba(40, 180, 126, .09); }
 .spec-chip-dot { color: #1fa873; font-weight: 850; }
 
+.client-quick-scan {
+  margin-top: 10px; padding: 10px 13px;
+  border: 1px solid rgba(0, 122, 255, .26); border-radius: 14px;
+  background: linear-gradient(135deg, var(--blue-soft), var(--surface-soft));
+  display: flex; flex-direction: column; gap: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+  transition: box-shadow .22s ease, border-color .22s ease;
+}
+.client-quick-scan.is-form-inline { margin: 0 0 14px; }
+.client-quick-scan.is-attention {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft), 0 8px 20px rgba(0, 122, 255, .14);
+}
+.client-quick-scan[hidden] { display: none !important; }
+.client-quick-scan-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+}
+.client-quick-scan-title {
+  margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink);
+}
+.client-quick-scan-title strong { color: var(--blue-dark); }
+.client-quick-scan-title kbd {
+  display: inline-block; padding: 1px 6px; margin: 0 1px;
+  border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-card); color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px; font-weight: 700;
+  box-shadow: 0 1px 0 var(--line);
+}
+.client-quick-scan-state {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-soft);
+  color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.client-quick-scan-state.is-waiting {
+  border-color: rgba(0, 122, 255, .36); background: var(--blue-soft); color: var(--blue-dark);
+}
+.client-quick-scan-state.is-waiting::before {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--blue);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, .20); content: "";
+}
+.client-quick-scan-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.client-quick-scan-code {
+  flex: 1 1 280px; min-width: 0; overflow-x: auto; white-space: nowrap;
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-input); color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px;
+  user-select: all;
+}
+.client-quick-scan-btn {
+  min-height: 34px; padding: 6px 14px; border-radius: 10px;
+  font-size: 12px; white-space: nowrap; flex: 0 0 auto;
+}
+
 .stats {
   margin-bottom: 22px; padding: 20px; overflow: hidden; contain: layout style; content-visibility: auto; contain-intrinsic-size: 280px;
   border: 1px solid var(--glass-border); border-radius: 22px;
@@ -966,6 +1023,16 @@ body.is-sleeping .access-help strong { color: #ffffff; }
         <button class="btn btn-secondary hero-detect-button" id="heroDetectSpecsButton" type="button">⌕ Deteksi spesifikasi PC ini</button>
       </div>
       <div class="spec-chips-row" id="heroSpecChips" hidden aria-label="Ringkasan spesifikasi terdeteksi"></div>
+      <div class="client-quick-scan" id="clientQuickScanBar" hidden aria-label="Deteksi lengkap spesifikasi PC klien lewat PowerShell">
+        <div class="client-quick-scan-head">
+          <p class="client-quick-scan-title"><strong>⚡ Deteksi lengkap PC Klien:</strong> Klik <strong>Salin Perintah</strong> → tekan <kbd>Win + R</kbd> (atau buka PowerShell) → <kbd>Ctrl + V</kbd> → <kbd>Enter</kbd></p>
+          <span class="client-quick-scan-state" id="clientQuickScanState">Siap disalin</span>
+        </div>
+        <div class="client-quick-scan-row">
+          <code class="client-quick-scan-code" id="heroClientScanCmd"></code>
+          <button class="btn btn-primary copy-cmd-button client-quick-scan-btn" id="heroCopyScanCmdBtn" type="button" data-copy-target="heroClientScanCmd" data-copy-notice="Perintah PowerShell disalin! Tekan Win + R (atau PowerShell) → Ctrl + V → Enter. Hasil otomatis masuk.">Salin Perintah PowerShell</button>
+        </div>
+      </div>
     </section>
 
     <nav class="section-nav" aria-label="Navigasi bagian utama">
@@ -1134,6 +1201,16 @@ body.is-sleeping .access-help strong { color: #ffffff; }
           <div class="form-specs-banner" id="formSpecsBanner" hidden>
             <span>✨ <strong>Spesifikasi terdeteksi:</strong> <span id="formSpecsSummary"></span></span>
             <button class="btn btn-secondary" id="applyDetectedSpecsBtn" type="button" style="min-height:32px;padding:4px 11px;">Terapkan ke Form</button>
+          </div>
+          <div class="client-quick-scan is-form-inline" id="formClientQuickScan" hidden aria-label="Isi otomatis formulir lewat PowerShell">
+            <div class="client-quick-scan-head">
+              <p class="client-quick-scan-title"><strong>⚡ Isi otomatis semua kolom PC, RAM, SSD/HDD, Monitor &amp; Printer:</strong> Salin perintah → <kbd>Win + R</kbd> → <kbd>Ctrl + V</kbd> → <kbd>Enter</kbd></p>
+              <span class="client-quick-scan-state" id="formClientQuickScanState">Siap disalin</span>
+            </div>
+            <div class="client-quick-scan-row">
+              <code class="client-quick-scan-code" id="formClientScanCmd"></code>
+              <button class="btn btn-primary copy-cmd-button client-quick-scan-btn" id="formCopyScanCmdBtn" type="button" data-copy-target="formClientScanCmd" data-copy-notice="Perintah PowerShell disalin! Tekan Win + R → Ctrl + V → Enter — formulir langsung terisi otomatis.">Salin Perintah PowerShell</button>
+            </div>
           </div>
           <form id="itemForm" novalidate>
             <input type="hidden" id="editId">
@@ -1342,7 +1419,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
                 <li><strong>Printer &amp; Scanner Kabel:</strong> Hanya printer aktif yang tersambung langsung lewat <strong>kabel</strong> (USB/LPT/COM — printer sharing/jaringan tidak ditampilkan) dan scanner aktif yang terdeteksi. Bagian <strong>Ada printer?</strong> dan <strong>Ada scanner?</strong> tetap tampil di formulir (otomatis <strong>Tidak</strong> jika tidak terdeteksi, tetap dapat diubah manual).</li>
                 <li>Jika PC client berstatus workgroup (WinRM/WMI belum aktif) dan ingin deteksi lengkap termasuk printer kabel/scanner, salin <strong>1 baris perintah PowerShell</strong> berikut lalu tempel di <strong>PowerShell</strong> (atau tekan <strong>Win + R</strong>, tempel, lalu Enter). Hasilnya langsung masuk otomatis ke browser dalam hitungan detik:
                   <div class="manual-cmd-box">
-                    <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "$w=New-Object Net.WebClient;$w.Proxy=$null;$w.DownloadString('http://SERVER:8765/api/scan')|iex"</code>
+                    <code id="clientScanCmd">powershell -w hidden -nop -ep bypass -c "[Net.WebRequest]::DefaultWebProxy=[Net.GlobalProxySelection]::GetEmptyWebProxy();(New-Object Net.WebClient).DownloadString('http://SERVER:8765/api/scan')|iex"</code>
                     <button class="btn btn-secondary copy-cmd-button" id="copyScanCmdButton" type="button" data-copy-target="clientScanCmd" data-copy-notice="Perintah PowerShell disalin. Tempel di PowerShell atau Win+R lalu Enter — hasil langsung masuk otomatis.">Salin Perintah PowerShell</button>
                   </div>
                 </li>
@@ -1526,6 +1603,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const importProgressModal = document.getElementById("importProgressModal");
   const heroDetectSpecsButton = document.getElementById("heroDetectSpecsButton");
   const heroSpecChips = document.getElementById("heroSpecChips");
+  const clientQuickScanBar = document.getElementById("clientQuickScanBar");
+  const heroClientScanCmd = document.getElementById("heroClientScanCmd");
+  const heroCopyScanCmdBtn = document.getElementById("heroCopyScanCmdBtn");
+  const clientQuickScanState = document.getElementById("clientQuickScanState");
+  const formClientQuickScan = document.getElementById("formClientQuickScan");
+  const formClientScanCmd = document.getElementById("formClientScanCmd");
+  const formCopyScanCmdBtn = document.getElementById("formCopyScanCmdBtn");
+  const formClientQuickScanState = document.getElementById("formClientQuickScanState");
   const hardwareStatus = document.getElementById("hardwareStatus");
   const serverUrlPill = document.getElementById("serverUrlPill");
   const serverSleepBtn = document.getElementById("serverSleepBtn");
@@ -1542,6 +1627,39 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let serverLanUrl = "";
   const HOSTNAME_NOW = String(window.location.hostname || "").toLowerCase();
   let isServerPcHost = HOSTNAME_NOW === "localhost" || HOSTNAME_NOW === "127.0.0.1" || HOSTNAME_NOW === "::1" || HOSTNAME_NOW === "[::1]";
+  const CLIENT_SCAN_TOKEN_KEY = "inventarisClientScanToken_v1";
+  const CLIENT_SCAN_TOKEN = (function () {
+    const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+    function makeToken() {
+      let out = "";
+      if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(12);
+        window.crypto.getRandomValues(bytes);
+        for (let i = 0; i < bytes.length; i++) out += alphabet[bytes[i] % alphabet.length];
+        return out;
+      }
+      for (let i = 0; i < 12; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      return out;
+    }
+    try {
+      const existing = sessionStorage.getItem(CLIENT_SCAN_TOKEN_KEY);
+      if (existing && /^[a-z0-9]{8,32}$/.test(existing)) return existing;
+      const fresh = makeToken();
+      sessionStorage.setItem(CLIENT_SCAN_TOKEN_KEY, fresh);
+      return fresh;
+    } catch (e) {
+      return makeToken();
+    }
+  }());
+
+  function buildSpecsPath(queryText) {
+    const q = String(queryText || "").replace(/^\?+/, "");
+    const parts = q ? [q] : [];
+    if (!isServerPcHost && CLIENT_SCAN_TOKEN) {
+      parts.push("t=" + encodeURIComponent(CLIENT_SCAN_TOKEN));
+    }
+    return "/api/specs" + (parts.length ? "?" + parts.join("&") : "");
+  }
 
   // ===== Theme Switcher (Terang / Gelap) =====
   const THEME_STORAGE_KEY = "inventarisTheme";
@@ -1637,7 +1755,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       prefetchedServerInfoPromise = apiRequest("/api/server-info").catch(function () { return null; });
     }
     if (!prefetchedSpecsPromise) {
-      prefetchedSpecsPromise = fetch("/api/specs?mode=fast", { cache: "no-store" })
+      prefetchedSpecsPromise = fetch(buildSpecsPath("mode=fast"), { cache: "no-store" })
         .then(function (res) {
           if (res.status === 403) return { _forbidden: true };
           return res.ok ? res.json() : null;
@@ -1670,13 +1788,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         const lanBox = document.getElementById("manualServerLanUrl");
         if (lanBox) lanBox.textContent = serverLanUrl + "/";
-        const scanBox = document.getElementById("clientScanCmd");
-        if (scanBox) scanBox.textContent = getClientScanCommandText();
         const fwBox = document.getElementById("firewallCmd");
         if (fwBox && info.port) {
           fwBox.textContent = 'netsh advfirewall firewall add rule name="Inventaris Tim IT (TCP ' + info.port + ')" dir=in action=allow protocol=TCP localport=' + info.port;
         }
       }
+      syncClientQuickScanBar();
     } catch (e) {}
   }
 
@@ -2571,8 +2688,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function handleOpenNewItemForm() {
     resetForm();
     openFormModal();
+    syncClientQuickScanBar();
     if (!isServerPcHost && !hasFullHardwareSpecs()) {
       checkPushedClientSpecsOnFocus();
+      startClientScanWatcher();
     }
     if (detectedPcSpecs) {
       applyPcSpecs(detectedPcSpecs, false);
@@ -3371,15 +3490,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       ? currentSpecs.printers.length + " printer kabel, " + currentSpecs.scanners.length + " scanner"
       : "";
     const readyText = peripheralsKnown
-      ? "Nama PC, spesifikasi, monitor, " + peripheralText + " terdeteksi."
+      ? "Lengkap: Nama PC, spesifikasi, monitor, " + peripheralText + " terdeteksi."
       : (currentSpecs.machineName
-          ? "Nama PC & spesifikasi browser terdeteksi. Untuk spek lengkap & printer kabel, jalankan perintah PowerShell di Manual Book."
-          : "Spesifikasi browser terdeteksi. Untuk spek lengkap & printer kabel, jalankan perintah PowerShell di Manual Book.");
+          ? "Nama PC & spesifikasi browser terdeteksi. Jalankan perintah PowerShell di bawah agar semua kolom (Merk, CPU, RAM, SSD/HDD, Monitor, Printer) terisi lengkap."
+          : "Baru spesifikasi browser terdeteksi. Klik Salin Perintah PowerShell di bawah untuk mengisi lengkap semua kolom secara otomatis.");
     detectedPcSpecs = currentSpecs;
     hardwareStatus.dataset.state = "ready";
     hardwareStatus.textContent = readyText;
     renderHeroSpecChips(currentSpecs);
     updateFormSpecsBanner();
+    syncClientQuickScanBar(peripheralsKnown ? false : undefined);
     const editId = document.getElementById("editId").value;
     if (applyToForm && !formModal.hidden && (!onlyNewItem || !editId)) {
       applyPcSpecs(currentSpecs, overwrite);
@@ -3413,7 +3533,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     clientUpgradeAttempted = true;
     clientUpgradeInFlight = true;
     try {
-      const res = await fetchServerSpecsPayload("/api/specs?refresh=1", 2800);
+      const res = await fetchServerSpecsPayload(buildSpecsPath("refresh=1"), 2800);
       const data = res && res.data;
       if (data && data.available !== false && !data.partial && (Array.isArray(data.printers) || data.ram || data.hardDisk)) {
         serverSpecsUnavailable = false;
@@ -3456,7 +3576,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           let serverSpecs = null;
           if (notify && !isServerPcHost && window.location.protocol !== "file:") {
             try {
-              const pushedRes = await fetchServerSpecsPayload("/api/specs?mode=fast&pushedOnly=1", 800);
+              const pushedRes = await fetchServerSpecsPayload(buildSpecsPath("mode=fast&pushedOnly=1"), 800);
               const pushedData = pushedRes && pushedRes.data;
               if (pushedData && pushedData.available !== false && !pushedData.partial && (Array.isArray(pushedData.printers) || pushedData.ram || pushedData.hardDisk)) {
                 serverSpecs = pushedData;
@@ -3473,7 +3593,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 serverSpecs = null;
               }
             } else {
-              const specsPath = (notify || isServerPcHost) ? "/api/specs?refresh=1" : "/api/specs?mode=fast";
+              const specsPath = buildSpecsPath((notify || isServerPcHost) ? "refresh=1" : "mode=fast");
               const timeoutMs = isServerPcHost ? 6000 : (notify ? 2800 : 1200);
               const res = await fetchServerSpecsPayload(specsPath, timeoutMs);
               if (res.status === 403 && !isServerPcHost) {
@@ -3488,7 +3608,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             for (let attempt = 0; attempt < 2; attempt++) {
               await new Promise(function (resolve) { window.setTimeout(resolve, 400); });
               try {
-                const retryRes = await fetchServerSpecsPayload("/api/specs?refresh=1", 6000);
+                const retryRes = await fetchServerSpecsPayload(buildSpecsPath("refresh=1"), 6000);
                 if (retryRes && retryRes.data && retryRes.data.available !== false) {
                   serverSpecs = retryRes.data;
                   break;
@@ -3526,6 +3646,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (!isServerPcHost && !fullResolved) {
         if (!notify) {
           tryBackgroundClientFullUpgrade();
+        } else if (clientQuickScanBar) {
+          clientQuickScanBar.classList.remove("is-attention");
+          void clientQuickScanBar.offsetWidth;
+          clientQuickScanBar.classList.add("is-attention");
+          window.setTimeout(function () {
+            if (clientQuickScanBar) clientQuickScanBar.classList.remove("is-attention");
+          }, 1600);
         }
         startClientScanWatcher();
       }
@@ -3559,7 +3686,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       attempts += 1;
       try {
-        const res = await fetchServerSpecsPayload("/api/specs?mode=fast&pushedOnly=1", 1200);
+        const res = await fetchServerSpecsPayload(buildSpecsPath("mode=fast&pushedOnly=1"), 1200);
         const data = res && res.data;
         if (data && data.available !== false && !data.partial && (Array.isArray(data.printers) || data.ram || data.hardDisk)) {
           serverSpecsUnavailable = false;
@@ -3584,7 +3711,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     lastPushedCheckAt = now;
     pushedCheckInFlight = true;
     try {
-      const res = await fetchServerSpecsPayload("/api/specs?mode=fast&pushedOnly=1", 1200);
+      const res = await fetchServerSpecsPayload(buildSpecsPath("mode=fast&pushedOnly=1"), 1200);
       const data = res && res.data;
       if (data && data.available !== false && !data.partial && (Array.isArray(data.printers) || data.ram || data.hardDisk)) {
         serverSpecsUnavailable = false;
@@ -3599,6 +3726,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   if (heroDetectSpecsButton) {
     heroDetectSpecsButton.addEventListener("click", function () {
       detectPcSpecs(true, true, false, true);
+    });
+  }
+  if (heroCopyScanCmdBtn) {
+    heroCopyScanCmdBtn.addEventListener("click", function () {
+      handleCopyButtonClick(heroCopyScanCmdBtn);
+    });
+  }
+  if (formCopyScanCmdBtn) {
+    formCopyScanCmdBtn.addEventListener("click", function () {
+      handleCopyButtonClick(formCopyScanCmdBtn);
     });
   }
   if (serverUrlPill) {
@@ -5071,13 +5208,36 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!exportModal.hidden && event.key === "Escape") closeExportModal();
   });
 
-  function getClientScanCommandText() {
-    const baseUrl = serverLanUrl
-      ? serverLanUrl
-      : ((window.location.origin && window.location.origin !== "null")
-        ? window.location.origin
-        : "http://127.0.0.1:8765");
-    return 'powershell -w hidden -nop -ep bypass -c "$w=New-Object Net.WebClient;$w.Proxy=$null;$w.DownloadString(\'' + baseUrl + '/api/scan\')|iex"';
+  function getClientScanCommandText(includeToken) {
+    const useToken = typeof includeToken === "boolean" ? includeToken : (!isServerPcHost && Boolean(CLIENT_SCAN_TOKEN));
+    const originUrl = (window.location.origin && window.location.origin !== "null" && /^https?:/i.test(window.location.protocol))
+      ? window.location.origin
+      : "";
+    const baseUrl = isServerPcHost
+      ? (serverLanUrl || originUrl || "http://127.0.0.1:8765")
+      : (originUrl || serverLanUrl || "http://127.0.0.1:8765");
+    const scanPath = "/api/scan" + (useToken && CLIENT_SCAN_TOKEN ? "?t=" + encodeURIComponent(CLIENT_SCAN_TOKEN) : "");
+    return 'powershell -w hidden -nop -ep bypass -c "[Net.WebRequest]::DefaultWebProxy=[Net.GlobalProxySelection]::GetEmptyWebProxy();(New-Object Net.WebClient).DownloadString(\'' + baseUrl + scanPath + '\')|iex"';
+  }
+
+  function syncClientQuickScanBar(waiting) {
+    const clientCmdText = getClientScanCommandText();
+    if (heroClientScanCmd) heroClientScanCmd.textContent = clientCmdText;
+    if (formClientScanCmd) formClientScanCmd.textContent = clientCmdText;
+    const manualScanCmdEl = document.getElementById("clientScanCmd");
+    if (manualScanCmdEl) manualScanCmdEl.textContent = clientCmdText;
+
+    const shouldShow = !isServerPcHost && window.location.protocol !== "file:" && !hasFullHardwareSpecs();
+    if (clientQuickScanBar) clientQuickScanBar.hidden = !shouldShow;
+    if (formClientQuickScan) formClientQuickScan.hidden = !shouldShow;
+
+    if (typeof waiting === "boolean") {
+      [clientQuickScanState, formClientQuickScanState].forEach(function (el) {
+        if (!el) return;
+        el.textContent = waiting ? "Menunggu hasil PowerShell..." : "Siap disalin";
+        el.classList.toggle("is-waiting", waiting);
+      });
+    }
   }
 
   async function copyTextToClipboard(text) {
@@ -5166,25 +5326,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
   }
 
-  let copyResetTimer = 0;
   async function handleCopyButtonClick(button) {
     const targetId = button.dataset.copyTarget;
     const targetEl = document.getElementById(targetId);
     if (!targetEl) return;
-    const isPsScan = targetId === "clientScanCmd";
+    const isPsScan = targetId === "clientScanCmd" || targetId === "heroClientScanCmd" || targetId === "formClientScanCmd";
     const text = isPsScan ? getClientScanCommandText() : targetEl.textContent.trim();
-    if (isPsScan) targetEl.textContent = text;
+    if (isPsScan) syncClientQuickScanBar();
     const ok = await copyTextToClipboard(text);
     if (ok) {
       const prevLabel = button.dataset.originalLabel || button.textContent;
       button.dataset.originalLabel = prevLabel;
       button.textContent = "Tersalin ✓";
-      window.clearTimeout(copyResetTimer);
-      copyResetTimer = window.setTimeout(function () {
+      window.clearTimeout(Number(button.dataset.copyTimer || 0));
+      button.dataset.copyTimer = String(window.setTimeout(function () {
         button.textContent = prevLabel;
-      }, 2000);
+      }, 2000));
       showNotice(button.dataset.copyNotice || "Perintah berhasil disalin.");
       if (isPsScan && !isServerPcHost) {
+        syncClientQuickScanBar(true);
         startClientScanWatcher();
       }
     } else {

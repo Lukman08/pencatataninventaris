@@ -964,7 +964,7 @@ function Get-WmiOrCimInstances {
     )
 
     if ($null -eq $CimSession) {
-        $targetHost = if ([string]::IsNullOrWhiteSpace($ComputerName)) { "." } else { $ComputerName.Trim() }
+        $targetHost = if (([string]$ComputerName).Trim().Length -eq 0) { "." } else { ([string]$ComputerName).Trim() }
         if (-not ("System.Management.ManagementObjectSearcher" -as [type])) {
             try { Add-Type -AssemblyName System.Management -ErrorAction SilentlyContinue } catch {}
         }
@@ -993,7 +993,7 @@ function Get-WmiOrCimInstances {
             }
             if ($null -ne $scope) {
                 $cols = if ($null -ne $Property -and $Property.Length -gt 0) { $Property -join ", " } else { "*" }
-                $where = if (-not [string]::IsNullOrWhiteSpace($Filter)) { " WHERE $Filter" } else { "" }
+                $where = if (([string]$Filter).Trim().Length -gt 0) { " WHERE $Filter" } else { "" }
                 $queries = if ($cols -eq "*") { @("SELECT * FROM $ClassName$where") } else { @("SELECT $cols FROM $ClassName$where", "SELECT * FROM $ClassName$where") }
                 $enumTimeout = if ($targetHost -eq ".") { [TimeSpan]::FromSeconds(4) } else { [TimeSpan]::FromMilliseconds(2500) }
                 foreach ($queryText in $queries) {
@@ -1195,8 +1195,8 @@ function Get-HardwareSpecsValue {
         [string]$RemoteComputerName = ""
     )
 
-    $isLocalQuery = ($null -eq $CimSession -and [string]::IsNullOrWhiteSpace($RemoteComputerName))
-    $wmiComputer = if ($null -eq $CimSession -and -not [string]::IsNullOrWhiteSpace($RemoteComputerName)) { $RemoteComputerName } else { "" }
+    $isLocalQuery = ($null -eq $CimSession -and (([string]$RemoteComputerName).Trim().Length -eq 0))
+    $wmiComputer = if ($null -eq $CimSession -and (([string]$RemoteComputerName).Trim().Length -gt 0)) { ([string]$RemoteComputerName).Trim() } else { "" }
 
     $memProps = @("Capacity", "SMBIOSMemoryType", "MemoryType", "ConfiguredClockSpeed", "Speed")
     $memModules = @(Get-WmiOrCimInstances -ClassName "Win32_PhysicalMemory" -Property $memProps -CimSession $CimSession -ComputerName $wmiComputer)
@@ -1395,6 +1395,14 @@ function Get-CachedLocalHardwareSpecs {
     }
 }
 
+function Get-SanitizedClientScanToken {
+    param([string]$RawToken)
+
+    $tok = ([string]$RawToken).Trim()
+    if ($tok -match '^[A-Za-z0-9_-]{4,64}$') { return $tok }
+    return ""
+}
+
 function Get-ClientScanScriptText {
     param([string]$ServerBaseUrl)
     $fnEdid = ${function:ConvertFrom-MonitorEdidBytes}.ToString()
@@ -1411,7 +1419,7 @@ function Get-ClientScanScriptText {
     $fnSame = ${function:Test-SamePeripheralModel}.ToString()
     $fnScn = ${function:Get-InstalledScannerNames}.ToString()
     return @"
-`$ErrorActionPreference = 'Stop'
+`$ErrorActionPreference = 'Continue'
 function ConvertFrom-MonitorEdidBytes {
 $fnEdid
 }
@@ -1456,7 +1464,42 @@ function Format-JsonString([string]`$Val) {
     `$s = `$Val.Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n').Replace("`t", '\t')
     return '"' + `$s + '"'
 }
-`$specs = Get-HardwareSpecsValue
+`$specs = `$null
+try {
+    `$specs = Get-HardwareSpecsValue
+} catch {
+    `$fallbackMachine = ([string]`$env:COMPUTERNAME).Trim()
+    `$fallbackCpu = ''
+    try {
+        `$fallbackCpu = ([string][Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0', 'ProcessorNameString', '')).Trim()
+        if (`$fallbackCpu) { `$fallbackCpu = [regex]::Replace(`$fallbackCpu, '\s+', ' ') }
+    } catch {}
+    `$fallbackModel = ''
+    try {
+        `$mfg = ([string][Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS', 'SystemManufacturer', '')).Trim()
+        `$prd = ([string][Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS', 'SystemProductName', '')).Trim()
+        `$ph = '^(?:to be filled by o\.?e\.?m\.?|system product name|system manufacturer|default string|none|not applicable|invalid|sku|oem)$'
+        if (`$mfg -match `$ph) { `$mfg = '' }
+        if (`$prd -match `$ph) { `$prd = '' }
+        if (-not `$prd) {
+            `$bbPrd = ([string][Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS', 'BaseBoardProduct', '')).Trim()
+            if (`$bbPrd -and `$bbPrd -notmatch `$ph) { `$prd = `$bbPrd }
+        }
+        if (-not `$mfg) {
+            `$bbMfg = ([string][Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS', 'BaseBoardManufacturer', '')).Trim()
+            if (`$bbMfg -and `$bbMfg -notmatch `$ph) { `$mfg = `$bbMfg }
+        }
+        `$fallbackModel = (@(`$mfg, `$prd) | Where-Object { `$_.Length -gt 0 }) -join ' '
+    } catch {}
+    `$specs = @{
+        machineName = `$fallbackMachine
+        model = `$fallbackModel
+        ram = ''
+        hardDisk = ''
+        processor = `$fallbackCpu
+        monitorModel = ''
+    }
+}
 `$pairs = @()
 foreach (`$k in @('machineName','model','ram','hardDisk','processor','monitorModel')) {
     `$pairs += (Format-JsonString `$k) + ':' + (Format-JsonString ([string]`$specs[`$k]))
@@ -1469,13 +1512,28 @@ foreach (`$k in @('printers','scanners')) {
     }
 }
 `$json = '{' + (`$pairs -join ',') + '}'
+`$postUrl = '$ServerBaseUrl/api/client-specs__INVENTARIS_TOKEN_QS__'
 [System.Net.ServicePointManager]::Expect100Continue = `$false
-`$wc = New-Object System.Net.WebClient
-`$wc.Proxy = `$null
-`$wc.Encoding = [System.Text.Encoding]::UTF8
-`$wc.Headers.Add('Content-Type', 'application/json; charset=utf-8')
-`$null = `$wc.UploadString('$ServerBaseUrl/api/client-specs', 'POST', `$json)
-Write-Host 'Spesifikasi PC berhasil dikirim ke server inventaris. Silakan kembali ke browser.'
+`$uploaded = `$false
+for (`$attempt = 1; `$attempt -le 2; `$attempt++) {
+    `$wc = `$null
+    try {
+        `$wc = New-Object System.Net.WebClient
+        `$wc.Proxy = `$null
+        `$wc.Encoding = [System.Text.Encoding]::UTF8
+        `$wc.Headers.Add('Content-Type', 'application/json; charset=utf-8')
+        `$null = `$wc.UploadString(`$postUrl, 'POST', `$json)
+        `$uploaded = `$true
+        break
+    } catch {
+        if (`$attempt -lt 2) { Start-Sleep -Milliseconds 250 }
+    } finally {
+        if (`$null -ne `$wc) { try { `$wc.Dispose() } catch {} }
+    }
+}
+if (`$uploaded) {
+    Write-Host 'Spesifikasi PC berhasil dikirim ke server inventaris. Silakan kembali ke browser.'
+}
 "@
 }
 
@@ -1485,7 +1543,7 @@ function Test-WiredPrinter {
     if ($null -eq $Printer) { return $false }
     if ($Printer.Network -eq $true) { return $false }
     if ($Printer.Local -eq $false) { return $false }
-    if (-not [string]::IsNullOrWhiteSpace([string]$Printer.ServerName)) { return $false }
+    if (([string]$Printer.ServerName).Trim().Length -gt 0) { return $false }
     $rawName = ([string]$Printer.Name).Trim()
     if (-not $rawName -or $rawName.StartsWith('\')) { return $false }
     $port = ([string]$Printer.PortName).Trim()
@@ -1726,15 +1784,27 @@ function Get-ClientHostNameFromIp {
 function Get-RemoteClientHardwareSpecs {
     param(
         [string]$ClientIp,
+        [string]$ClientToken = "",
         [switch]$FastOnly,
         [switch]$ForceRefresh,
         [switch]$PushedOnly
     )
 
     $nowTicks = [DateTime]::UtcNow.Ticks
+    $pushedMaxAgeTicks = [TimeSpan]::FromHours(12).Ticks
+    $sanitizedToken = Get-SanitizedClientScanToken -RawToken $ClientToken
+    if ($sanitizedToken) {
+        $tokKey = "tok:" + $sanitizedToken
+        if ($SyncState.PushedClientSpecs.ContainsKey($tokKey)) {
+            $pushed = $SyncState.PushedClientSpecs[$tokKey]
+            if (($nowTicks - $pushed.Ticks) -lt $pushedMaxAgeTicks) {
+                return $pushed.Value
+            }
+        }
+    }
     if ($SyncState.PushedClientSpecs.ContainsKey($ClientIp)) {
         $pushed = $SyncState.PushedClientSpecs[$ClientIp]
-        if (($nowTicks - $pushed.Ticks) -lt ([TimeSpan]::FromHours(12).Ticks)) {
+        if (($nowTicks - $pushed.Ticks) -lt $pushedMaxAgeTicks) {
             return $pushed.Value
         }
     }
@@ -2296,15 +2366,20 @@ function Invoke-HttpClient {
             } else {
                 $fallbackHost
             }
+            $clientToken = if ($request.Query -match '(?:^|[?&])t=([^&]+)') { Get-SanitizedClientScanToken -RawToken ([uri]::UnescapeDataString($Matches[1])) } else { "" }
             if (-not $SyncState.ScanScriptCache.ContainsKey($hostHeader)) {
-                $scanScript = Get-ClientScanScriptText -ServerBaseUrl ("http://" + $hostHeader)
-                $SyncState.ScanScriptCache[$hostHeader] = [System.Text.Encoding]::UTF8.GetBytes($scanScript)
+                $SyncState.ScanScriptCache[$hostHeader] = Get-ClientScanScriptText -ServerBaseUrl ("http://" + $hostHeader)
             }
-            Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType "text/plain; charset=utf-8" -Body $SyncState.ScanScriptCache[$hostHeader] -HeadOnly:$isHead
+            $tokenQs = if ($clientToken) { "?t=$clientToken" } else { "" }
+            $resolvedScript = ([string]$SyncState.ScanScriptCache[$hostHeader]).Replace("__INVENTARIS_TOKEN_QS__", $tokenQs)
+            $scriptBytes = [System.Text.Encoding]::UTF8.GetBytes($resolvedScript)
+            Send-HttpResponse -Stream $stream -StatusCode 200 -StatusText "OK" -ContentType "text/plain; charset=utf-8" -Body $scriptBytes -HeadOnly:$isHead
         } elseif ($path -eq "/api/client-specs" -and $method -eq "POST") {
             try {
                 $payloadText = [System.Text.Encoding]::UTF8.GetString($request.Body)
                 $payload = ConvertFrom-FastJson -JsonText $payloadText
+                $rawToken = if ($request.Query -match '(?:^|[?&])t=([^&]+)') { [uri]::UnescapeDataString($Matches[1]) } else { [string](Get-ObjProp $payload "clientToken") }
+                $clientToken = Get-SanitizedClientScanToken -RawToken $rawToken
                 $pushedValue = @{
                     machineName = ([string](Get-ObjProp $payload "machineName")).Trim()
                     model = ([string](Get-ObjProp $payload "model")).Trim()
@@ -2337,8 +2412,22 @@ function Invoke-HttpClient {
                     }
                     $pushedValue["scanners"] = $filteredScanners.ToArray()
                 }
+                $nowTicks = [DateTime]::UtcNow.Ticks
+                $pushedEntry = [pscustomobject]@{ Ticks = $nowTicks; Value = $pushedValue }
                 $remoteIpText = $remoteAddress.ToString()
-                $SyncState.PushedClientSpecs[$remoteIpText] = [pscustomobject]@{ Ticks = [DateTime]::UtcNow.Ticks; Value = $pushedValue }
+                $SyncState.PushedClientSpecs[$remoteIpText] = $pushedEntry
+                if ($clientToken) {
+                    $SyncState.PushedClientSpecs["tok:" + $clientToken] = $pushedEntry
+                }
+                if ($SyncState.PushedClientSpecs.Count -gt 200) {
+                    $expireTicks = [TimeSpan]::FromHours(12).Ticks
+                    foreach ($k in @($SyncState.PushedClientSpecs.Keys)) {
+                        $entry = $SyncState.PushedClientSpecs[$k]
+                        if ($null -eq $entry -or ($nowTicks - $entry.Ticks) -ge $expireTicks) {
+                            $SyncState.PushedClientSpecs.Remove($k)
+                        }
+                    }
+                }
                 Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value @{ ok = $true }
             } catch {
                 Send-JsonResponse -Stream $stream -StatusCode 400 -StatusText "Bad Request" -Value @{ error = $_.Exception.Message }
@@ -2347,6 +2436,7 @@ function Invoke-HttpClient {
             $fastMode = $request.Query -match '(?:^|[?&])mode=fast(?:&|$)'
             $forceRefresh = $request.Query -match '(?:^|[?&])refresh=1(?:&|$)'
             $pushedOnly = $request.Query -match '(?:^|[?&])pushedOnly=1(?:&|$)'
+            $clientToken = if ($request.Query -match '(?:^|[?&])t=([^&]+)') { Get-SanitizedClientScanToken -RawToken ([uri]::UnescapeDataString($Matches[1])) } else { "" }
             try {
                 if (Test-IsLocalServerAddress -Address $remoteAddress) {
                     $maxAgeSec = if ($forceRefresh) { 3 } else { 600 }
@@ -2354,7 +2444,7 @@ function Invoke-HttpClient {
                     Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $specsValue -Request $request -HeadOnly:$isHead
                 } else {
                     $remoteIpText = $remoteAddress.ToString()
-                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -FastOnly:$fastMode -ForceRefresh:$forceRefresh -PushedOnly:$pushedOnly
+                    $remoteSpecs = Get-RemoteClientHardwareSpecs -ClientIp $remoteIpText -ClientToken $clientToken -FastOnly:$fastMode -ForceRefresh:$forceRefresh -PushedOnly:$pushedOnly
                     if ($null -ne $remoteSpecs) {
                         Send-JsonResponse -Stream $stream -StatusCode 200 -StatusText "OK" -Value $remoteSpecs -Request $request -HeadOnly:$isHead
                     } else {
@@ -2536,7 +2626,7 @@ $exportFunctions = @(
     "Import-DatabaseCsvBytes", "Append-CsvCell", "Convert-RecordsToCsvBytes", "Write-DatabaseRecords",
     "ConvertTo-PeripheralCondition", "ConvertTo-InventoryRecord", "Test-TcpPortsOpenParallel",
     "ConvertFrom-MonitorEdidBytes", "Format-MonitorLabel", "Get-WmiOrCimInstances", "Get-MemoryDdrLabel",
-    "Get-StorageBrandName", "Format-StorageDriveSpec", "Get-HardwareSpecsValue", "Get-CachedLocalHardwareSpecs", "Get-ClientScanScriptText",
+    "Get-StorageBrandName", "Format-StorageDriveSpec", "Get-HardwareSpecsValue", "Get-CachedLocalHardwareSpecs", "Get-SanitizedClientScanToken", "Get-ClientScanScriptText",
     "Get-InstalledPrinterNames", "Get-InstalledScannerNames", "Test-WiredPrinter", "Test-PrinterOffline", "Get-PeripheralNameKey", "Test-SamePeripheralModel", "ConvertFrom-PeripheralCsvText",
     "Get-NetBiosHostNameFromIp", "Get-ClientHostNameFromIp", "Get-RemoteClientHardwareSpecs", "Compress-GzipBytes", "Test-AcceptsGzip", "Test-IfNoneMatch",
     "Send-NotModifiedResponse", "Send-HttpResponse", "Send-CachedPayloadResponse",

@@ -117,13 +117,13 @@ end-inventaris.bat
 
 ### ⚡ Tips Deteksi PC Client Lengkap (Support Windows 7 – Windows 11)
 - Jika jaringan sudah mengizinkan remote WinRM/WMI, spesifikasi PC client (termasuk printer kabel & scanner) langsung terbaca otomatis saat halaman dibuka.
-- Jika belum aktif (PC workgroup biasa, **Windows 7 hingga Windows 11**), cukup copy-paste 1 baris PowerShell dari **▤ Manual Book**:
-  1. Buka **▤ Manual Book** → klik **Salin Perintah PowerShell**.
-  2. Tempel di **PowerShell** (atau **Win + R**) lalu tekan **Enter**:
+- Jika belum aktif (PC workgroup biasa, **Windows 7 hingga Windows 11**), panel **Deteksi lengkap PC Klien** langsung muncul otomatis di bagian atas halaman dan di dalam formulir **Tambah data** (dan otomatis hilang setelah lengkap), atau bisa juga disalin dari **▤ Manual Book**:
+  1. Klik **Salin Perintah PowerShell**.
+  2. Tempel di **Win + R** atau **PowerShell** (atau **CMD**) lalu tekan **Enter**:
      ```text
-     powershell -w hidden -nop -ep bypass -c "$w=New-Object Net.WebClient;$w.Proxy=$null;$w.DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
+     powershell -w hidden -nop -ep bypass -c "[Net.WebRequest]::DefaultWebProxy=[Net.GlobalProxySelection]::GetEmptyWebProxy();(New-Object Net.WebClient).DownloadString('http://<IP-KOMPUTER-SERVER>:8765/api/scan')|iex"
      ```
-  3. Kembali ke browser — spesifikasi lengkap (Nama PC, Merk, Processor, RAM DDR, Storage, Monitor, Printer Kabel, Scanner) langsung masuk otomatis dalam hitungan detik! 🚀
+  3. Kembali ke browser — spesifikasi lengkap (Nama PC, Merk, Processor, RAM DDR, Storage, Monitor, Printer Kabel, Scanner) langsung masuk & mengisi formulir otomatis dalam hitungan detik! 🚀
 
 ---
 

@@ -276,9 +276,9 @@ Terdapat **9 kategori gedung kanonik** (`ROOMS_BY_BUILDING` di `index.html`) dan
 | Gedung Kanonik | Alias yang Dinormalisasi Otomatis | Daftar Ruangan Terkonfigurasi |
 |---|---|---|
 | `POLIKLINIK` | `RAWAT JALAN`, `RUANG RAWAT JALAN` | `MAWAR`, `THT`, `GIGI`, `OBGYN`, `BEDAH`, `JANTUNG 2`, `BEDAH SARAF`, `SARAF`, `ANAK 1`, `JANTUNG 1`, `DALAM1`, `DALAM2`, `GERIATRI`, `KULIT`, `FISIOTERAPI`, `ANAK 2`, `REHAB MEDIK`, `ORTHOPEDI`, `MELATI`, `DOTS`, `THALASEMIA`, `HEMODIALISA`, `TB RO`, `IGD`, `IGD VK`, `MCU` |
-| `RUANG RAWAT INAP` | `RAWAT INAP` | `GINCU 2`, `GINCU 3`, `GINCU 4`, `NICU`, `ICU 1`, `ICU 2`, `MANALAGI 1`, `MANALAGI 2`, `CENGKIR 1`, `CENGKIR 2`, `CENGKIR 3`, `ARUMANIS`, `KK1`, `KK2`, `KK3`, `GOLEK`, `KIDANG MAS` |
+| `RUANG RAWAT INAP` | `RAWAT INAP` | `GINCU 2`, `GINCU 3`, `GINCU 4`, `NICU`, `ICU 1`, `ICU 2`, `MANALAGI 1`, `MANALAGI 2`, `CENGKIR 1`, `CENGKIR 2`, `CENGKIR 3`, `ARUMANIS`, `KK1`, `KK2`, `KK3`, `GOLEK`, `KIDANG MAS`, `MALGOVA` |
 | `FARMASI` | — | `DEPO RANAP`, `DEPO RAJAL`, `DEPO IGD`, `DEPO GUDANG`, `DEPO IBS` |
-| `UNIT` | `UNIT LAINYA`, `UNIT LAINNYA` *(kecuali Security/Ambulans/Mortuary)* | `JKN`, `PMKP`, `PKRS`, `KOMPER`, `KOMDIK`, `IPSRS`, `RT`, `IT`, `GIZI`, `LAUNDRY`, `PPI`, `KESLING` |
+| `UNIT` | `UNIT LAINYA`, `UNIT LAINNYA` *(kecuali Security/Ambulans/Mortuary)* | `JKN`, `PMKP`, `PKRS`, `KOMPER`, `KOMDIK`, `IPSRS`, `RT`, `IT`, `GIZI`, `LAUNDRY`, `PPI`, `KESLING`, `K3RS` |
 | `KASIR` | — | `KASIR RAJAL`, `KASIR RANAP`, `KASIR MCU` |
 | `PENDAFTARAN` | — | `PENDAFTARAN RANAP`, `PENDAFTARAN IGD`, `PENDAFTARAN RAJAL & APM`, `MEDREK KANTOR`, `MJKN & LANSIA` |
 | `MANAGEMEN` | `MANAJEMEN`, `MANAGEMENT` | `DIREKTUR`, `WADIRUM YAN KEU`, `UMPEG & DIKLAT`, `PPH`, `KEUANGAN`, `PENUNJANG MEDIK`, `PELAYANAN MEDIK`, `BIDANG PERAWATAN` |
@@ -314,13 +314,13 @@ Frontend menentukan `isServerPcHost` dari hostname lokal (`localhost`, `127.0.0.
 
 1. **Snapshot Cache Lokal (`localStorage["inventarisItemsCache_v1"]`):** Menyimpan `{ etag, items }` hingga maksimal 2 MB menggunakan `requestIdleCallback` agar pembukaan halaman berikutnya langsung merender data sambil memvalidasi `ETag` ke server di latar belakang.
 2. **Prefetch Paralel Saat Locked:** Saat layar Access Gate masih terbuka, browser sudah memanggil `prefetchItemsInBackground()` (`If-None-Match`) dan `prefetchServerAndSpecsInBackground()` (`/api/server-info` & `/api/specs?mode=fast`).
-3. **Pre-Indexing (`prepareIndexedItem`):** Setiap item diberi properti non-enumerable `item._idx` berisi teks pencarian lowercase, HTML sel yang sudah di-escape (`safeText`), dan hitungan unit perangkat. Memoization melalui `overviewDirty` dan `lastRenderSig` memastikan DOM tabel/ringkasan tidak digambar ulang jika data, filter, sort, dan halaman tidak berubah.
+3. **Pre-Indexing & Optimasi Akses (`prepareIndexedItem`, `itemsById`, `compareIdText`):** Setiap item diberi properti non-enumerable `item._idx` berisi teks pencarian lowercase, HTML sel yang sudah di-escape (`safeText`), dan hitungan unit perangkat, disertai indeks `itemsById` (`Map` O(1)) untuk aksi baris tabel, `Intl.Collator("id")` yang di-hoist (`compareIdText`) untuk pengurutan cepat, serta memoization `overviewDirty`, `lastVisibleSig`/`cachedVisibleItems` (pindah halaman tanpa filter/sort ulang), dan `lastRenderSig`.
 4. **Adaptive Polling & Event Revalidation:** Polling dijeda otomatis ketika `document.hidden === true`, sedang dalam Mode Sleep, atau ada modal yang terbuka (`hasAnyOpenModal()`). Sinkronisasi langsung dipicu saat event `visibilitychange`, `focus`, atau `online`.
 
 ### 5.4 Modul Fitur Utama
 
 - **Rekap Ruangan (`#roomRecap`):** Mengelompokkan total PC, Monitor, Printer, dan Scanner per pasangan gedung–ruangan, dilengkapi pencarian real-time (debounce 80 ms), baris `Total` pada `<tfoot>`, dan klik baris untuk langsung memfilter tabel utama.
-- **Ringkasan Kondisi & Gedung (`#summary`):** Kartu per gedung dengan *mini health bar* 3 warna, *health strip bar* persentase total, serta 4 kartu metrik KPI interaktif (`Total Unit PC`, `Kondisi Baik`, `Perlu Perbaikan`, `Rusak`).
+- **Ringkasan Kondisi & Gedung (`#summary`):** Panel **Ruangan Belum Dicatat** (`#unrecordedRoomsSection`, tepat di atas kartu gedung, *collapsed* secara default dengan tombol **Tampilkan** / **Sembunyikan** dan *lazy DOM rendering* saat dibuka) yang hanya menampilkan ruangan kanonik dari `ROOMS_BY_BUILDING` yang belum tercatat (otomatis menyembunyikan seluruh panel jika semua ruangan sudah terdata), menggunakan *precomputed room matcher* (O(1) exact `Map` + `roomTokenCache` + normalisasi sinonim rumah sakit & pencocokan alias kata-terpanjang termasuk pemisahan batas huruf–angka seperti `K3RS`/`K3 RS`) agar variasi nama lama tetap dikenali, serta mendukung klik chip ruangan untuk langsung membuka formulir Tambah Data dengan Gedung & Ruangan terisi otomatis. Di bawahnya terdapat kartu per gedung dengan *mini health bar* 3 warna, *health strip bar* persentase total, serta 4 kartu metrik KPI interaktif (`Total Unit PC`, `Kondisi Baik`, `Perlu Perbaikan`, `Rusak`).
 - **Tabel Data Inventaris (`#inventory`):**
   - Pencarian cepat (debounce 100 ms) dengan pintasan keyboard `Ctrl + K` (atau `Cmd + K`) dan `/`.
   - 3 dropdown filter berantai (Gedung → Ruangan → Kondisi) + *Active Filter Chips* + tombol `Reset Filter`.

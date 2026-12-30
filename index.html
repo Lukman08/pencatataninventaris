@@ -395,6 +395,82 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 35px); letter-spacing: -.04em; line-
 .summary-metric[data-tone="danger"] .summary-label,
 .summary-metric[data-tone="danger"] .summary-value { color: var(--red); }
 
+.unrecorded-rooms {
+  margin-bottom: 16px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.unrecorded-rooms[hidden] { display: none !important; }
+.unrecorded-rooms-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 12px; margin-bottom: 0;
+}
+.unrecorded-rooms-title-wrap {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.unrecorded-rooms-head h2 {
+  margin: 0; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+}
+.unrecorded-rooms-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.unrecorded-rooms-badge[data-state="pending"] {
+  border: 1px solid rgba(232, 119, 26, .34);
+  background: var(--orange-soft); color: var(--orange-dark);
+}
+.unrecorded-rooms-badge[data-state="complete"] {
+  border: 1px solid rgba(22, 131, 93, .34);
+  background: var(--green-soft); color: var(--green);
+}
+.unrecorded-rooms-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.unrecorded-rooms-actions p {
+  margin: 0; color: var(--muted); font-size: 11px;
+}
+.unrecorded-rooms-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;
+  margin-top: 10px;
+}
+.unrecorded-rooms-grid[hidden] { display: none !important; }
+.unrecorded-building-card {
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px;
+  background: var(--surface-soft); box-shadow: var(--glass-rim);
+  display: flex; flex-direction: column; gap: 7px;
+}
+.unrecorded-building-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.unrecorded-building-name {
+  font-size: 11px; font-weight: 800; color: var(--ink); letter-spacing: .01em;
+}
+.unrecorded-building-count {
+  padding: 2px 7px; border-radius: 999px;
+  background: var(--orange-soft); color: var(--orange-dark);
+  font-size: 10.5px; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.unrecorded-room-chips {
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+.unrecorded-room-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-card); color: var(--ink);
+  font-size: 10.5px; font-weight: 650; cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease, transform .14s ease;
+}
+.unrecorded-room-chip:hover,
+.unrecorded-room-chip:focus-visible {
+  border-color: var(--orange); background: var(--orange-soft);
+  color: var(--orange-dark); transform: translateY(-1px);
+}
+.unrecorded-rooms-complete {
+  padding: 10px 14px; border: 1px solid rgba(22, 131, 93, .30); border-radius: 12px;
+  background: var(--green-soft); color: var(--green);
+  font-size: 12px; font-weight: 650;
+}
+
 .building-summary { margin: 0; padding: 0; }
 .building-summary-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .building-summary-heading h2 { margin: 0; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
@@ -1083,6 +1159,19 @@ body.is-sleeping .access-help strong { color: #ffffff; }
     </section>
 
     <section class="stats" id="summary" aria-label="Ringkasan kondisi dan perangkat per gedung">
+      <div class="unrecorded-rooms" id="unrecordedRoomsSection" aria-label="Daftar ruangan yang belum dicatat">
+        <div class="unrecorded-rooms-head">
+          <div class="unrecorded-rooms-title-wrap">
+            <h2>Ruangan belum dicatat per lokasi gedung</h2>
+            <span class="unrecorded-rooms-badge" id="unrecordedRoomsBadge" data-state="pending">Memuat...</span>
+          </div>
+          <div class="unrecorded-rooms-actions">
+            <p id="unrecordedRoomsHint">Klik nama ruangan untuk langsung tambah data.</p>
+            <button class="topbar-chip-btn" id="toggleUnrecordedRoomsBtn" type="button" aria-expanded="false" aria-controls="unrecordedRoomsList">Tampilkan</button>
+          </div>
+        </div>
+        <div class="unrecorded-rooms-grid" id="unrecordedRoomsList" hidden></div>
+      </div>
       <div class="building-summary">
         <div class="building-summary-heading">
           <h2>Ringkasan jumlah PC per lokasi gedung</h2>
@@ -1441,7 +1530,7 @@ body.is-sleeping .access-help strong { color: #ffffff; }
             <div class="manual-panel" id="manualDataPanel" data-manual-panel="data" hidden>
               <h3>1. Tambah, Detail, Edit &amp; Hapus (Anti-Tertutup Tidak Sengaja)</h3>
               <ol>
-                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>POLIKLINIK / Rawat Jalan: termasuk IGD, IGD VK &amp; MCU</strong>, <strong>RUANG RAWAT INAP: GINCU 2–4, NICU, ICU 1, ICU 2, KIDANG MAS, dll.</strong>, <strong>UNIT: termasuk KESLING</strong>, <strong>KASIR: termasuk KASIR MCU</strong>, serta <strong>PENDAFTARAN: termasuk MJKN &amp; LANSIA</strong>; <strong>Identitas &amp; Spesifikasi PC</strong>; dan <strong>Monitor</strong>).</li>
+                <li>Klik <strong>＋ Tambah data</strong>. Kolom bertanda <strong>*</strong> wajib diisi (<strong>Lokasi gedung</strong> termasuk <strong>POLIKLINIK / Rawat Jalan: termasuk IGD, IGD VK &amp; MCU</strong>, <strong>RUANG RAWAT INAP: GINCU 2–4, NICU, ICU 1, ICU 2, KIDANG MAS, MALGOVA, dll.</strong>, <strong>UNIT: termasuk KESLING &amp; K3RS</strong>, <strong>KASIR: termasuk KASIR MCU</strong>, serta <strong>PENDAFTARAN: termasuk MJKN &amp; LANSIA</strong>; <strong>Identitas &amp; Spesifikasi PC</strong>; dan <strong>Monitor</strong>).</li>
                 <li><strong>Tahun inventaris</strong> tidak dibatasi rentang tahun tertentu, namun wajib berformat 4 digit angka (contoh: <code>2026</code>).</li>
                 <li>Saat mengisi formulir, modal hanya tertutup lewat tombol <strong>×</strong> / <strong>Batal</strong> atau setelah menyimpan agar isian tidak hilang akibat klik di luar modal.</li>
                 <li>Bagian <strong>Ada printer?</strong> (maks. 5, deteksi otomatis hanya printer kabel non-sharing) dan <strong>Ada scanner?</strong> (maks. 5) selalu tampil; jika tidak terdeteksi otomatis disetel ke <strong>Tidak</strong> dan tetap bisa diubah manual.</li>
@@ -1618,7 +1707,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const exportBtnEl = document.getElementById("exportButton");
   const quickSyncBtn = document.getElementById("quickSyncBtn");
   const themeToggleBtn = document.getElementById("themeToggleBtn");
+  const idCollator = (typeof Intl === "object" && typeof Intl.Collator === "function")
+    ? new Intl.Collator("id")
+    : null;
+  function compareIdText(a, b) {
+    const left = String(a || "");
+    const right = String(b || "");
+    return idCollator ? idCollator.compare(left, right) : left.localeCompare(right, "id");
+  }
   let items = [];
+  let itemsById = new Map();
   let noticeTimer;
   let detectedPcSpecs = null;
   let pendingDeleteItem = null;
@@ -1883,7 +1981,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function normalizeItemsList(rawList) {
     itemsVersion += 1;
-    return (Array.isArray(rawList) ? rawList : []).map(prepareIndexedItem);
+    const src = Array.isArray(rawList) ? rawList : [];
+    const nextList = new Array(src.length);
+    const nextMap = new Map();
+    for (let i = 0; i < src.length; i++) {
+      const prepared = prepareIndexedItem(src[i]);
+      nextList[i] = prepared;
+      if (prepared && prepared.id) nextMap.set(prepared.id, prepared);
+    }
+    itemsById = nextMap;
+    return nextList;
   }
 
   function applyServerItems(rawList, nextEtag) {
@@ -2126,7 +2233,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       summary.scanners += countPeripheralUnits(item, "scanners", "scannerModel");
     });
     return Array.from(groups.values()).sort(function (left, right) {
-      return left.building.localeCompare(right.building, "id") || left.room.localeCompare(right.room, "id");
+      return compareIdText(left.building, right.building) || compareIdText(left.room, right.room);
     });
   }
 
@@ -2171,6 +2278,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const lightDamageUnitsEl = document.getElementById("lightDamageUnits");
   const heavyDamageUnitsEl = document.getElementById("heavyDamageUnits");
   const buildingSummaryEl = document.getElementById("buildingSummary");
+  const unrecordedRoomsSectionEl = document.getElementById("unrecordedRoomsSection");
+  const unrecordedRoomsBadgeEl = document.getElementById("unrecordedRoomsBadge");
+  const unrecordedRoomsListEl = document.getElementById("unrecordedRoomsList");
+  const unrecordedRoomsHintEl = document.getElementById("unrecordedRoomsHint");
+  const toggleUnrecordedRoomsBtn = document.getElementById("toggleUnrecordedRoomsBtn");
   const resetBuildingBtn = document.getElementById("resetBuildingBtn");
   const roomRecapRowsEl = document.getElementById("roomRecapRows");
   const roomRecapFootEl = document.getElementById("roomRecapFoot");
@@ -2193,6 +2305,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   } catch (e) {}
   let itemsVersion = 0;
   let lastRenderSig = "";
+  let lastVisibleSig = "";
+  let cachedVisibleItems = [];
   let lastEmptyMode = "";
   let currentPage = 1;
   let lastFilterKey = "";
@@ -2213,6 +2327,216 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   let cachedRoomsByBuilding = new Map();
   let cachedRecapRows = [];
   let lastSelectedBuildingForSummary = null;
+  let lastUnrecordedSig = "";
+  let renderedUnrecordedSig = "";
+  let cachedUnrecordedGroups = [];
+  let buildingRoomMatchers = null;
+  const roomTokenCache = new Map();
+
+  function normalizeRoomTokens(name, building) {
+    const cacheKey = (building || "") + "\0" + String(name || "");
+    if (roomTokenCache.has(cacheKey)) return roomTokenCache.get(cacheKey);
+    let s = String(name || "").toUpperCase();
+    s = s.replace(/[.,/\\\-_()&+]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!s) {
+      roomTokenCache.set(cacheKey, "");
+      return "";
+    }
+    s = s
+      .replace(/\bRAWAT\s+INAP\b/g, "RANAP")
+      .replace(/\bRAWAT\s+JALAN\b/g, "RAJAL")
+      .replace(/\bLABORATORIUM\b/g, "LAB")
+      .replace(/\bSENTRAL\b/g, "CENTRAL")
+      .replace(/\bAMBULANCE\b/g, "AMBULANS")
+      .replace(/\bREKAM\s+MEDIS\b/g, "MEDREK")
+      .replace(/\bREKAM\s+MEDIK\b/g, "MEDREK")
+      .replace(/\bRUMAH\s+TANGGA\b/g, "RT")
+      .replace(/\bKESEHATAN\s+LINGKUNGAN\b/g, "KESLING")
+      .replace(/\bREHABILITASI\s+MEDIK\b/g, "REHAB MEDIK")
+      .replace(/\bPENYAKIT\s+DALAM\b/g, "DALAM")
+      .replace(/\bHEMODIALISIS\b/g, "HEMODIALISA")
+      .replace(/\bHD\b/g, "HEMODIALISA")
+      .replace(/\bSYARAF\b/g, "SARAF")
+      .replace(/\bORTOPEDI\b/g, "ORTHOPEDI")
+      .replace(/\bTHALASSEMIA\b/g, "THALASEMIA")
+      .replace(/\bSATPAM\b/g, "SECURITY")
+      .replace(/\b(?:KAMAR\s+)?JENAZAH\b/g, "MORTUARY")
+      .replace(/\bRAD\b/g, "RADIOLOGI")
+      .replace(/\bDEPO\s+FARMASI\b/g, "DEPO")
+      .replace(/\bGUDANG\s+FARMASI\b/g, "DEPO GUDANG")
+      .replace(/\bRM\s+KANTOR\b/g, "MEDREK KANTOR");
+    s = s
+      .replace(/\bIV\b/g, "4")
+      .replace(/\bIII\b/g, "3")
+      .replace(/\bII\b/g, "2")
+      .replace(/\bI\b/g, "1");
+    s = s.replace(/([A-Z])(\d)/g, "$1 $2").replace(/(\d)([A-Z])/g, "$1 $2");
+    for (let i = 0; i < 3; i++) {
+      const stripped = s.replace(/^(?:RUANGAN|RUANG|POLIKLINIK|POLI|POS|UNIT|INSTALASI|GEDUNG|BAGIAN|KAMAR|KLINIK|R)\s+/, "");
+      if (stripped === s || !stripped.trim()) break;
+      s = stripped.trim();
+    }
+    if (building === "FARMASI" && s.indexOf("FARMASI ") === 0) {
+      s = "DEPO " + s.slice(8);
+    }
+    const result = s.replace(/\s+/g, " ").trim();
+    if (roomTokenCache.size > 500) roomTokenCache.clear();
+    roomTokenCache.set(cacheKey, result);
+    return result;
+  }
+
+  function getConfiguredRoomAliases(building, configuredRoom) {
+    const base = normalizeRoomTokens(configuredRoom, building);
+    const aliases = [];
+    if (base) aliases.push(base);
+    if (building === "FARMASI" && base.indexOf("DEPO ") === 0) {
+      aliases.push(base.slice(5));
+    } else if (building === "KASIR" && base.indexOf("KASIR ") === 0) {
+      aliases.push(base.slice(6));
+    } else if (building === "PENDAFTARAN") {
+      if (configuredRoom === "PENDAFTARAN RAJAL & APM") {
+        aliases.push("PENDAFTARAN RAJAL", "RAJAL", "APM");
+      } else if (configuredRoom === "MEDREK KANTOR") {
+        aliases.push("MEDREK");
+      } else if (configuredRoom === "MJKN & LANSIA") {
+        aliases.push("MJKN", "LANSIA");
+      } else if (base.indexOf("PENDAFTARAN ") === 0) {
+        aliases.push(base.slice(12));
+      }
+    } else if (building === "PENUNJANG MEDIK") {
+      if (configuredRoom === "IBS & RR") aliases.push("IBS", "RR");
+    } else if (building === "MANAGEMEN") {
+      if (configuredRoom === "UMPEG & DIKLAT") aliases.push("UMPEG", "DIKLAT");
+      else if (configuredRoom === "WADIRUM YAN KEU") aliases.push("WADIRUM");
+    }
+    return aliases.filter(Boolean);
+  }
+
+  function getBuildingRoomMatcher(building) {
+    if (!buildingRoomMatchers) buildingRoomMatchers = new Map();
+    if (buildingRoomMatchers.has(building)) return buildingRoomMatchers.get(building);
+    const configuredList = ROOMS_BY_BUILDING[building] || [];
+    const exactMap = new Map();
+    const candidates = [];
+    for (let i = 0; i < configuredList.length; i++) {
+      const room = configuredList[i];
+      const aliases = getConfiguredRoomAliases(building, room);
+      for (let j = 0; j < aliases.length; j++) {
+        const norm = aliases[j];
+        if (!exactMap.has(norm)) exactMap.set(norm, room);
+        candidates.push({ room: room, norm: norm });
+      }
+    }
+    candidates.sort(function (a, b) {
+      return b.norm.length - a.norm.length;
+    });
+    const matcher = { exactMap: exactMap, candidates: candidates };
+    buildingRoomMatchers.set(building, matcher);
+    return matcher;
+  }
+
+  function matchRecordedRoomsInBuilding(building, rawRecordedSet) {
+    const matched = new Set();
+    if (!rawRecordedSet || rawRecordedSet.size === 0) return matched;
+    const matcher = getBuildingRoomMatcher(building);
+    rawRecordedSet.forEach(function (rawRoom) {
+      const recNorm = normalizeRoomTokens(rawRoom, building);
+      if (!recNorm) return;
+      const exactHit = matcher.exactMap.get(recNorm);
+      if (exactHit) {
+        matched.add(exactHit);
+        return;
+      }
+      const paddedRec = " " + recNorm + " ";
+      const cands = matcher.candidates;
+      for (let i = 0; i < cands.length; i++) {
+        if (paddedRec.indexOf(" " + cands[i].norm + " ") !== -1) {
+          matched.add(cands[i].room);
+          return;
+        }
+      }
+    });
+    return matched;
+  }
+
+  function flushUnrecordedRoomsDom() {
+    if (!unrecordedRoomsListEl || unrecordedRoomsListEl.hidden) return;
+    if (renderedUnrecordedSig === lastUnrecordedSig) return;
+    renderedUnrecordedSig = lastUnrecordedSig;
+    unrecordedRoomsListEl.innerHTML = cachedUnrecordedGroups.map(function (group) {
+      const chipsHtml = group.missing.map(function (roomName) {
+        return '<button class="unrecorded-room-chip" type="button" data-unrecorded-building="' + safeText(group.building) + '" data-unrecorded-room="' + safeText(roomName) + '" title="Klik untuk langsung catat perangkat di ' + safeText(group.building + " · " + roomName) + '">+ ' + safeText(roomName) + "</button>";
+      }).join("");
+      return '<div class="unrecorded-building-card">' +
+        '<div class="unrecorded-building-top">' +
+          '<span class="unrecorded-building-name">' + safeText(group.building) + "</span>" +
+          '<span class="unrecorded-building-count">' + group.missing.length + " belum</span>" +
+        "</div>" +
+        '<div class="unrecorded-room-chips">' + chipsHtml + "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  function renderUnrecordedRooms(roomsPerBuilding) {
+    if (!unrecordedRoomsListEl || !unrecordedRoomsBadgeEl) return;
+    const buildingNames = Object.keys(ROOMS_BY_BUILDING);
+    let totalMissingRooms = 0;
+    const missingGroups = [];
+
+    for (let i = 0; i < buildingNames.length; i++) {
+      const building = buildingNames[i];
+      const configuredList = ROOMS_BY_BUILDING[building] || [];
+      const matchedSet = matchRecordedRoomsInBuilding(building, roomsPerBuilding.get(building));
+
+      const missing = configuredList.filter(function (roomName) {
+        return !matchedSet.has(roomName);
+      });
+      if (missing.length > 0) {
+        totalMissingRooms += missing.length;
+        missingGroups.push({
+          building: building,
+          missing: missing
+        });
+      }
+    }
+
+    const sig = totalMissingRooms + "|" + missingGroups.map(function (g) {
+      return g.building + ":" + g.missing.join(",");
+    }).join(";");
+    if (sig === lastUnrecordedSig) return;
+    lastUnrecordedSig = sig;
+    cachedUnrecordedGroups = missingGroups;
+
+    if (totalMissingRooms === 0) {
+      if (unrecordedRoomsSectionEl) unrecordedRoomsSectionEl.hidden = true;
+      unrecordedRoomsListEl.innerHTML = "";
+      renderedUnrecordedSig = sig;
+      return;
+    }
+
+    if (unrecordedRoomsSectionEl) unrecordedRoomsSectionEl.hidden = false;
+    unrecordedRoomsBadgeEl.dataset.state = "pending";
+    unrecordedRoomsBadgeEl.textContent = totalMissingRooms + " ruangan belum dicatat";
+    if (unrecordedRoomsHintEl) unrecordedRoomsHintEl.textContent = "Klik nama ruangan untuk langsung tambah data.";
+    flushUnrecordedRoomsDom();
+  }
+
+  if (toggleUnrecordedRoomsBtn && unrecordedRoomsListEl) {
+    toggleUnrecordedRoomsBtn.addEventListener("click", function () {
+      const willHide = !unrecordedRoomsListEl.hidden;
+      unrecordedRoomsListEl.hidden = willHide;
+      toggleUnrecordedRoomsBtn.setAttribute("aria-expanded", willHide ? "false" : "true");
+      toggleUnrecordedRoomsBtn.textContent = willHide ? "Tampilkan" : "Sembunyikan";
+      if (!willHide) flushUnrecordedRoomsDom();
+    });
+  }
+  if (unrecordedRoomsListEl) {
+    unrecordedRoomsListEl.addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-unrecorded-building][data-unrecorded-room]");
+      if (!btn) return;
+      handleOpenNewItemForm(btn.dataset.unrecordedBuilding, btn.dataset.unrecordedRoom);
+    });
+  }
 
   function renderRoomRecapTable() {
     const recapQuery = recapSearchEl ? recapSearchEl.value.trim().toLocaleLowerCase("id") : "";
@@ -2323,13 +2647,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       roomEntry.scanners += m.scannerCount;
     }
 
-    const additionalBuildings = Array.from(extraSet).sort(function (l, r) { return l.localeCompare(r, "id"); });
+    const additionalBuildings = Array.from(extraSet).sort(compareIdText);
     cachedBuildings = configuredBuildings.concat(additionalBuildings);
-    cachedConditions = Array.from(condSet).sort(function (l, r) { return l.localeCompare(r, "id"); });
+    cachedConditions = Array.from(condSet).sort(compareIdText);
     cachedRoomsByBuilding = new Map();
-    cachedRoomsByBuilding.set("", Array.from(roomsAllSet).sort(function (l, r) { return l.localeCompare(r, "id"); }));
+    cachedRoomsByBuilding.set("", Array.from(roomsAllSet).sort(compareIdText));
     roomsPerBuilding.forEach(function (set, bld) {
-      cachedRoomsByBuilding.set(bld, Array.from(set).sort(function (l, r) { return l.localeCompare(r, "id"); }));
+      cachedRoomsByBuilding.set(bld, Array.from(set).sort(compareIdText));
     });
 
     const selectedBuilding = buildingFilterEl.value;
@@ -2395,8 +2719,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     lastSelectedBuildingForSummary = activeBuilding;
 
     cachedRecapRows = Array.from(roomGroups.values()).sort(function (left, right) {
-      return left.building.localeCompare(right.building, "id") || left.room.localeCompare(right.room, "id");
+      return compareIdText(left.building, right.building) || compareIdText(left.room, right.room);
     });
+    renderUnrecordedRooms(roomsPerBuilding);
     renderRoomRecapTable();
 
     overviewDirty = false;
@@ -2504,34 +2829,40 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (renderSig === lastRenderSig) return;
     lastRenderSig = renderSig;
 
-    const visibleItems = [];
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      const m = item._idx;
-      if (selectedBuildingFilter && m.building !== selectedBuildingFilter) continue;
-      if (selectedRoomFilter && m.room !== selectedRoomFilter) continue;
-      if (selectedConditionFilter && m.condition !== selectedConditionFilter) continue;
-      if (query && m.searchText.indexOf(query) === -1) continue;
-      visibleItems.push(item);
-    }
+    const visibleSig = itemsVersion + "|" + filterKey + "|" + sortKey + ":" + sortDir;
+    if (visibleSig !== lastVisibleSig) {
+      lastVisibleSig = visibleSig;
+      const nextVisible = [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const m = item._idx;
+        if (selectedBuildingFilter && m.building !== selectedBuildingFilter) continue;
+        if (selectedRoomFilter && m.room !== selectedRoomFilter) continue;
+        if (selectedConditionFilter && m.condition !== selectedConditionFilter) continue;
+        if (query && m.searchText.indexOf(query) === -1) continue;
+        nextVisible.push(item);
+      }
 
-    if (sortKey !== "no" || sortDir !== "asc") {
-      const mult = sortDir === "asc" ? 1 : -1;
-      visibleItems.sort(function (a, b) {
-        if (sortKey === "no") {
-          return ((Number(a.no) || 0) - (Number(b.no) || 0)) * mult;
-        }
-        if (sortKey === "location") {
-          const cmpB = a._idx.building.localeCompare(b._idx.building, "id");
-          if (cmpB !== 0) return cmpB * mult;
-          return a._idx.room.localeCompare(b._idx.room, "id") * mult;
-        }
-        if (sortKey === "condition") {
-          return a._idx.condition.localeCompare(b._idx.condition, "id") * mult;
-        }
-        return 0;
-      });
+      if (sortKey !== "no" || sortDir !== "asc") {
+        const mult = sortDir === "asc" ? 1 : -1;
+        nextVisible.sort(function (a, b) {
+          if (sortKey === "no") {
+            return ((Number(a.no) || 0) - (Number(b.no) || 0)) * mult;
+          }
+          if (sortKey === "location") {
+            const cmpB = compareIdText(a._idx.building, b._idx.building);
+            if (cmpB !== 0) return cmpB * mult;
+            return compareIdText(a._idx.room, b._idx.room) * mult;
+          }
+          if (sortKey === "condition") {
+            return compareIdText(a._idx.condition, b._idx.condition) * mult;
+          }
+          return 0;
+        });
+      }
+      cachedVisibleItems = nextVisible;
     }
+    const visibleItems = cachedVisibleItems;
 
     const totalPages = Math.max(1, Math.ceil(visibleItems.length / pageSize));
     currentPage = Math.min(Math.max(1, currentPage), totalPages);
@@ -2685,9 +3016,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("openFormButton").focus();
   }
 
-  function handleOpenNewItemForm() {
+  function handleOpenNewItemForm(presetBuilding, presetRoom) {
     resetForm();
+    const hasPreset = typeof presetBuilding === "string" && presetBuilding.trim().length > 0;
+    const roomPreset = typeof presetRoom === "string" ? presetRoom.trim() : "";
+    if (hasPreset) {
+      populateBuildingFields(presetBuilding.trim(), roomPreset);
+    }
     openFormModal();
+    if (hasPreset) {
+      const pcNameInput = document.getElementById("pcName");
+      if (pcNameInput) pcNameInput.focus();
+      showNotice("Formulir siap untuk " + [presetBuilding.trim(), roomPreset].filter(Boolean).join(" · ") + ".");
+    }
     syncClientQuickScanBar();
     if (!isServerPcHost && !hasFullHardwareSpecs()) {
       checkPushedClientSpecsOnFocus();
@@ -2738,13 +3079,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ],
     "RUANG RAWAT INAP": [
       "GINCU 2", "GINCU 3", "GINCU 4", "NICU", "ICU 1", "ICU 2", "MANALAGI 1", "MANALAGI 2",
-      "CENGKIR 1", "CENGKIR 2", "CENGKIR 3", "ARUMANIS", "KK1", "KK2", "KK3", "GOLEK", "KIDANG MAS"
+      "CENGKIR 1", "CENGKIR 2", "CENGKIR 3", "ARUMANIS", "KK1", "KK2", "KK3", "GOLEK", "KIDANG MAS", "MALGOVA"
     ],
     "FARMASI": [
       "DEPO RANAP", "DEPO RAJAL", "DEPO IGD", "DEPO GUDANG", "DEPO IBS"
     ],
     "UNIT": [
-      "JKN", "PMKP", "PKRS", "KOMPER", "KOMDIK", "IPSRS", "RT", "IT", "GIZI", "LAUNDRY", "PPI", "KESLING"
+      "JKN", "PMKP", "PKRS", "KOMPER", "KOMDIK", "IPSRS", "RT", "IT", "GIZI", "LAUNDRY", "PPI", "KESLING", "K3RS"
     ],
     "KASIR": [
       "KASIR RAJAL", "KASIR RANAP", "KASIR MCU"
@@ -4038,7 +4379,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   rows.addEventListener("click", function (event) {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
-    const item = items.find(function (entry) { return entry.id === button.dataset.id; });
+    const item = itemsById.get(button.dataset.id);
     if (!item) return;
     if (button.dataset.action === "detail") {
       openDetailModal(item, button);
@@ -4814,8 +5155,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "Printer", "Scanner", "Kondisi Perangkat", "Catatan", "ID"
     ];
     const sortedItems = items.slice().sort(function (a, b) {
-      return String(a.building || "").localeCompare(String(b.building || ""), "id") ||
-        String(a.room || "").localeCompare(String(b.room || ""), "id");
+      return compareIdText(a.building, b.building) || compareIdText(a.room, b.room);
     });
     const csvRows = [headers].concat(sortedItems.map(function (item, index) {
       const p = getItemPeripherals(item);
